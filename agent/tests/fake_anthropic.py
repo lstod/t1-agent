@@ -22,6 +22,11 @@ def tool(name: str, **arguments: Any) -> dict:
     return {"tool": name, "input": arguments}
 
 
+def error(status: int, times: int = 1) -> list[dict]:
+    """`times` error replies in a row, for a call the SDK retries. Spread it into script()."""
+    return [{"error": status}] * times
+
+
 class FakeAnthropic:
     def __init__(self) -> None:
         self.requests: list[dict] = []
@@ -54,10 +59,12 @@ class FakeAnthropic:
         self.url = f"http://127.0.0.1:{self.port}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
-    def script(self, *replies: dict) -> None:
-        """Queue replies, consumed one per request: text("...") or tool("name", arg=...)."""
+    def script(self, *replies: dict | list[dict]) -> None:
+        """Queue replies, consumed one per request: text("..."), tool("name", arg=...) or
+        error(status, times=n), which queues n error replies."""
         with self._lock:
-            self._script.extend(replies)
+            for reply in replies:
+                self._script.extend(reply if isinstance(reply, list) else [reply])
 
     def reset(self) -> None:
         with self._lock:
@@ -74,6 +81,8 @@ class FakeAnthropic:
             if not self._script:
                 return 500, {"type": "error", "error": {"type": "api_error", "message": "fake: script exhausted"}}
             reply = self._script.pop(0)
+        if "error" in reply:
+            return reply["error"], {"type": "error", "error": {"type": "api_error", "message": "fake: scripted error"}}
         if "tool" in reply:
             content = [{"type": "tool_use", "id": f"toolu_fake_{next(self._ids)}", "name": reply["tool"],
                         "input": reply["input"]}]

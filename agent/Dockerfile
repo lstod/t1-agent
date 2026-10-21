@@ -14,6 +14,12 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-install-project
 
+# The embedding model ships in the image so the running containers never download it.
+# Must match retrieval.embedding_model in the deployment; search reports index_stale otherwise.
+ENV FASTEMBED_CACHE_PATH=/opt/models
+RUN python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5')"
+ENV HF_HUB_OFFLINE=1
+
 COPY agent ./agent
 COPY deployments ./deployments
 

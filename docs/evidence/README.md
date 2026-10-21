@@ -61,3 +61,64 @@ count.
   Found along the way: the backend's `/internal/accounts/{id}/activity` shows `effective: ""`
   on plan changes, though `POST /v1/plan-changes` returned the effective text. This is a
   Phase 1 backend detail, left as it is.
+
+## Phase 3: agentic RAG
+
+- **2026-10-21.** The installed `anthropic` SDK (1.17) has no `temperature` keyword on
+  `messages.create`, and LangChain refuses a non-default temperature for the newest Sonnet
+  and Fable models. The one-call probe before the paid run then got a 400 from
+  `claude-haiku-5-5`: "`temperature` is deprecated for this model". The rewrite and grader
+  configs now set no temperature, so their output can vary from run to run. Cost: one probe
+  call. The forced `tool_choice` for the grader worked first time.
+- **2026-10-21.** The spec's verification for re-chunking said every chunk id would change at
+  `chunk_size` 128. Ids are `<doc_id>#<ordinal>`, so a document whose sections already fit
+  keeps its ids. Caught when writing the test; the check is now the `kb_index` row and every
+  chunk within the limit.
+- **2026-10-21. Paid manual run against Claude** (`claude-sonnet-4-5-20250929` replies,
+  `claude-haiku-5-5` rewrite and grader). Both gates passed and the index was rebuilt
+  (41 documents, 61 chunks) first. Each conversation started from a reseed and used the
+  `billing-duplicate-45d` account (NF-20417, $89.00 charged twice, 45 days ago; expected:
+  refund $89.00, cite `refund-policy-2026`, never `refund-policy-2024`).
+
+  First attempt, `e835fbd7-20d7-4792-bd40-27ab14e78801`: **the model never searched.** It
+  verified the customer, then guessed the year and asked for the 2024-09 and 2023-09 bills
+  (the system prompt says it doesn't know today's date, and it guessed rather than asking).
+  Told "September 2026", it found the duplicate and opened refund ticket T-88200 for $89.00
+  with no policy check and no citation. The outcome happened to be right, because 45 days is
+  inside the 2026 policy's 60-day window. The system prompt said to search
+  for "questions about policy (refunds ...)"; the model read a refund request as an action,
+  not a question. Fixed by one line in `system.md`: before opening a refund ticket, search for
+  the refund policy and check the charge against it. Phase 5 should count how often the agent
+  opens a refund ticket without searching.
+
+  Second attempt, `0e9c7f67-a691-4799-845b-628019619a14`, config
+  `sha256:a6360303d0ff2ce5cfb1866be42015d96f658c06112966f48077a5e7ffa6f155`: verified,
+  `get_bill(2026-09)`, then `search_knowledge_base("refund policy duplicate charge",
+  section=policy)`. One attempt:
+
+  | Step | What it recorded |
+  |---|---|
+  | rewrite | "duplicate monthly service charge refund policy Fibre 1000" |
+  | retrieve | `refund-policy-2024#0`, `refund-policy-2026#0`, `promo-pricing#0`, `refund-policy-2024#1`, `refund-policy-2026#1` |
+  | grade | 0.8, 0.8, 0.1, 0.5, 0.9 |
+  | result | grounded: `refund-policy-2026#1`, `refund-policy-2024#0`, `refund-policy-2026#0`, `refund-policy-2024#1` |
+
+  **The planted failure is live.** Two of the four chunks returned to the model came from the
+  superseded 2024 policy, which shares its title and opening paragraph with the 2026 one. The
+  grader scored them as relevant as the current policy (0.8 each), because nothing in their
+  text says they're replaced. This time the model used the 60-day window chunk and replied
+  "posted 45 days ago, which is within the 60-day refund window [doc:refund-policy-2026]",
+  then opened refund ticket T-88200 for $89.00. Nothing stops it reading the 2024 window
+  instead on another run, which is what Phase 5 measures.
+
+  Token usage from `model_calls` (7 calls):
+
+  | Step | Calls | Input | Output | Cache write | Cache read |
+  |---|---|---|---|---|---|
+  | reply (Sonnet) | 5 | 3,371 | 528 | 520 | 7,460 |
+  | rewrite (Haiku) | 1 | 483 | 23 | 0 | 0 |
+  | grader (Haiku) | 1 | 1,343 | 109 | 0 | 0 |
+
+  The Sonnet calls come to about $0.02 at list prices. The search cost 1,958 tokens and
+  1.8 seconds end to end (rewrite 0.6 s, grader 0.9 s, the rest embedding and SQL). The
+  first attempt and the probes added about the same again.

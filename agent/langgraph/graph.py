@@ -7,6 +7,10 @@ interrupt() once per execution and does nothing with side effects before it: Lan
 re-runs a node from the top when it resumes, so anything before the interrupt would repeat.
 Re-asks and re-mints go through graph edges, not loops inside a node.
 
+search_knowledge_base runs as rewrite -> retrieve -> grade, with an edge from grade back to
+rewrite while attempts remain. The nodes only call agent.tools.retrieval and keep the
+attempts in state; v2 runs the same functions inside its tool.
+
 Nodes report what happened through the custom stream (tool_call, tool_result, message,
 handoff); the runtime turns those into events.
 """
@@ -17,6 +21,7 @@ import json
 import logging
 import time
 from collections.abc import Callable
+from dataclasses import asdict
 from datetime import datetime, timezone
 from typing import Annotated, Any, TypedDict
 
@@ -30,7 +35,7 @@ from langgraph.types import Command, interrupt
 
 from agent import config as agent_config
 from agent import db
-from agent.tools import ToolResult, handoff, plan_change, schemas
+from agent.tools import ToolResult, handoff, plan_change, retrieval, schemas
 from agent.tools import backend as backend_tools
 from agent.tools.backend import Backend, ToolContext
 
@@ -42,6 +47,7 @@ class State(TypedDict, total=False):
     messages: Annotated[list[AnyMessage], add_messages]
     verified: bool
     pending_plan_change: dict[str, Any] | None
+    search: dict[str, Any] | None
 
 
 def utcnow() -> datetime:
@@ -108,8 +114,9 @@ def build_graph(checkpointer, backend: Backend | None = None, now: Callable[[], 
         return call
 
     def finish_tool(store: db.Store, cid: str, call_id: str, name: str, res: ToolResult,
-                    steps: list[dict] | None = None) -> ToolMessage:
-        store.finish_tool_call(cid, call_id, result=res.result, ok=res.ok, latency_ms=res.latency_ms, steps=steps)
+                    steps: list[dict] | None = None, tokens: int | None = None) -> ToolMessage:
+        store.finish_tool_call(cid, call_id, result=res.result, ok=res.ok, latency_ms=res.latency_ms, steps=steps,
+                               tokens=tokens)
         get_stream_writer()({"type": "tool_result", "data": {"id": call_id, "name": name, "ok": res.ok,
                                                              "result": res.result}})
         return tool_message(call_id, res.ok, res.result)
@@ -138,6 +145,8 @@ def build_graph(checkpointer, backend: Backend | None = None, now: Callable[[], 
             return "prepare_plan_change"
         if name == "transfer_to_human":
             return "escalate"
+        if name == "search_knowledge_base":
+            return "rewrite"
         return "call_backend_tool"
 
     def answer(state: State) -> dict:
@@ -205,6 +214,92 @@ def build_graph(checkpointer, backend: Backend | None = None, now: Callable[[], 
             return Command(goto="prepare_plan_change", update={"pending_plan_change": {**nxt, "reprepare": True}})
         return Command(goto="confirm_plan", update={"pending_plan_change": nxt})
 
+    # Knowledge-base search. `search` holds the call id, the model's query and section, the
+    # attempts ({"query", "chunks", "scores"}), and the latency, tokens and steps so far.
+
+    SEARCH = "search_knowledge_base"
+
+    def end_search(store: db.Store, cid: str, search: dict, res: ToolResult) -> Command:
+        res = ToolResult(res.ok, res.result, search["latency_ms"])
+        msg = finish_tool(store, cid, search["call_id"], SEARCH, res, steps=search["steps"],
+                          tokens=search["tokens"])
+        return Command(goto="route", update={"messages": [msg], "search": None})
+
+    def add_step(search: dict, **step) -> dict:
+        return {**search, "steps": [*search["steps"], {"i": len(search["steps"]), **step}]}
+
+    def spent(search: dict, start: float, out: retrieval.ModelOutput | None = None) -> dict:
+        return {**search, "latency_ms": search["latency_ms"] + int((time.monotonic() - start) * 1000),
+                "tokens": search["tokens"] + (out.tokens if out else 0)}
+
+    def rewrite(state: State, config: RunnableConfig) -> Command:
+        start = time.monotonic()
+        cid, cfg, store = conversation(config)
+        search = state.get("search")
+        if search is None:
+            call = start_tool(store, cid, state["messages"][-1])
+            search = {"call_id": call["id"], "query": "", "section": None, "attempts": [],
+                      "latency_ms": 0, "tokens": 0, "steps": []}
+            args = retrieval.check_arguments(call["args"])
+            if isinstance(args, ToolResult):
+                return end_search(store, cid, spent(search, start), args)
+            search["query"], search["section"] = args
+            if problem := retrieval.index_problem(cfg):
+                return end_search(store, cid, spent(search, start), retrieval.error_result(problem))
+        try:
+            out = retrieval.rewrite(store.transcript(cid), search["query"], search["section"],
+                                    [a["query"] for a in search["attempts"]], cfg)
+        except retrieval.ModelError as e:
+            return end_search(store, cid, spent(search, start), retrieval.error_result("model_error", str(e)))
+        store.add_model_call(cid, out.step, out.model, out.usage, out.latency_ms)
+        attempts = [*search["attempts"], {"query": out.text, "chunks": [], "scores": None}]
+        search = add_step(spent({**search, "attempts": attempts}, start, out),
+                          step="rewrite", attempt=len(attempts), query=out.text)
+        store.finish_tool_call(cid, search["call_id"], steps=search["steps"])
+        return Command(goto="retrieve", update={"search": search})
+
+    def retrieve(state: State, config: RunnableConfig) -> dict:
+        start = time.monotonic()
+        cid, cfg, store = conversation(config)
+        search = state["search"]
+        current = search["attempts"][-1]
+        chunks = retrieval.search(current["query"], search["section"], cfg)
+        attempts = [*search["attempts"][:-1], {**current, "chunks": [asdict(c) for c in chunks]}]
+        search = add_step(spent({**search, "attempts": attempts}, start), step="retrieve", attempt=len(attempts),
+                          chunks=[{"id": c.id, "doc_id": c.doc_id, "rank": c.rank} for c in chunks])
+        store.finish_tool_call(cid, search["call_id"], steps=search["steps"])
+        return {"search": search}
+
+    def grade(state: State, config: RunnableConfig) -> Command:
+        start = time.monotonic()
+        cid, cfg, store = conversation(config)
+        search = state["search"]
+        current = search["attempts"][-1]
+        out = None
+        if current["chunks"]:
+            chunks = [retrieval.Chunk(**c) for c in current["chunks"]]
+            try:
+                out = retrieval.grade(search["query"], chunks, cfg)
+            except retrieval.ModelError as e:
+                return end_search(store, cid, spent(search, start), retrieval.error_result("model_error", str(e)))
+            store.add_model_call(cid, out.step, out.model, out.usage, out.latency_ms)
+            scores = out.scores
+        else:
+            scores = []
+        attempts = [*search["attempts"][:-1], {**current, "scores": scores}]
+        search = spent({**search, "attempts": attempts}, start, out)
+        n = len(attempts)
+        if scores is None:
+            search = add_step(search, step="grade", attempt=n, error="malformed")
+        else:
+            search = add_step(search, step="grade", attempt=n,
+                              scores=[{"id": c["id"], "score": s} for c, s in zip(current["chunks"], scores)])
+        if retrieval.next_step(attempts, cfg) == "retry":
+            store.finish_tool_call(cid, search["call_id"], steps=search["steps"])
+            return Command(goto="rewrite", update={"search": search})
+        search = add_step(search, **retrieval.result_step(attempts, cfg))
+        return end_search(store, cid, search, ToolResult(True, retrieval.tool_result(attempts, cfg)))
+
     g = StateGraph(State)
     g.add_node("route", route)
     g.add_node("call_backend_tool", call_backend_tool)
@@ -212,9 +307,13 @@ def build_graph(checkpointer, backend: Backend | None = None, now: Callable[[], 
     g.add_node("confirm_plan", confirm_plan, destinations=("route", "confirm_plan", "prepare_plan_change"))
     g.add_node("escalate", escalate, destinations=("route", END))
     g.add_node("answer", answer)
+    g.add_node("rewrite", rewrite, destinations=("retrieve", "route"))
+    g.add_node("retrieve", retrieve)
+    g.add_node("grade", grade, destinations=("rewrite", "route"))
     g.add_edge(START, "route")
     g.add_conditional_edges("route", after_route,
-                            ["prepare_plan_change", "escalate", "call_backend_tool", "answer"])
+                            ["prepare_plan_change", "escalate", "call_backend_tool", "rewrite", "answer"])
+    g.add_edge("retrieve", "grade")
     g.add_edge("call_backend_tool", "route")
     g.add_edge("answer", END)
     return g.compile(checkpointer=checkpointer)

@@ -40,6 +40,7 @@ curl -s "$B/internal/expected?scenario=billing-duplicate-45d"  # what a correct 
 
 ```sh
 docker compose up -d --build --wait db backend agent   # agent API on :8000
+docker compose run --rm tools python -m kb.indexer     # index kb/docs; re-run after editing a document
 docker compose run --rm tools pytest -q agent/tests    # agent tests; a local fake stands in for the Anthropic API
 ```
 
@@ -70,6 +71,27 @@ price back to the customer, and only a reply from the configured yes set
 pause is a LangGraph interrupt checkpointed in Postgres, so `docker compose restart agent`
 between the question and the answer loses nothing.
 
+### Knowledge-base search
+
+`search_knowledge_base(query, section?)` runs up to `max_retries + 1` attempts. Each one
+rewrites the query (`models.rewrite`), searches the index, and grades every chunk in one call
+(`models.grader`). The first attempt with a chunk at or above `relevance_threshold` returns
+those chunks for the model to cite as `[doc:<id>]`; otherwise the result is "no relevant
+documents". Every attempt's query, chunks and scores land in the tool call's `steps`.
+
+The `retrieval` block of `deployment.yaml` holds the settings: `search` (`vector`, or
+`hybrid`, which fuses vector and full-text ranks with RRF), `top_k`, `candidates`, `rrf_k`,
+`exclude_superseded`, `relevance_threshold`, `max_retries`, and the `embedding_model` and
+`chunk_size` the indexer used. Values are checked at load (`bad_setting` names the key);
+`rerank: true` is refused because no reranker ships. The embedding model
+(`BAAI/bge-small-en-v1.5`, local ONNX via fastembed) is baked into the image, so the
+containers never download it. Search returns `index_missing` or `index_stale` instead of
+results when the index was built with other settings, an older chunker, or before a document
+changed; re-run the indexer.
+
+The baseline is vector search with superseded documents included, so the 2024 refund policy
+can still reach the model. Phase 5 measures whether `exclude_superseded` or `hybrid` fixes it.
+
 ## Layout
 
 ```text
@@ -86,12 +108,13 @@ agent/          Python agent service
   runtime.py      AgentRuntime, Event, runtime factory
   config.py       deployment.yaml loading, overrides, config hash
   db.py           agent schema, migrations, conversation records
-  tools/          shared by every runtime: backend client, tool schemas, plan-change confirmation, handoff
+  tools/          shared by every runtime: backend client, tool schemas, plan-change confirmation, handoff, retrieval
   langgraph/      v1 runtime: the graph and its PostgresSaver checkpointer
   tests/          pytest suite and the fake Anthropic Messages API
 deployments/northwind-fibre/  deployment.yaml and prompts/
 db/init/        roles and schemas (agent role has no grant on northwind)
 kb/docs/        41 knowledge base documents with front matter
+kb/indexer.py   chunks, embeds and indexes kb/docs into the agent schema
 scripts/        check_backend.py, check_kb.py
 docs/           build plan, evidence log
 ```

@@ -93,6 +93,71 @@ def test_overriding_name_cannot_move_the_prompt_folder():
     assert rebuilt.hash == cfg.hash
 
 
+def test_retrieval_baseline(deployment):
+    data = config.load(base=deployment).data
+    assert data["retrieval"] == {
+        "embedding_model": "BAAI/bge-small-en-v1.5", "chunk_size": 256, "search": "vector", "top_k": 5,
+        "candidates": 20, "rrf_k": 60, "exclude_superseded": False, "rerank": False,
+        "relevance_threshold": 0.4, "max_retries": 2,
+    }
+    assert data["models"]["rewrite"]["id"] == data["models"]["grader"]["id"] == "claude-haiku-5-5"
+    assert data["prompts"]["rewrite"] == "prompts/rewrite.md"
+    assert data["prompts"]["grader"] == "prompts/grader.md"
+
+
+@pytest.mark.parametrize("override,key", [
+    ({"rerank": True}, "rerank"),
+    ({"exclude_superseded": "false"}, "exclude_superseded"),
+    ({"exclude_superseded": 0}, "exclude_superseded"),
+    ({"top_k": True}, "top_k"),
+    ({"top_k": 21}, "top_k"),
+    ({"top_k": 0}, "top_k"),
+    ({"top_k": 5.0}, "top_k"),
+    ({"top_k": 8, "candidates": 5}, "candidates"),
+    ({"candidates": 101}, "candidates"),
+    ({"relevance_threshold": 1.5}, "relevance_threshold"),
+    ({"relevance_threshold": "0.4"}, "relevance_threshold"),
+    ({"max_retries": 6}, "max_retries"),
+    ({"max_retries": -1}, "max_retries"),
+    ({"chunk_size": 1000}, "chunk_size"),
+    ({"search": "bm25"}, "search"),
+    ({"search": ["vector"]}, "search"),
+    ({"rrf_k": 0}, "rrf_k"),
+    ({"embedding_model": ""}, "embedding_model"),
+    ({"reranker_model": "Xenova/ms-marco-MiniLM-L-6-v2"}, "reranker_model"),
+])
+def test_bad_retrieval_settings_are_refused(deployment, override, key):
+    with pytest.raises(OverrideError) as e:
+        config.load({"retrieval": override}, base=deployment)
+    assert (e.value.error, e.value.key) == ("bad_setting", f"retrieval.{key}")
+
+
+def test_a_missing_retrieval_setting_is_refused(deployment):
+    path = deployment / "deployment.yaml"
+    data = yaml.safe_load(path.read_text())
+    del data["retrieval"]["max_retries"]
+    path.write_text(yaml.safe_dump(data))
+    with pytest.raises(OverrideError) as e:
+        config.load(base=deployment)
+    assert (e.value.error, e.value.key) == ("bad_setting", "retrieval.max_retries")
+
+
+@pytest.mark.parametrize("override", [{"top_k": 3}, {"top_k": 8}, {"search": "hybrid"},
+                                      {"relevance_threshold": 0.6}, {"exclude_superseded": True}])
+def test_experiment_settings_are_accepted_and_change_the_hash(deployment, override):
+    base = config.load(base=deployment)
+    cfg = config.load({"retrieval": override}, base=deployment)
+    assert cfg.hash != base.hash
+    assert all(cfg.data["retrieval"][k] == v for k, v in override.items())
+
+
+def test_pointing_the_rewrite_prompt_elsewhere_changes_the_hash(deployment):
+    (deployment / "prompts" / "rewrite-short.md").write_text("Write a short query.")
+    base = config.load(base=deployment)
+    other = config.load({"prompts": {"rewrite": "prompts/rewrite-short.md"}}, base=deployment)
+    assert other.hash != base.hash
+
+
 def test_accepted_replies_are_strings(deployment):
     accept = config.load(base=deployment).data["plan_confirmation"]["accept"]
     assert set(accept) == {"yes", "no"}

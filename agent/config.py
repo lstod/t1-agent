@@ -2,7 +2,8 @@
 
 The hash covers the effective config and the bytes of every prompt file it names, so editing
 a prompt changes the hash. Prompt paths can only point inside the deployment's prompts/
-folder, and the plan-change confirmation settings can't be overridden.
+folder, the plan-change confirmation settings can't be overridden, and the retrieval
+settings are checked with exact types and bounds.
 """
 
 from __future__ import annotations
@@ -88,6 +89,42 @@ def build(data: dict, base: Path) -> Config:
     return Config(data=data, hash=config_hash(data, base), base=base)
 
 
+def _integer(value: Any, low: int, high: int) -> bool:
+    # bool is a subclass of int; `top_k: true` must not pass as 1.
+    return isinstance(value, int) and not isinstance(value, bool) and low <= value <= high
+
+
+def _number(value: Any, low: float, high: float) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and low <= value <= high
+
+
+# Bounds keep a grader request within its max_tokens (20 scores) and a search within 18 model calls.
+RETRIEVAL_RULES: dict[str, Any] = {
+    "embedding_model": lambda v, r: isinstance(v, str) and bool(v.strip()),
+    "chunk_size": lambda v, r: _integer(v, 32, 480),
+    "search": lambda v, r: isinstance(v, str) and v in ("vector", "hybrid"),
+    "top_k": lambda v, r: _integer(v, 1, 20),
+    "candidates": lambda v, r: _integer(v, 1, 100) and _integer(r.get("top_k"), 1, 20) and v >= r["top_k"],
+    "rrf_k": lambda v, r: _integer(v, 1, 1000),
+    "exclude_superseded": lambda v, r: isinstance(v, bool),
+    "rerank": lambda v, r: v is False,
+    "relevance_threshold": lambda v, r: _number(v, 0, 1),
+    "max_retries": lambda v, r: _integer(v, 0, 5),
+}
+
+
+def validate_retrieval(data: dict) -> None:
+    retrieval = data.get("retrieval")
+    if not isinstance(retrieval, dict):
+        raise OverrideError("bad_setting", "retrieval")
+    for key in retrieval:
+        if key not in RETRIEVAL_RULES:
+            raise OverrideError("bad_setting", f"retrieval.{key}")
+    for key, ok in RETRIEVAL_RULES.items():
+        if key not in retrieval or not ok(retrieval[key], retrieval):
+            raise OverrideError("bad_setting", f"retrieval.{key}")
+
+
 def locked_key(overrides: dict, path: str = "") -> str | None:
     """The first override key that touches the plan-change confirmation: the
     plan_confirmation section, or a prompt whose key starts with plan_confirmation."""
@@ -107,6 +144,7 @@ def load(overrides: dict | None = None, base: Path | None = None) -> Config:
         if key := locked_key(overrides):
             raise OverrideError("override_not_allowed", key)
         data = deep_merge(data, overrides)
+    validate_retrieval(data)
     return build(data, base)
 
 

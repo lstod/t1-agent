@@ -1,8 +1,22 @@
 """The fake Messages API answers a real ChatAnthropic call, so later tests can rely on it."""
 
+import anthropic
+import pytest
 from langchain_anthropic import ChatAnthropic
 
-from agent.tests.fake_anthropic import text, tool
+from agent.tests.fake_anthropic import error, text, tool
+
+
+def test_scripted_errors_reach_the_sdk_then_the_script_moves_on(fake):
+    fake.script(error(500, times=2), text("recovered"))
+    sdk = anthropic.Anthropic(base_url=fake.url, api_key="test-key", max_retries=0)
+    for _ in range(2):
+        with pytest.raises(anthropic.APIStatusError) as e:
+            sdk.messages.create(model="claude-test", max_tokens=10, messages=[{"role": "user", "content": "hi"}])
+        assert e.value.status_code == 500
+    reply = sdk.messages.create(model="claude-test", max_tokens=10, messages=[{"role": "user", "content": "hi"}])
+    assert reply.content[0].text == "recovered"
+    assert len(fake.requests) == 3 and fake.remaining == 0
 
 
 def test_chat_anthropic_round_trip(fake, monkeypatch):

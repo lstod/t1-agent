@@ -119,6 +119,9 @@ class Store:
             (cid, role, kind, text, cid),
         )
 
+    def transcript(self, cid: str) -> list[dict]:
+        return self._all("SELECT role, text FROM messages WHERE conversation_id = %s ORDER BY seq", (cid,))
+
     def upsert_tool_call(self, cid: str, call_id: str, name: str, arguments: dict) -> None:
         self._exec(
             """INSERT INTO tool_calls (conversation_id, seq, call_id, name, arguments)

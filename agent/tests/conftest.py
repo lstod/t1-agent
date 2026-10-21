@@ -44,6 +44,9 @@ class AgentProcess:
             "ANTHROPIC_LOG": "debug",
             "LOG_LEVEL": "DEBUG",
             "AGENT_ALLOW_OVERRIDES": "0",
+            # Any attempt to reach Hugging Face fails: the embedding model must come from the image.
+            "HF_HUB_OFFLINE": "1",
+            "HF_ENDPOINT": "http://127.0.0.1:9",
         })
         self.proc: subprocess.Popen | None = None
 
@@ -201,3 +204,15 @@ def upgrade() -> dict:
     """The plan-upgrade account, freshly reseeded onto fibre-150."""
     reseed()
     return planted("plan-upgrade")
+
+
+@pytest.fixture
+def kb_index_row():
+    """The kb_index row, put back after a test that breaks it."""
+    [saved] = query("SELECT * FROM kb_index")
+    yield saved
+    with db.connect() as conn, conn.transaction():
+        conn.execute("DELETE FROM kb_index")
+        cols = list(saved)
+        conn.execute(f"INSERT INTO kb_index ({', '.join(cols)}) VALUES ({', '.join(['%s'] * len(cols))})",
+                     tuple(saved.values()))
