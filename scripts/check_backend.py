@@ -128,6 +128,10 @@ def main() -> int:
 
     _, activity = call("GET", f"/internal/accounts/{upgrade['account_number']}/activity")
     check("exactly one plan change recorded", len(activity["plan_changes"]) == 1, activity["plan_changes"])
+    recorded = activity["plan_changes"][0] if activity["plan_changes"] else {}
+    check("activity reports only stored plan change fields",
+          set(recorded) == {"account_number", "from_plan", "to_plan", "changed_at"} and bool(recorded.get("changed_at")),
+          recorded)
 
     print("expected outcomes come from the policy function")
     escalate = 0
