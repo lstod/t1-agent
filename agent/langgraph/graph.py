@@ -252,6 +252,10 @@ def build_graph(checkpointer, backend: Backend | None = None, now: Callable[[], 
             if not search["attempts"] and (problem := retrieval.index_problem(cfg)):
                 return end_search(store, cid, spent(search, start), retrieval.error_result(problem))
             transcript = store.transcript(cid)
+            # The runtime saves the text sent with this tool call only after the node runs.
+            said = message_text(state["messages"][-1])
+            if said and (not transcript or transcript[-1] != {"role": "assistant", "text": said}):
+                transcript.append({"role": "assistant", "text": said})
         except Exception as e:
             return search_failed(store, cid, search, start, e)
         try:

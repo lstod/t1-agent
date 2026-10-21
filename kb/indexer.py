@@ -143,14 +143,17 @@ def chunk_texts(body: str, size: int, count: Callable[[str], int], tok: Tokenize
     return texts
 
 
-def chunk(doc: Document, size: int, model: str) -> list[Chunk]:
-    count = token_counter(model)
-    return [Chunk(f"{doc.id}#{i}", doc.id, i, text, count(text))
-            for i, text in enumerate(chunk_texts(doc.body, size, count, tokenizer(model)))]
-
-
 def embed_input(doc: Document, text: str) -> str:
     return f"{doc.title}\n\n{text}"
+
+
+def chunk(doc: Document, size: int, model: str) -> list[Chunk]:
+    """The title is embedded with every chunk, so it comes out of the budget; otherwise a
+    chunk near 480 tokens could pass the model's 512-token input and lose its tail."""
+    count = token_counter(model)
+    budget = size - count(embed_input(doc, ""))
+    return [Chunk(f"{doc.id}#{i}", doc.id, i, text, count(text))
+            for i, text in enumerate(chunk_texts(doc.body, budget, count, tokenizer(model)))]
 
 
 def vector_literal(values) -> str:

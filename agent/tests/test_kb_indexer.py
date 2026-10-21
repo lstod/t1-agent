@@ -110,6 +110,13 @@ def test_pieces_cut_inside_words_still_fit(size):
     assert all(count(t) <= size for t in texts)
 
 
+def test_title_and_chunk_fit_the_chunk_size_together():
+    count = indexer.token_counter(MODEL)
+    for doc in indexer.documents():
+        for c in indexer.chunk(doc, 64, MODEL):
+            assert count(indexer.embed_input(doc, c.text)) <= 64
+
+
 def test_rerunning_gives_the_same_index():
     before = chunk_rows()
     indexer.build()
