@@ -105,7 +105,7 @@ def test_retrieval_baseline(deployment):
     assert data["prompts"]["grader"] == "prompts/grader.md"
 
 
-@pytest.mark.parametrize("override,key", [
+BAD_RETRIEVAL = [
     ({"rerank": True}, "rerank"),
     ({"exclude_superseded": "false"}, "exclude_superseded"),
     ({"exclude_superseded": 0}, "exclude_superseded"),
@@ -125,7 +125,10 @@ def test_retrieval_baseline(deployment):
     ({"rrf_k": 0}, "rrf_k"),
     ({"embedding_model": ""}, "embedding_model"),
     ({"reranker_model": "Xenova/ms-marco-MiniLM-L-6-v2"}, "reranker_model"),
-])
+]
+
+
+@pytest.mark.parametrize("override,key", BAD_RETRIEVAL)
 def test_bad_retrieval_settings_are_refused(deployment, override, key):
     with pytest.raises(OverrideError) as e:
         config.load({"retrieval": override}, base=deployment)

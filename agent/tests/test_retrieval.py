@@ -182,6 +182,11 @@ def test_malformed_grades(sdk, cfg, reply):
     assert retrieval.grade("q", chunks_of(2), cfg).scores is None
 
 
+def test_nothing_to_grade_makes_no_call(sdk, cfg):
+    assert retrieval.grade("q", [], cfg) is None
+    assert sdk.requests == []
+
+
 def test_model_errors_after_the_sdk_retries(sdk, cfg):
     sdk.script(error(500, times=3))
     with pytest.raises(retrieval.ModelError):

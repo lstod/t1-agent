@@ -134,12 +134,15 @@ def test_a_malformed_grade_fails_the_attempt_not_the_turn(agent, fake):
     assert turn.of("tool_result")[0]["result"]["attempts"] == 2
 
 
-def test_a_failed_model_call_is_a_tool_error(agent, fake):
-    fake.script(search(), error(500, times=3), text("Sorry, I couldn't search just now."))
+@pytest.mark.parametrize("failing", ["rewrite", "grader"])
+def test_a_failed_model_call_is_a_tool_error(agent, fake, failing):
+    before = [text("refund policy")] if failing == "grader" else []
+    fake.script(search(), *before, error(500, times=3), text("Sorry, I couldn't search just now."))
     cid = agent.create()["id"]
     turn = agent.send(cid, "Refund?")
     [result] = turn.of("tool_result")
     assert result["ok"] is False and result["result"]["error"] == "model_error"
+    assert failing in result["result"]["message"]
     assert turn.of("message")[-1]["text"] == "Sorry, I couldn't search just now."
     assert turn.done == {"status": "active"}
 

@@ -14,6 +14,7 @@ from agent import config, runtime
 from agent.app import app
 from agent.runtime import Event
 from agent.tests.conftest import parse_sse, query
+from agent.tests.test_config import BAD_RETRIEVAL
 
 STUB = "stub-test"
 
@@ -91,9 +92,8 @@ def test_overrides_when_enabled(client, monkeypatch):
     ({"prompts": {"plan_confirmation": "prompts/system.md"}}, 400,
      {"error": "override_not_allowed", "key": "prompts.plan_confirmation"}),
     ({"runtime": "nope"}, 400, {"error": "unknown_runtime"}),
-    ({"retrieval": {"rerank": True}}, 400, {"error": "bad_setting", "key": "retrieval.rerank"}),
-    ({"retrieval": {"top_k": 50}}, 400, {"error": "bad_setting", "key": "retrieval.top_k"}),
-    ({"retrieval": {"reranker_model": "x"}}, 400, {"error": "bad_setting", "key": "retrieval.reranker_model"}),
+    *[({"retrieval": override}, 400, {"error": "bad_setting", "key": f"retrieval.{key}"})
+      for override, key in BAD_RETRIEVAL],
 ])
 def test_bad_overrides_create_nothing(client, monkeypatch, overrides, status, expected):
     monkeypatch.setenv("AGENT_ALLOW_OVERRIDES", "1")

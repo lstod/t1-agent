@@ -225,8 +225,12 @@ def build_graph(checkpointer, backend: Backend | None = None, now: Callable[[], 
                           tokens=search["tokens"])
         return Command(goto="route", update={"messages": [msg], "search": None})
 
-    def add_step(search: dict, **step) -> dict:
+    def add_step(search: dict, step: dict) -> dict:
         return {**search, "steps": [*search["steps"], {"i": len(search["steps"]), **step}]}
+
+    def search_failed(store: db.Store, cid: str, search: dict, start: float, e: Exception) -> Command:
+        log.exception("knowledge-base search failed in %s", cid)
+        return end_search(store, cid, spent(search, start), retrieval.error_result("search_error", type(e).__name__))
 
     def spent(search: dict, start: float, out: retrieval.ModelOutput | None = None) -> dict:
         return {**search, "latency_ms": search["latency_ms"] + int((time.monotonic() - start) * 1000),
@@ -244,17 +248,21 @@ def build_graph(checkpointer, backend: Backend | None = None, now: Callable[[], 
             if isinstance(args, ToolResult):
                 return end_search(store, cid, spent(search, start), args)
             search["query"], search["section"] = args
-            if problem := retrieval.index_problem(cfg):
-                return end_search(store, cid, spent(search, start), retrieval.error_result(problem))
         try:
-            out = retrieval.rewrite(store.transcript(cid), search["query"], search["section"],
+            if not search["attempts"] and (problem := retrieval.index_problem(cfg)):
+                return end_search(store, cid, spent(search, start), retrieval.error_result(problem))
+            transcript = store.transcript(cid)
+        except Exception as e:
+            return search_failed(store, cid, search, start, e)
+        try:
+            out = retrieval.rewrite(transcript, search["query"], search["section"],
                                     [a["query"] for a in search["attempts"]], cfg)
         except retrieval.ModelError as e:
             return end_search(store, cid, spent(search, start), retrieval.error_result("model_error", str(e)))
         store.add_model_call(cid, out.step, out.model, out.usage, out.latency_ms)
         attempts = [*search["attempts"], {"query": out.text, "chunks": [], "scores": None}]
         search = add_step(spent({**search, "attempts": attempts}, start, out),
-                          step="rewrite", attempt=len(attempts), query=out.text)
+                          retrieval.rewrite_step(len(attempts), out.text))
         store.finish_tool_call(cid, search["call_id"], steps=search["steps"])
         return Command(goto="retrieve", update={"search": search})
 
@@ -266,11 +274,9 @@ def build_graph(checkpointer, backend: Backend | None = None, now: Callable[[], 
         try:
             chunks = retrieval.search(current["query"], search["section"], cfg)
         except Exception as e:
-            log.exception("knowledge-base search failed in %s", cid)
-            return end_search(store, cid, spent(search, start), retrieval.error_result("search_error", type(e).__name__))
+            return search_failed(store, cid, search, start, e)
         attempts = [*search["attempts"][:-1], {**current, "chunks": [asdict(c) for c in chunks]}]
-        search = add_step(spent({**search, "attempts": attempts}, start), step="retrieve", attempt=len(attempts),
-                          chunks=[{"id": c.id, "doc_id": c.doc_id, "rank": c.rank} for c in chunks])
+        search = add_step(spent({**search, "attempts": attempts}, start), retrieval.retrieve_step(len(attempts), chunks))
         store.finish_tool_call(cid, search["call_id"], steps=search["steps"])
         return Command(goto="grade", update={"search": search})
 
@@ -279,29 +285,20 @@ def build_graph(checkpointer, backend: Backend | None = None, now: Callable[[], 
         cid, cfg, store = conversation(config)
         search = state["search"]
         current = search["attempts"][-1]
-        out = None
-        if current["chunks"]:
-            chunks = [retrieval.Chunk(**c) for c in current["chunks"]]
-            try:
-                out = retrieval.grade(search["query"], chunks, cfg)
-            except retrieval.ModelError as e:
-                return end_search(store, cid, spent(search, start), retrieval.error_result("model_error", str(e)))
+        try:
+            out = retrieval.grade(search["query"], [retrieval.Chunk(**c) for c in current["chunks"]], cfg)
+        except retrieval.ModelError as e:
+            return end_search(store, cid, spent(search, start), retrieval.error_result("model_error", str(e)))
+        if out is not None:
             store.add_model_call(cid, out.step, out.model, out.usage, out.latency_ms)
-            scores = out.scores
-        else:
-            scores = []
+        scores = out.scores if out is not None else []
         attempts = [*search["attempts"][:-1], {**current, "scores": scores}]
-        search = spent({**search, "attempts": attempts}, start, out)
-        n = len(attempts)
-        if scores is None:
-            search = add_step(search, step="grade", attempt=n, error="malformed")
-        else:
-            search = add_step(search, step="grade", attempt=n,
-                              scores=[{"id": c["id"], "score": s} for c, s in zip(current["chunks"], scores)])
+        search = add_step(spent({**search, "attempts": attempts}, start, out),
+                          retrieval.grade_step(len(attempts), current["chunks"], scores))
         if retrieval.next_step(attempts, cfg) == "retry":
             store.finish_tool_call(cid, search["call_id"], steps=search["steps"])
             return Command(goto="rewrite", update={"search": search})
-        search = add_step(search, **retrieval.result_step(attempts, cfg))
+        search = add_step(search, retrieval.result_step(attempts, cfg))
         return end_search(store, cid, search, ToolResult(True, retrieval.tool_result(attempts, cfg)))
 
     g = StateGraph(State)

@@ -14,10 +14,12 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-install-project
 
-# The embedding model ships in the image so the running containers never download it.
-# Must match retrieval.embedding_model in the deployment; search reports index_stale otherwise.
+# The embedding model ships in the image so the running containers never download it; with
+# HF_HUB_OFFLINE set, any other retrieval.embedding_model fails to load. The snapshot check
+# fails the build if the published weights change, since kb_index records only the name.
 ENV FASTEMBED_CACHE_PATH=/opt/models
-RUN python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5')"
+RUN python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5')" \
+ && test -d /opt/models/models--Qdrant--bge-small-en-v1.5-onnx-Q/snapshots/aa8f8b060edb00e03bfdd08813a2949946c8ba55
 ENV HF_HUB_OFFLINE=1
 
 COPY agent ./agent

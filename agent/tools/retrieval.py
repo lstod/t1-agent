@@ -201,7 +201,10 @@ def parse_scores(resp: Any, n: int) -> list[float] | None:
     return [scores[i] for i in range(1, n + 1)]
 
 
-def grade(query: str, chunks: list[Chunk], cfg: Config) -> ModelOutput:
+def grade(query: str, chunks: list[Chunk], cfg: Config) -> ModelOutput | None:
+    """None when there is nothing to grade: no call is made and the attempt has no scores."""
+    if not chunks:
+        return None
     passages = "\n\n".join(f"[{i}] {c.title}\n{c.text}" for i, c in enumerate(chunks, start=1))
     content = f"Question: {query}\n\nPassages:\n\n{passages}"
     resp, out = call("grader", cfg, cfg.prompt("grader"), content, tools=[GRADE_TOOL],
@@ -209,7 +212,22 @@ def grade(query: str, chunks: list[Chunk], cfg: Config) -> ModelOutput:
     return ModelOutput(**{**asdict(out), "scores": parse_scores(resp, len(chunks))})
 
 
-# The loop's decisions. An attempt is {"query", "chunks": [Chunk as dict], "scores": [...] | None}.
+# The loop's decisions and step records. An attempt is {"query", "chunks": [Chunk as dict],
+# "scores": [...] | None}; an attempt with no chunks has scores [].
+
+def rewrite_step(attempt: int, query: str) -> dict:
+    return {"step": "rewrite", "attempt": attempt, "query": query}
+
+
+def retrieve_step(attempt: int, chunks: list[Chunk]) -> dict:
+    return {"step": "retrieve", "attempt": attempt,
+            "chunks": [{"id": c.id, "doc_id": c.doc_id, "rank": c.rank} for c in chunks]}
+
+
+def grade_step(attempt: int, chunks: list[dict], scores: list[float] | None) -> dict:
+    if scores is None:
+        return {"step": "grade", "attempt": attempt, "error": "malformed"}
+    return {"step": "grade", "attempt": attempt, "scores": [{"id": c["id"], "score": s} for c, s in zip(chunks, scores)]}
 
 def passing(attempt: dict, cfg: Config) -> list[tuple[float, dict]]:
     threshold = cfg["retrieval"]["relevance_threshold"]
