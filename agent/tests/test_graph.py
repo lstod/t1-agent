@@ -6,7 +6,17 @@ import json
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
-from agent.langgraph.graph import first_tool_call_only, unanswered_tool_calls
+from langgraph.checkpoint.memory import InMemorySaver
+
+from agent.langgraph.graph import build_graph, first_tool_call_only, unanswered_tool_calls
+
+
+def test_search_runs_as_rewrite_retrieve_grade_with_a_retry_edge():
+    graph = build_graph(InMemorySaver(), backend=object()).get_graph()
+    assert {"rewrite", "retrieve", "grade"} <= set(graph.nodes)
+    edges = {(e.source, e.target) for e in graph.edges}
+    assert {("route", "rewrite"), ("rewrite", "retrieve"), ("retrieve", "grade"), ("grade", "rewrite"),
+            ("grade", "route"), ("rewrite", "route")} <= edges
 
 
 def test_parallel_tool_calls_are_cut_to_the_first():

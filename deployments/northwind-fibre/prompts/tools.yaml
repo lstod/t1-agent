@@ -49,6 +49,21 @@
       bill_period: {type: string, description: "Bill month as YYYY-MM; refund tickets only"}
     required: [type, summary]
 
+- name: search_knowledge_base
+  description: >-
+    Search Northwind Fibre's knowledge base of policies, troubleshooting guides and FAQs.
+    Returns the passages that answer the query, each with a doc_id to cite, or "no relevant
+    documents" when nothing does.
+  input_schema:
+    type: object
+    properties:
+      query: {type: string, description: "What you need to know, in a short phrase"}
+      section:
+        type: string
+        enum: [policy, troubleshooting, faq]
+        description: "Limit the search to one section; omit to search everything"
+    required: [query]
+
 - name: change_plan
   description: >-
     Change the verified customer's plan. Plan ids are the plan name in lower case with a

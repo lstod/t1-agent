@@ -39,7 +39,8 @@ class LangGraphRuntime:
             graph_input = Command(resume=text)
         else:
             repairs = unanswered_tool_calls(state.values.get("messages", []))
-            graph_input = {"messages": [*repairs, HumanMessage(content=text)], "pending_plan_change": None}
+            graph_input = {"messages": [*repairs, HumanMessage(content=text)], "pending_plan_change": None,
+                           "search": None}
 
         for _, chunk in self.graph.stream(graph_input, config, stream_mode=["custom"]):
             event = Event(chunk["type"], chunk["data"])

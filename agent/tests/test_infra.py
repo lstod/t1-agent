@@ -15,7 +15,8 @@ from agent.tests.conftest import query
 
 AGENT_SERVICE_URL = os.environ.get("AGENT_SERVICE_URL", "http://agent:8000")
 AGENT_TABLES = {"conversations", "messages", "tool_calls", "model_calls", "handoffs", "schema_migrations",
-                "checkpoints", "checkpoint_blobs", "checkpoint_writes", "checkpoint_migrations"}
+                "checkpoints", "checkpoint_blobs", "checkpoint_writes", "checkpoint_migrations",
+                "kb_documents", "kb_chunks", "kb_index"}
 
 
 def test_agent_service_is_healthy():

@@ -37,6 +37,9 @@ jobs:
                   raise SystemExit("agent role can read northwind")
           '
 
+      - name: index the knowledge base
+        run: docker compose run --rm tools python -m kb.indexer
+
       - name: agent tests
         run: docker compose run --rm tools pytest -q agent/tests
 

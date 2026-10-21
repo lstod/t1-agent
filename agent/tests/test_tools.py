@@ -49,7 +49,8 @@ def mock(handler):
 
 def test_tool_names_come_from_tools_yaml():
     assert schemas.names(config.load()) == ["verify_customer", "get_account", "get_bill", "check_outage",
-                                            "create_ticket", "change_plan", "transfer_to_human"]
+                                            "create_ticket", "search_knowledge_base", "change_plan",
+                                            "transfer_to_human"]
     tools_ = schemas.anthropic_tools(config.load())
     assert tools_[-1]["cache_control"] == {"type": "ephemeral"}
     assert all("cache_control" not in t for t in tools_[:-1])

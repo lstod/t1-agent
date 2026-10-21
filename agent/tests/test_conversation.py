@@ -12,7 +12,7 @@ from agent.tests.conftest import activity, query, reseed, table_dump
 from agent.tests.fake_anthropic import text, tool
 
 TOOL_NAMES = {"verify_customer", "get_account", "get_bill", "check_outage", "create_ticket", "change_plan",
-              "transfer_to_human"}
+              "transfer_to_human", "search_knowledge_base"}
 
 
 def verify(account: dict) -> dict:
