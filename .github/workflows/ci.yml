@@ -1,0 +1,33 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+# Everything runs through docker compose, the same commands as on a laptop.
+# No model calls in CI.
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: go vet and go test
+        run: docker compose run --rm --build gotest
+
+      - name: knowledge base gate
+        run: docker compose run --rm --no-deps checks python scripts/check_kb.py
+
+      - name: start postgres and the backend
+        run: docker compose up -d --build --wait db backend
+
+      - name: backend gate
+        run: docker compose run --rm checks
+
+      - name: backend logs on failure
+        if: failure()
+        run: docker compose logs backend
+
+      - name: stop
+        if: always()
+        run: docker compose down -v

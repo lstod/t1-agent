@@ -1,0 +1,76 @@
+name: tierone
+
+x-northwind-env: &northwind-env
+  DATABASE_URL: postgres://northwind:northwind@db:5432/tierone
+  NORTHWIND_NOW: "2026-10-20T12:00:00-07:00"
+  NORTHWIND_SEED: "9101"
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: tierone
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tierone"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    build:
+      context: ./backend
+      target: runtime
+    environment:
+      <<: *northwind-env
+      # Mounts /internal for the eval harness and the check scripts. Off in any real deployment.
+      NORTHWIND_INTERNAL: "1"
+    ports:
+      - "8081:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # One-off jobs: `docker compose run --rm <service>`.
+  seed:
+    profiles: ["tools"]
+    build:
+      context: ./backend
+      target: runtime
+    command: ["seed"]
+    environment: *northwind-env
+    depends_on:
+      db:
+        condition: service_healthy
+
+  gotest:
+    profiles: ["tools"]
+    build:
+      context: ./backend
+      target: test
+
+  checks:
+    profiles: ["tools"]
+    image: python:3.12-slim
+    working_dir: /app
+    volumes:
+      - .:/app:ro
+    environment:
+      BACKEND_URL: http://backend:8080
+    command: ["python", "scripts/check_backend.py"]
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pgdata:
