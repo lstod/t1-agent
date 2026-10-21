@@ -150,4 +150,4 @@ def test_a_failing_runtime_still_ends_with_one_done(client, monkeypatch):
     cid = client.post("/conversations", json={"overrides": {"runtime": "broken-test"}}).json()["id"]
     events = parse_sse(client.post(f"/conversations/{cid}/messages", json={"text": "hi"}).text)
     assert [t for t, _ in events] == ["message", "done"]
-    assert events[-1][1]["status"] == "error"
+    assert events[-1][1] == {"status": "error", "error": "RuntimeError"}

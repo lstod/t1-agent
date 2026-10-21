@@ -82,12 +82,12 @@ def get_account(ctx: ToolContext) -> ToolResult:
     return account_call(ctx, "GET", "/v1/account")
 
 
-MONTH = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+MONTH = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
 
 
 def get_bill(ctx: ToolContext, month: str = "") -> ToolResult:
     # The month goes into the URL path, so anything else (a "../internal/..." included) stops here.
-    if not isinstance(month, str) or not MONTH.match(month):
+    if not isinstance(month, str) or not MONTH.fullmatch(month):
         return ToolResult(False, {"error": "bad_month", "message": "month must be YYYY-MM"})
     return account_call(ctx, "GET", f"/v1/bills/{month}")
 

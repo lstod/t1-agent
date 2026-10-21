@@ -20,7 +20,7 @@ from psycopg_pool import ConnectionPool
 APPLICATION_NAME = "t1-agent"
 MIGRATIONS = Path(__file__).parent / "migrations"
 
-# PostgresSaver needs autocommit and dict rows, and prepared statements break under pooling.
+# What PostgresSaver requires of its connections: autocommit, dict rows, prepare_threshold=0.
 CONNECTION_KWARGS: dict[str, Any] = {
     "autocommit": True,
     "row_factory": dict_row,

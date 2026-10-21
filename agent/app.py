@@ -101,7 +101,7 @@ def send_message(cid: str, body: dict = Body(...)):
             yield sse(runtime.Event("done", {"status": store.conversation(cid)["status"]}))
         except Exception as e:  # noqa: BLE001 - the stream must still end with one done
             log.exception("turn failed for conversation %s", cid)
-            yield sse(runtime.Event("done", {"status": "error", "error": f"{type(e).__name__}: {e}"}))
+            yield sse(runtime.Event("done", {"status": "error", "error": type(e).__name__}))
 
     return StreamingResponse(stream(), media_type="text/event-stream")
 

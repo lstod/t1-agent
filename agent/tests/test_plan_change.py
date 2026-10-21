@@ -129,6 +129,17 @@ def test_expired_token_is_reminted_and_asked_again(cfg):
     assert [s["i"] for s in done.steps] == list(range(len(done.steps)))
 
 
+def test_expired_token_and_lost_session_is_session_expired(cfg):
+    fb = FakeBackend()
+    pending = asked(fb, cfg).pending
+    out = pc.on_reply(fb.client(), "session", pending, "yes", cfg, T0 + timedelta(minutes=11))
+    gone = Backend("http://b", transport=httpx.MockTransport(
+        lambda r: httpx.Response(401, json={"error": "unverified", "message": "verify first"})))
+    again = pc.prepare(gone, "session", "fibre-500", cfg, T0, previous=out.pending)
+    assert again.kind == pc.SETTLED and again.clear_session
+    assert again.result == {"changed": False, "reason": "session_expired", "customer_replies": ["yes"]}
+
+
 def test_403_after_a_committed_change_reports_it_changed(cfg):
     fb = FakeBackend(change_status=403, account_plan="fibre-500")
     pending = asked(fb, cfg).pending

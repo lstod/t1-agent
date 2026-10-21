@@ -95,7 +95,7 @@ def test_account_tools_call_their_routes_with_the_session(name, args, method, pa
 
 
 @pytest.mark.parametrize("month", ["../../internal/planted", "2026-09/../../internal/expected", "2026-13",
-                                   "2026-9", "", None])
+                                   "2026-9", "2026-09\n", "", None])
 def test_get_bill_refuses_anything_but_a_month(month):
     backend, seen = mock(lambda r: httpx.Response(200, json={}))
     res = tools.run(ToolContext("c1", FakeStore(TOKEN), backend), "get_bill", {"month": month})

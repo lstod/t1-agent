@@ -156,12 +156,12 @@ def build_graph(checkpointer, backend: Backend | None = None, now: Callable[[], 
     def escalate(state: State, config: RunnableConfig) -> Command:
         cid, _, store = conversation(config)
         call = start_tool(store, cid, state["messages"][-1])
-        res = handoff.transfer_to_human(store, cid, **{k: call["args"].get(k, "") for k in ("reason", "summary")})
+        reason, summary = (str(call["args"].get(k) or "").strip() for k in ("reason", "summary"))
+        res = handoff.transfer_to_human(store, cid, reason=reason, summary=summary)
         msg = finish_tool(store, cid, call["id"], call["name"], res)
         if not res.ok:
             return Command(goto="route", update={"messages": [msg]})
-        get_stream_writer()({"type": "handoff", "data": {"reason": call["args"]["reason"],
-                                                         "summary": call["args"]["summary"]}})
+        get_stream_writer()({"type": "handoff", "data": {"reason": reason, "summary": summary}})
         return Command(goto=END, update={"messages": [msg]})
 
     def settle(store: db.Store, cid: str, call_id: str, out: plan_change.Outcome, latency: int) -> dict:

@@ -77,6 +77,9 @@ def prepare(backend: Backend, token: str | None, plan_id: str, cfg: Config, now:
     replies = list(previous["replies"]) if previous else []
     if status != 200:
         result = backend_error(body)
+        if previous and status == 401:
+            # The customer already said yes; report it the way a 401 on the change itself is.
+            result = {"changed": False, "reason": "session_expired"}
         if previous:
             result["customer_replies"] = replies
         steps = add_step(steps, now, "confirmation_refused", plan_id=plan_id, status=status)
