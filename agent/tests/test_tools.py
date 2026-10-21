@@ -136,3 +136,7 @@ def test_transfer_to_human_records_and_closes():
     assert res.ok and store.handoffs == [("angry", "Verified, wants a manager.")]
     assert store.status == "handed_off"
     assert not handoff.transfer_to_human(FakeStore(), "c1", reason="", summary="x").ok
+    assert not handoff.transfer_to_human(FakeStore(), "c1", reason=None, summary="x").ok
+    odd = FakeStore()
+    assert handoff.transfer_to_human(odd, "c1", reason=42, summary=["x"]).ok
+    assert odd.handoffs == [("42", "['x']")]

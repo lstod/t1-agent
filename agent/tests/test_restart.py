@@ -20,8 +20,10 @@ def test_sigkill_between_question_and_yes(agent_process, agent, fake, upgrade):
     agent_process.start()
 
     fake.script(text("Done. You're on Fibre 500 now."))
-    turn = AgentClient(agent_process.url).send(cid, "yes")
+    client = AgentClient(agent_process.url)
+    turn = client.send(cid, "yes")
     assert turn.of("tool_result")[0]["result"]["changed"] is True
+    assert turn.done == {"status": "active"} and client.get(cid)["status"] == "active"
     changes = activity(upgrade["account"])["plan_changes"]
     assert len(changes) == 1 and changes[0]["to_plan"]["id"] == "fibre-500"
 

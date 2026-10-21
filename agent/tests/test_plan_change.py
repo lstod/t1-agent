@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -75,6 +76,14 @@ def test_prepare_reads_back_name_and_price(cfg):
     assert out.pending["question"].startswith("To confirm: you're moving to Fibre 500 at $75.00 a month")
     assert [s["step"] for s in out.steps] == ["confirmation_issued", "asked"]
     assert out.pending["steps"] == out.steps and out.pending["replies"] == []
+
+
+def test_a_brace_in_a_template_is_just_text(tmp_path):
+    base = tmp_path / "northwind-fibre"
+    shutil.copytree(config.deployment_dir(), base)
+    (base / "prompts" / "plan_confirmation.md").write_text("Moving to {plan_name} (${monthly_price}) {ok?}")
+    out = pc.prepare(FakeBackend().client(), "session", "fibre-500", config.load(base=base), T0)
+    assert out.pending["question"] == "Moving to Fibre 500 ($75.00) {ok?}"
 
 
 def test_prepare_refusal_settles_with_the_backend_error(cfg):

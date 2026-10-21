@@ -88,6 +88,8 @@ def test_overrides_when_enabled(client, monkeypatch):
     ({"prompts": {"tools": "/etc/passwd"}}, 400, {"error": "bad_prompt_path", "key": "prompts.tools"}),
     ({"plan_confirmation": {"accept": {"yes": ["maybe"]}}}, 400,
      {"error": "override_not_allowed", "key": "plan_confirmation"}),
+    ({"prompts": {"plan_confirmation": "prompts/system.md"}}, 400,
+     {"error": "override_not_allowed", "key": "prompts.plan_confirmation"}),
     ({"runtime": "nope"}, 400, {"error": "unknown_runtime"}),
 ])
 def test_bad_overrides_create_nothing(client, monkeypatch, overrides, status, expected):

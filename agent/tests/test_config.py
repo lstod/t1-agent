@@ -73,14 +73,17 @@ def test_symlink_out_of_prompts_is_refused(deployment, tmp_path):
     assert e.value.error == "bad_prompt_path"
 
 
-@pytest.mark.parametrize("override", [
-    {"plan_confirmation": {"accept": {"yes": ["maybe"]}}},
-    {"plan_confirmation": {"max_unrecognised": 0}},
+@pytest.mark.parametrize("override,key", [
+    ({"plan_confirmation": {"accept": {"yes": ["maybe"]}}}, "plan_confirmation"),
+    ({"plan_confirmation": {"max_unrecognised": 0}}, "plan_confirmation"),
+    ({"prompts": {"plan_confirmation": "prompts/system.md"}}, "prompts.plan_confirmation"),
+    ({"prompts": {"plan_confirmation_retry": "prompts/system.md"}}, "prompts.plan_confirmation_retry"),
+    ({"prompts": {"plan_confirmation_expired": "prompts/system.md"}}, "prompts.plan_confirmation_expired"),
 ])
-def test_confirmation_settings_cannot_be_overridden(deployment, override):
+def test_confirmation_settings_cannot_be_overridden(deployment, override, key):
     with pytest.raises(OverrideError) as e:
         config.load(override, base=deployment)
-    assert (e.value.error, e.value.key) == ("override_not_allowed", "plan_confirmation")
+    assert (e.value.error, e.value.key) == ("override_not_allowed", key)
 
 
 def test_overriding_name_cannot_move_the_prompt_folder():

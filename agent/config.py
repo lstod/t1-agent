@@ -88,13 +88,24 @@ def build(data: dict, base: Path) -> Config:
     return Config(data=data, hash=config_hash(data, base), base=base)
 
 
+def locked_key(overrides: dict, path: str = "") -> str | None:
+    """The first override key that touches the plan-change confirmation: the
+    plan_confirmation section, or a prompt whose key starts with plan_confirmation."""
+    for key, value in overrides.items():
+        dotted = f"{path}.{key}" if path else str(key)
+        if any(str(key).startswith(locked) for locked in LOCKED_KEYS):
+            return dotted
+        if isinstance(value, dict) and (found := locked_key(value, dotted)):
+            return found
+    return None
+
+
 def load(overrides: dict | None = None, base: Path | None = None) -> Config:
     base = base or deployment_dir()
     data = yaml.safe_load((base / "deployment.yaml").read_text())
     if overrides:
-        for key in LOCKED_KEYS:
-            if key in overrides:
-                raise OverrideError("override_not_allowed", key)
+        if key := locked_key(overrides):
+            raise OverrideError("override_not_allowed", key)
         data = deep_merge(data, overrides)
     return build(data, base)
 

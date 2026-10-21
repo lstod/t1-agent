@@ -63,8 +63,8 @@ def match(text: str, cfg: Config) -> str:
 
 
 def render(cfg: Config, template: str, pending: dict) -> str:
-    return cfg.prompt(template).strip().format(
-        plan_name=pending["plan_name"], monthly_price=pending["monthly_price"])
+    values = {"plan_name": pending["plan_name"], "monthly_price": pending["monthly_price"]}
+    return re.sub(r"\{(plan_name|monthly_price)\}", lambda m: str(values[m.group(1)]), cfg.prompt(template).strip())
 
 
 def prepare(backend: Backend, token: str | None, plan_id: str, cfg: Config, now: datetime,

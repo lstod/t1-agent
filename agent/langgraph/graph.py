@@ -67,6 +67,20 @@ def unanswered_tool_calls(messages: list[AnyMessage]) -> list[ToolMessage]:
             for c in messages[-1].tool_calls]
 
 
+def first_tool_call_only(ai: AIMessage) -> AIMessage:
+    """The graph runs one tool per model turn. If parallel tool use was switched on and the
+    model called several, drop the rest, so no tool_use is left without a tool_result."""
+    if len(ai.tool_calls) <= 1:
+        return ai
+    keep = ai.tool_calls[0]
+    log.warning("model called %d tools at once; running only %s", len(ai.tool_calls), keep["name"])
+    content = ai.content
+    if isinstance(content, list):
+        content = [b for b in content
+                   if not (isinstance(b, dict) and b.get("type") == "tool_use" and b.get("id") != keep["id"])]
+    return ai.model_copy(update={"tool_calls": [keep], "content": content})
+
+
 def build_graph(checkpointer, backend: Backend | None = None, now: Callable[[], datetime] = utcnow):
     backend = backend or Backend()
 
@@ -113,7 +127,7 @@ def build_graph(checkpointer, backend: Backend | None = None, now: Callable[[], 
         latency = int((time.monotonic() - start) * 1000)
         usage = ai.response_metadata.get("usage") or dict(ai.usage_metadata or {})
         store.add_model_call(cid, "reply", model["id"], json.loads(json.dumps(usage, default=str)), latency)
-        return {"messages": [ai]}
+        return {"messages": [first_tool_call_only(ai)]}
 
     def after_route(state: State) -> str:
         ai = state["messages"][-1]

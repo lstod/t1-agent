@@ -149,14 +149,22 @@ def query(sql: str, params: tuple = ()) -> list[dict]:
         return conn.execute(sql, params).fetchall()
 
 
+def as_text(value) -> str:
+    # Checkpoint blobs are bytea (msgpack); strings inside them are stored as plain UTF-8.
+    if isinstance(value, (bytes, memoryview)):
+        return bytes(value).decode("utf-8", errors="replace")
+    return json.dumps(value, default=str)
+
+
+def table_dump(table: str, where: str = "", params: tuple = ()) -> str:
+    rows = query(f'SELECT * FROM agent."{table}" {where}', params)
+    return "\n".join(as_text(v) for row in rows for v in row.values())
+
+
 def agent_schema_dump() -> str:
     tables = [r["table_name"] for r in query(
         "SELECT table_name FROM information_schema.tables WHERE table_schema = 'agent'")]
-    parts = []
-    for table in tables:
-        rows = query(f'SELECT t::text AS row FROM agent."{table}" t')
-        parts.extend(r["row"] for r in rows)
-    return "\n".join(parts)
+    return "\n".join(table_dump(t) for t in tables)
 
 
 # Fixtures

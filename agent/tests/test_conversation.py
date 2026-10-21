@@ -8,7 +8,7 @@ import httpx
 import pytest
 
 from agent.runtime import EVENT_TYPES
-from agent.tests.conftest import activity, query, reseed
+from agent.tests.conftest import activity, query, reseed, table_dump
 from agent.tests.fake_anthropic import text, tool
 
 TOOL_NAMES = {"verify_customer", "get_account", "get_bill", "check_outage", "create_ticket", "change_plan",
@@ -94,11 +94,10 @@ def test_session_token_never_leaves_the_conversation_row(agent, fake, upgrade):
     assert token not in json.dumps([r["body"] for r in fake.requests])
     assert token not in turn.raw
     assert token not in json.dumps(agent.get(cid))
-    checkpoints = "\n".join(
-        r["row"] for table in ("checkpoints", "checkpoint_blobs", "checkpoint_writes")
-        for r in query(f"SELECT t::text AS row FROM agent.{table} t WHERE thread_id = %s", (cid,)))
-    assert checkpoints
-    assert token not in checkpoints
+    blobs = "\n".join(table_dump(t, "WHERE thread_id = %s", (cid,)) for t in ("checkpoint_blobs", "checkpoint_writes"))
+    # The decoded blobs carry the conversation itself, so the search below can see into them.
+    assert upgrade["postal"] in blobs
+    assert token not in blobs + table_dump("checkpoints", "WHERE thread_id = %s", (cid,))
 
 
 def test_handoff_closes_the_conversation(agent, fake, upgrade):

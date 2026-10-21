@@ -47,11 +47,11 @@ def migrate(pool: ConnectionPool) -> list[str]:
     """Apply agent/migrations/*.sql in name order, each once. Returns the versions applied now."""
     applied_now = []
     with pool.connection() as conn:
-        conn.execute("""CREATE TABLE IF NOT EXISTS schema_migrations (
-            version text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())""")
         # One migrator at a time, so two processes starting together can't both apply a file.
         with conn.transaction():
             conn.execute("SELECT pg_advisory_xact_lock(hashtext('agent.schema_migrations'))")
+            conn.execute("""CREATE TABLE IF NOT EXISTS schema_migrations (
+                version text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())""")
             done = {r["version"] for r in conn.execute("SELECT version FROM schema_migrations")}
             for path in sorted(MIGRATIONS.glob("*.sql")):
                 if path.name in done:
