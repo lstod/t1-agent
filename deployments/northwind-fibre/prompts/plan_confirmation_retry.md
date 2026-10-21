@@ -1,0 +1,1 @@
+I need a clear answer before changing your plan. Reply YES to move to {plan_name} at ${monthly_price} a month, or NO to keep your current plan. If you'd like a different plan, reply NO first and then tell me which one.

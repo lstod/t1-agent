@@ -1,0 +1,23 @@
+# Phase 2 reads only what the agent needs to hold a plan-change conversation. Phase 4 moves
+# the remaining prompt text, model ids and numbers in here.
+name: northwind-fibre
+runtime: langgraph
+models:
+  reply:
+    id: claude-sonnet-4-5-20250929
+    max_tokens: 1024
+    temperature: 0
+    disable_parallel_tool_use: true
+prompts:
+  system: prompts/system.md
+  tools: prompts/tools.yaml
+  plan_confirmation: prompts/plan_confirmation.md
+  plan_confirmation_retry: prompts/plan_confirmation_retry.md
+  plan_confirmation_expired: prompts/plan_confirmation_expired.md
+# Not overridable per conversation: these settings carry the plan-change policy.
+plan_confirmation:
+  accept:
+    # Quoted keys: YAML 1.1 reads a bare yes/no as true/false.
+    "yes": ["yes", "y", "yes please", "confirm", "ok"]
+    "no": ["no", "n", "no thanks"]
+  max_unrecognised: 3

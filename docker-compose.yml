@@ -41,6 +41,33 @@ services:
       timeout: 3s
       retries: 30
 
+  agent:
+    build:
+      context: .
+      dockerfile: agent/Dockerfile
+    image: tierone-agent
+    env_file:
+      - path: .env
+        required: false
+    environment: &agent-env
+      DATABASE_URL: postgres://agent:agent@db:5432/tierone
+      BACKEND_URL: http://backend:8080
+      AGENT_ALLOW_OVERRIDES: ${AGENT_ALLOW_OVERRIDES:-0}
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
   # One-off jobs: `docker compose run --rm <service>`.
   seed:
     profiles: ["tools"]
@@ -69,6 +96,24 @@ services:
       BACKEND_URL: http://backend:8080
     command: ["python", "scripts/check_backend.py"]
     depends_on:
+      backend:
+        condition: service_healthy
+
+  # Indexer, harness and the agent test suite. Same image as `agent`, never given an API key.
+  tools:
+    profiles: ["tools"]
+    image: tierone-agent
+    build:
+      context: .
+      dockerfile: agent/Dockerfile
+    environment:
+      <<: *agent-env
+      AGENT_ALLOW_OVERRIDES: "0"
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
       backend:
         condition: service_healthy
 
