@@ -7,11 +7,11 @@ configuration. Built twice, on LangGraph and by hand, behind one interface.
 
 All data is synthetic.
 
-**Status:** Phase 1 is done: Postgres, the Go backend, the deterministic seed and the
-knowledge base. Phase 2 is built and tested against a fake model: the agent API, the
-`AgentRuntime` interface and the LangGraph v1 runtime, with the plan-change confirmation. Its
-paid run against Claude is still to do. The remaining phases are planned in
-[docs/build-plan.md](docs/build-plan.md).
+**Status:** Phases 1 and 2 are done. Phase 1: Postgres, the Go backend, the deterministic
+seed and the knowledge base. Phase 2: the agent API, the `AgentRuntime` interface and the
+LangGraph v1 runtime, with the plan-change confirmation, tested against a fake model in CI and
+run against Claude by hand ([evidence](docs/evidence/README.md)). The remaining phases are
+planned in [docs/build-plan.md](docs/build-plan.md).
 
 ## Run it
 
