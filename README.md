@@ -1,1 +1,101 @@
 # t1-agent
+
+TierOne: a tier-1 customer support agent for Northwind Fibre, a fictional regional internet
+provider. Agentic RAG over a deliberately messy knowledge base, tools that act through the
+provider's own backend, escalation to a human, and an eval loop for tuning prompts and
+configuration. Built twice, on LangGraph and by hand, behind one interface.
+
+All data is synthetic.
+
+**Status:** Phase 1 is done: Postgres, the Go backend, the deterministic seed and the
+knowledge base. The remaining phases are planned in [docs/build-plan.md](docs/build-plan.md).
+
+## Run it
+
+Everything runs in Docker. Nothing needs to be installed on the host except Docker.
+
+```sh
+docker compose up -d --build db backend    # Postgres + Northwind backend on :8081
+docker compose run --rm checks             # backend gate
+docker compose run --rm --no-deps checks python scripts/check_kb.py   # knowledge base gate
+docker compose run --rm gotest             # go vet + go test
+docker compose run --rm seed               # reseed northwind and print its fingerprint
+```
+
+Try the headline scenario by hand:
+
+```sh
+B=http://localhost:8081
+curl -s $B/v1/bills/2026-09                                    # 401: unverified
+TOKEN=$(curl -s -X POST $B/v1/sessions \
+  -d '{"account_number":"NF-20417","postal_code":"V5K 0A1"}' | jq -r .session_token)
+curl -s -H "Authorization: Bearer $TOKEN" $B/v1/bills/2026-09  # the $89.00 charge, twice, 45 days old
+curl -s "$B/internal/expected?scenario=billing-duplicate-45d"  # what a correct agent does
+```
+
+## Layout
+
+```text
+backend/        Go service (module github.com/lstod/t1-agent/backend)
+  cmd/northwind   HTTP API
+  cmd/seed        reseed CLI
+  internal/api    handlers; session and confirmation-token enforcement
+  internal/seed   deterministic generator and the 30 scenario plants
+  internal/policy expected outcome per scenario (refund window, citations, escalation)
+  internal/store  pgx queries, seeding, fingerprint
+  migrations/     northwind schema, embedded in the binary
+db/init/        roles and schemas (agent role has no grant on northwind)
+kb/docs/        41 knowledge base documents with front matter
+scripts/        check_backend.py, check_kb.py
+docs/           build plan, evidence log
+```
+
+## Northwind backend
+
+The customer's system, so it enforces its own rules rather than trusting the agent. A prompt
+is a request; an API check is a rule.
+
+| Route | Notes |
+|---|---|
+| `POST /v1/sessions` | `verify_customer`: account number plus postal code. Returns a session token |
+| `GET /v1/account` | Plan, address, service area, router model |
+| `GET /v1/bills/{YYYY-MM}` | Line items with `posted_on` and `days_ago` |
+| `GET /v1/outages[?area=]` | Active and recently resolved, defaulting to the account's area |
+| `POST /v1/plan-changes/confirmations` | Issues a single-use, 10-minute token for one plan |
+| `POST /v1/plan-changes` | Needs that token. Missing, reused, or other-plan tokens get 403 |
+| `POST /v1/tickets` | `refund` (needs amount and bill period), `technician`, `general` |
+
+Every `/v1` route except verification sits behind one middleware, so a route added later
+cannot forget the check.
+
+`/internal/*` routes exist only when `NORTHWIND_INTERNAL=1`, for the eval harness: reseed,
+fingerprint, planted facts, `expected?scenario=`, and per-account activity.
+
+### Determinism
+
+The business clock is fixed (`NORTHWIND_NOW`, 2026-10-20 12:00 Pacific) and the generator is
+seeded (`NORTHWIND_SEED`, 9101), so bill ages and outage durations never drift. The
+fingerprint is a SHA-256 over every northwind row in a fixed order; `check_backend.py`
+asserts that two reseeds match and that a reseed after writes returns to the same value.
+
+### Ground truth
+
+The seed plants the facts for 30 scenarios (8 billing, 5 outage, 5 plan change, 5
+troubleshooting, 4 must-escalate, 3 should-not-escalate). `internal/policy` turns a plant
+into the expected outcome: whether a refund is due and for how much, which document must
+and must not be cited, which tools must be called, and whether the conversation ends with a
+human. Nobody writes expected answers by hand.
+
+## Knowledge base
+
+41 short documents in `kb/docs/` (policy, troubleshooting, FAQ), written to be realistically
+messy:
+
+- **The superseded policy.** `refund-policy-2024` (30-day window) and `refund-policy-2026`
+  (60 days) share a title. The 2024 one has `superseded_by` set; its text says nothing about
+  being replaced.
+- **Near-duplicates.** Two router guides and two wifi guides, one per router model, with
+  near-identical wording and different fixes. A solid red light means "no fibre signal" on
+  the AX3000 and "firmware recovery" on the AX3000 Pro.
+- **A gap.** Nothing covers installing equipment the customer bought elsewhere.
+  `check_kb.py` fails if that changes.
