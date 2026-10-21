@@ -92,6 +92,14 @@ type PlanChangeView struct {
 	Effective     string   `json:"effective"`
 }
 
+// PlanChangeRecord is a plan change as stored, for the activity endpoint.
+type PlanChangeRecord struct {
+	AccountNumber string    `json:"account_number"`
+	FromPlan      string    `json:"from_plan"`
+	ToPlan        PlanView  `json:"to_plan"`
+	ChangedAt     time.Time `json:"changed_at"`
+}
+
 type TicketInput struct {
 	Type        string
 	Summary     string
@@ -109,10 +117,10 @@ type TicketView struct {
 }
 
 type Activity struct {
-	AccountNumber string           `json:"account_number"`
-	CurrentPlan   string           `json:"current_plan"`
-	Tickets       []TicketView     `json:"tickets"`
-	PlanChanges   []PlanChangeView `json:"plan_changes"`
+	AccountNumber string             `json:"account_number"`
+	CurrentPlan   string             `json:"current_plan"`
+	Tickets       []TicketView       `json:"tickets"`
+	PlanChanges   []PlanChangeRecord `json:"plan_changes"`
 }
 
 func (s *Store) plan(ctx context.Context, q pgx.Row) (PlanView, error) {
@@ -330,7 +338,7 @@ func (s *Store) Plant(ctx context.Context, scenario string) (seed.Plant, error) 
 }
 
 func (s *Store) Activity(ctx context.Context, account string) (Activity, error) {
-	a := Activity{AccountNumber: account, Tickets: []TicketView{}, PlanChanges: []PlanChangeView{}}
+	a := Activity{AccountNumber: account, Tickets: []TicketView{}, PlanChanges: []PlanChangeRecord{}}
 	err := s.pool.QueryRow(ctx, `SELECT plan_id FROM accounts WHERE account_number = $1`, account).Scan(&a.CurrentPlan)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return a, ErrNotFound
@@ -357,16 +365,16 @@ func (s *Store) Activity(ctx context.Context, account string) (Activity, error) 
 		a.Tickets = append(a.Tickets, t)
 	}
 	rows.Close()
-	rows, err = s.pool.Query(ctx, `SELECT c.from_plan, p.id, p.name, p.speed_mbps, p.monthly_cents
+	rows, err = s.pool.Query(ctx, `SELECT c.from_plan, p.id, p.name, p.speed_mbps, p.monthly_cents, c.changed_at
 		FROM plan_changes c JOIN plans p ON p.id = c.to_plan WHERE c.account_number = $1 ORDER BY c.id`, account)
 	if err != nil {
 		return a, err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var v PlanChangeView
+		var v PlanChangeRecord
 		var cents int64
-		if err := rows.Scan(&v.FromPlan, &v.ToPlan.ID, &v.ToPlan.Name, &v.ToPlan.SpeedMbps, &cents); err != nil {
+		if err := rows.Scan(&v.FromPlan, &v.ToPlan.ID, &v.ToPlan.Name, &v.ToPlan.SpeedMbps, &cents, &v.ChangedAt); err != nil {
 			return a, err
 		}
 		v.AccountNumber, v.ToPlan.MonthlyPrice = account, Money(cents)
