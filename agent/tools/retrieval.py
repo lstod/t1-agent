@@ -24,6 +24,8 @@ from agent.tools import ToolResult
 from kb import indexer
 
 NO_RESULTS = "no relevant documents"
+# Per request, before the SDK's two retries. The SDK default (600 s) could hold a turn for half an hour.
+MODEL_TIMEOUT_S = 30.0
 SECTIONS = ("policy", "troubleshooting", "faq")
 GRADE_TOOL = {
     "name": "record_grades",
@@ -157,7 +159,7 @@ def search(query: str, section: str | None, cfg: Config, conn: psycopg.Connectio
 
 @lru_cache(maxsize=1)
 def client() -> anthropic.Anthropic:
-    return anthropic.Anthropic()
+    return anthropic.Anthropic(timeout=MODEL_TIMEOUT_S)
 
 
 def call(step: str, cfg: Config, system: str, content: str, **extra) -> tuple[Any, ModelOutput]:

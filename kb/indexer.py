@@ -108,11 +108,17 @@ def sections(body: str) -> list[list[str]]:
 
 
 def split_paragraph(para: str, size: int, tok: Tokenizer) -> list[str]:
-    enc = tok.encode(para, add_special_tokens=False)
-    pieces = []
-    for start in range(0, len(enc.ids), size):
-        span = enc.offsets[start:start + size]
-        pieces.append(para[span[0][0]:span[-1][1]].strip())
+    """Cut at token offsets. A cut inside a word can re-encode to more tokens, so each piece
+    is re-counted and shortened until it fits."""
+    offsets = tok.encode(para, add_special_tokens=False).offsets
+    count = lambda text: len(tok.encode(text, add_special_tokens=False).ids)  # noqa: E731
+    pieces, start = [], 0
+    while start < len(offsets):
+        end = min(start + size, len(offsets))
+        while end - start > 1 and count(para[offsets[start][0]:offsets[end - 1][1]]) > size:
+            end -= 1
+        pieces.append(para[offsets[start][0]:offsets[end - 1][1]].strip())
+        start = end
     return [p for p in pieces if p]
 
 

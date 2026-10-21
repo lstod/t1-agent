@@ -102,6 +102,14 @@ def test_a_paragraph_longer_than_the_limit_is_cut_at_the_token_limit():
     assert all(count(t) <= 40 for t in texts)
 
 
+@pytest.mark.parametrize("size", [8, 13, 32])
+def test_pieces_cut_inside_words_still_fit(size):
+    body = "**Hyphenated**\n\n" + "Reprovisioning-unauthorised-interoperability-misconfiguration " * 20
+    count = indexer.token_counter(MODEL)
+    texts = indexer.chunk_texts(body, size, count, indexer.tokenizer(MODEL))
+    assert all(count(t) <= size for t in texts)
+
+
 def test_rerunning_gives_the_same_index():
     before = chunk_rows()
     indexer.build()

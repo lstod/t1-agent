@@ -5,6 +5,7 @@
 backend
 db
 kb
+!kb/indexer.py
 docs
 runs
 **/__pycache__

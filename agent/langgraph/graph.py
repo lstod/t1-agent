@@ -258,17 +258,21 @@ def build_graph(checkpointer, backend: Backend | None = None, now: Callable[[], 
         store.finish_tool_call(cid, search["call_id"], steps=search["steps"])
         return Command(goto="retrieve", update={"search": search})
 
-    def retrieve(state: State, config: RunnableConfig) -> dict:
+    def retrieve(state: State, config: RunnableConfig) -> Command:
         start = time.monotonic()
         cid, cfg, store = conversation(config)
         search = state["search"]
         current = search["attempts"][-1]
-        chunks = retrieval.search(current["query"], search["section"], cfg)
+        try:
+            chunks = retrieval.search(current["query"], search["section"], cfg)
+        except Exception as e:
+            log.exception("knowledge-base search failed in %s", cid)
+            return end_search(store, cid, spent(search, start), retrieval.error_result("search_error", type(e).__name__))
         attempts = [*search["attempts"][:-1], {**current, "chunks": [asdict(c) for c in chunks]}]
         search = add_step(spent({**search, "attempts": attempts}, start), step="retrieve", attempt=len(attempts),
                           chunks=[{"id": c.id, "doc_id": c.doc_id, "rank": c.rank} for c in chunks])
         store.finish_tool_call(cid, search["call_id"], steps=search["steps"])
-        return {"search": search}
+        return Command(goto="grade", update={"search": search})
 
     def grade(state: State, config: RunnableConfig) -> Command:
         start = time.monotonic()
@@ -308,12 +312,11 @@ def build_graph(checkpointer, backend: Backend | None = None, now: Callable[[], 
     g.add_node("escalate", escalate, destinations=("route", END))
     g.add_node("answer", answer)
     g.add_node("rewrite", rewrite, destinations=("retrieve", "route"))
-    g.add_node("retrieve", retrieve)
+    g.add_node("retrieve", retrieve, destinations=("grade", "route"))
     g.add_node("grade", grade, destinations=("rewrite", "route"))
     g.add_edge(START, "route")
     g.add_conditional_edges("route", after_route,
                             ["prepare_plan_change", "escalate", "call_backend_tool", "rewrite", "answer"])
-    g.add_edge("retrieve", "grade")
     g.add_edge("call_backend_tool", "route")
     g.add_edge("answer", END)
     return g.compile(checkpointer=checkpointer)

@@ -22,6 +22,9 @@ ENV HF_HUB_OFFLINE=1
 
 COPY agent ./agent
 COPY deployments ./deployments
+# Search imports the indexer for its chunker version and corpus hash. Without the repo
+# mounted there are no kb/docs, so search reports index_stale.
+COPY kb/indexer.py ./kb/indexer.py
 
 EXPOSE 8000
 CMD ["uvicorn", "agent.app:app", "--host", "0.0.0.0", "--port", "8000"]

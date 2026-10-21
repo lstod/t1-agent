@@ -113,12 +113,16 @@ count.
 
   Token usage from `model_calls` (7 calls):
 
-  | Step | Calls | Input | Output | Cache write | Cache read |
-  |---|---|---|---|---|---|
-  | reply (Sonnet) | 5 | 3,371 | 528 | 520 | 7,460 |
-  | rewrite (Haiku) | 1 | 483 | 23 | 0 | 0 |
-  | grader (Haiku) | 1 | 1,343 | 109 | 0 | 0 |
+  | Step | Calls | Input | Output | Cache write | Cache read | List price |
+  |---|---|---|---|---|---|---|
+  | reply (Sonnet 4.5) | 5 | 3,371 | 528 | 520 | 7,460 | $0.0222 |
+  | rewrite (Haiku 5.5) | 1 | 483 | 23 | 0 | 0 | $0.00006 |
+  | grader (Haiku 5.5) | 1 | 1,343 | 109 | 0 | 0 | $0.00019 |
 
-  The Sonnet calls come to about $0.02 at list prices. The search cost 1,958 tokens and
-  1.8 seconds end to end (rewrite 0.6 s, grader 0.9 s, the rest embedding and SQL). The
-  first attempt and the probes added about the same again.
+  Prices from the Anthropic pricing page on 2026-10-21: Sonnet 4.5 at $3 in, $15 out, $3.75
+  cache write and $0.30 cache read per million tokens; Haiku 5.5 at $0.10 in and $0.50 out.
+  The conversation came to about $0.022, and a search attempt costs about 1% of that. The
+  search took 1,958 tokens and 1.8 seconds end to end (rewrite 0.6 s, grader 0.9 s, the rest
+  embedding and SQL). The first attempt and the probes added about the same again. The same
+  pricing page lists Sonnet 4.5 as deprecated; the reply model is due a change before the
+  Phase 5 experiments, which needs a decision rather than a quiet edit.

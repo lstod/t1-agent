@@ -7,9 +7,11 @@ every search here also shows the embedding model comes from the image.
 from __future__ import annotations
 
 import json
+import os
 
 import pytest
 
+from agent import db
 from agent.tests.conftest import ROOT, planted, query, reseed
 from agent.tests.fake_anthropic import error, text, tool
 
@@ -155,6 +157,32 @@ def test_a_missing_or_stale_index_makes_no_model_call(agent, fake, kb_index_row,
     turn = agent.send(agent.create()["id"], "Refund?")
     assert turn.of("tool_result")[0]["result"]["error"] == expected
     assert by_model(fake, HAIKU) == [] and len(fake.requests) == 2
+
+
+def test_only_the_baseline_embedding_model_is_in_the_image():
+    snapshots = [d for d in os.listdir("/opt/models") if d.startswith("models--")]
+    assert snapshots == ["models--Qdrant--bge-small-en-v1.5-onnx-Q"]
+
+
+@pytest.fixture
+def broken_search():
+    """The index row still matches, so the search itself is what fails."""
+    with db.connect() as conn:
+        conn.execute("ALTER TABLE kb_chunks RENAME COLUMN embedding TO embedding_moved")
+        try:
+            yield
+        finally:
+            conn.execute("ALTER TABLE kb_chunks RENAME COLUMN embedding_moved TO embedding")
+
+
+def test_a_failed_search_is_a_tool_error(agent, fake, broken_search):
+    fake.script(search(), text("rewritten"), text("Search is down, sorry."))
+    cid = agent.create()["id"]
+    turn = agent.send(cid, "Refund?")
+    [result] = turn.of("tool_result")
+    assert result["ok"] is False and result["result"]["error"] == "search_error"
+    assert turn.done == {"status": "active"}
+    assert search_row(cid)["ok"] is False
 
 
 def test_bad_arguments_are_tool_errors(agent, fake):
