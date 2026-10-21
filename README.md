@@ -7,8 +7,11 @@ configuration. Built twice, on LangGraph and by hand, behind one interface.
 
 All data is synthetic.
 
-**Status:** Phase 1 is done: Postgres, the Go backend, the deterministic seed and the
-knowledge base. The remaining phases are planned in [docs/build-plan.md](docs/build-plan.md).
+**Status:** Phases 1 and 2 are done. Phase 1: Postgres, the Go backend, the deterministic
+seed and the knowledge base. Phase 2: the agent API, the `AgentRuntime` interface and the
+LangGraph v1 runtime, with the plan-change confirmation, tested against a fake model in CI and
+run against Claude by hand ([evidence](docs/evidence/README.md)). The remaining phases are
+planned in [docs/build-plan.md](docs/build-plan.md).
 
 ## Run it
 
@@ -33,6 +36,40 @@ curl -s -H "Authorization: Bearer $TOKEN" $B/v1/bills/2026-09  # the $89.00 char
 curl -s "$B/internal/expected?scenario=billing-duplicate-45d"  # what a correct agent does
 ```
 
+## The agent
+
+```sh
+docker compose up -d --build --wait db backend agent   # agent API on :8000
+docker compose run --rm tools pytest -q agent/tests    # agent tests; a local fake stands in for the Anthropic API
+```
+
+Talking to the real model costs money. Put `ANTHROPIC_API_KEY=...` in `.env` (gitignored),
+run both gates (`checks` above) first, then reseed and talk to it with `curl`:
+
+```sh
+A=http://localhost:8000
+docker compose run --rm seed
+curl -s localhost:8081/internal/planted/plan-upgrade | jq '{account_number, postal: .facts.postal_code}'
+C=$(curl -s -X POST $A/conversations -H 'content-type: application/json' \
+  -d '{"scenario":"plan-upgrade"}' | jq -r .id)
+curl -sN -X POST $A/conversations/$C/messages -H 'content-type: application/json' \
+  -d '{"text":"Hi, account NF-30113, postal V2B 2K3. I would like Fibre 500."}'   # ends awaiting_confirmation
+curl -sN -X POST $A/conversations/$C/messages -H 'content-type: application/json' -d '{"text":"yes"}'
+curl -s $A/conversations/$C | jq                                # transcript, tool calls, usage, config hash
+```
+
+| Route | Notes |
+|---|---|
+| `POST /conversations` | Optional `{"scenario", "overrides"}`. Overrides only with `AGENT_ALLOW_OVERRIDES=1`; prompt paths must stay inside the deployment's `prompts/`, and `plan_confirmation` can't be overridden |
+| `POST /conversations/{id}/messages` | Server-sent events: `tool_call`, `tool_result`, `message`, `handoff`, and one final `done` |
+| `GET /conversations/{id}` | Transcript, tool calls with arguments, results and latency, model calls with usage, handoff, config hash |
+
+A plan change never happens on the model's say-so. `change_plan` reads the plan name and
+price back to the customer, and only a reply from the configured yes set
+(`deployments/northwind-fibre/deployment.yaml`) spends the backend's confirmation token. The
+pause is a LangGraph interrupt checkpointed in Postgres, so `docker compose restart agent`
+between the question and the answer loses nothing.
+
 ## Layout
 
 ```text
@@ -44,6 +81,15 @@ backend/        Go service (module github.com/lstod/t1-agent/backend)
   internal/policy expected outcome per scenario (refund window, citations, escalation)
   internal/store  pgx queries, seeding, fingerprint
   migrations/     northwind schema, embedded in the binary
+agent/          Python agent service
+  app.py          FastAPI routes; know only the AgentRuntime interface
+  runtime.py      AgentRuntime, Event, runtime factory
+  config.py       deployment.yaml loading, overrides, config hash
+  db.py           agent schema, migrations, conversation records
+  tools/          shared by every runtime: backend client, tool schemas, plan-change confirmation, handoff
+  langgraph/      v1 runtime: the graph and its PostgresSaver checkpointer
+  tests/          pytest suite and the fake Anthropic Messages API
+deployments/northwind-fibre/  deployment.yaml and prompts/
 db/init/        roles and schemas (agent role has no grant on northwind)
 kb/docs/        41 knowledge base documents with front matter
 scripts/        check_backend.py, check_kb.py

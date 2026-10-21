@@ -1,0 +1,11 @@
+.git
+.tollpoint
+.venv
+.env
+backend
+db
+kb
+docs
+runs
+**/__pycache__
+**/.pytest_cache

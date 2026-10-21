@@ -4,7 +4,7 @@ on:
   pull_request:
 
 # Everything runs through docker compose, the same commands as on a laptop.
-# No model calls in CI.
+# No model calls in CI: the agent tests point the agent at a local fake of the Messages API.
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -17,15 +17,32 @@ jobs:
       - name: knowledge base gate
         run: docker compose run --rm --no-deps checks python scripts/check_kb.py
 
-      - name: start postgres and the backend
-        run: docker compose up -d --build --wait db backend
+      - name: start postgres, the backend and the agent
+        run: docker compose up -d --build --wait db backend agent
 
       - name: backend gate
         run: docker compose run --rm checks
 
-      - name: backend logs on failure
+      - name: agent role cannot read northwind
+        run: |
+          docker compose exec -T agent python -c '
+          import psycopg
+          from agent import db
+          with db.connect() as conn:
+              try:
+                  conn.execute("SELECT 1 FROM northwind.accounts")
+              except psycopg.errors.InsufficientPrivilege:
+                  print("ok: agent role denied on northwind")
+              else:
+                  raise SystemExit("agent role can read northwind")
+          '
+
+      - name: agent tests
+        run: docker compose run --rm tools pytest -q agent/tests
+
+      - name: logs on failure
         if: failure()
-        run: docker compose logs backend
+        run: docker compose logs backend agent
 
       - name: stop
         if: always()

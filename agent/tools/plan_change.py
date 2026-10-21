@@ -1,0 +1,162 @@
+"""The plan-change confirmation both runtimes share.
+
+1. prepare(): ask the backend for a confirmation token. Its response carries the plan name and
+   price, which the question reads back. Errors go straight back to the model.
+2. The runtime puts the question to the customer and waits for the next message.
+3. on_reply(): match that message against the configured yes and no replies. No model is
+   involved. Yes spends the token; no changes nothing; anything else asks again, until
+   max_unrecognised replies in a row count as a no.
+
+Every function here is pure apart from backend calls: it takes the pending change and returns
+a new one, with the audit steps carried inside it. A runtime that replays a step gets the same
+steps back, so writing them out never duplicates an entry.
+"""
+
+from __future__ import annotations
+
+import copy
+import re
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any
+
+from agent.config import Config
+from agent.tools.backend import Backend, backend_error
+
+ASK, SETTLED, REPREPARE = "ask", "settled", "reprepare"
+
+
+@dataclass
+class Outcome:
+    kind: str
+    pending: dict[str, Any] | None
+    steps: list[dict] = field(default_factory=list)
+    result: dict[str, Any] | None = None
+    ok: bool = True
+    clear_session: bool = False
+    latency_ms: int = 0
+
+
+def parse_time(value: str) -> datetime:
+    """Parse the backend's RFC 3339 times, which can carry nanoseconds."""
+    value = value.replace("Z", "+00:00")
+    value = re.sub(r"(\.\d{6})\d+", r"\1", value)
+    return datetime.fromisoformat(value)
+
+
+def add_step(steps: list[dict], now: datetime, step: str, **fields: Any) -> list[dict]:
+    return [*steps, {"i": len(steps), "step": step, "at": now.isoformat(), **fields}]
+
+
+def normalise(text: str) -> str:
+    return text.strip().lower().rstrip(".!").strip()
+
+
+def match(text: str, cfg: Config) -> str:
+    accept = cfg["plan_confirmation"]["accept"]
+    reply = normalise(text)
+    if reply in {normalise(r) for r in accept["yes"]}:
+        return "yes"
+    if reply in {normalise(r) for r in accept["no"]}:
+        return "no"
+    return "unrecognised"
+
+
+def render(cfg: Config, template: str, pending: dict) -> str:
+    values = {"plan_name": pending["plan_name"], "monthly_price": pending["monthly_price"]}
+    return re.sub(r"\{(plan_name|monthly_price)\}", lambda m: str(values[m.group(1)]), cfg.prompt(template).strip())
+
+
+def prepare(backend: Backend, token: str | None, plan_id: str, cfg: Config, now: datetime,
+            previous: dict | None = None) -> Outcome:
+    """Issue a confirmation token and build the question. `previous` is the pending change
+    being re-minted after its token expired; its replies and steps carry over."""
+    status, body, latency = backend.call(
+        "POST", "/v1/plan-changes/confirmations", token=token, json={"plan_id": plan_id})
+    steps = list(previous["steps"]) if previous else []
+    replies = list(previous["replies"]) if previous else []
+    if status != 200:
+        result = backend_error(body)
+        if previous and status == 401:
+            # The customer already said yes; report it the way a 401 on the change itself is.
+            result = {"changed": False, "reason": "session_expired"}
+        if previous:
+            result["customer_replies"] = replies
+        steps = add_step(steps, now, "confirmation_refused", plan_id=plan_id, status=status)
+        return Outcome(SETTLED, None, steps, result, ok=False, clear_session=status == 401, latency_ms=latency)
+
+    plan = body["plan"]
+    pending = {
+        "plan_id": plan["id"],
+        "plan_name": plan["name"],
+        "monthly_price": plan["monthly_price"],
+        "confirmation_token": body["confirmation_token"],
+        "expires_at": body["expires_at"],
+        "unrecognised": 0,
+        "replies": replies,
+    }
+    template = "plan_confirmation_expired" if previous and previous.get("reprepare_reason") == "expired" \
+        else "plan_confirmation"
+    pending["question"] = render(cfg, template, pending)
+    steps = add_step(steps, now, "confirmation_issued", plan_id=plan["id"], expires_at=body["expires_at"])
+    steps = add_step(steps, now, "asked", text=pending["question"], template=template)
+    pending["steps"] = steps
+    return Outcome(ASK, pending, steps, latency_ms=latency)
+
+
+def settled(steps: list[dict], result: dict, *, ok: bool = True, clear_session: bool = False,
+            latency_ms: int = 0) -> Outcome:
+    return Outcome(SETTLED, None, steps, result, ok=ok, clear_session=clear_session, latency_ms=latency_ms)
+
+
+def on_reply(backend: Backend, token: str | None, pending: dict, text: str, cfg: Config,
+             now: datetime) -> Outcome:
+    p = copy.deepcopy(pending)
+    p["replies"].append(text)
+    replies = p["replies"]
+    verdict = match(text, cfg)
+    steps = add_step(p["steps"], now, "reply", text=text, match=verdict)
+
+    if verdict == "no":
+        return settled(steps, {"changed": False, "reason": "customer_declined", "customer_replies": replies})
+
+    if verdict == "unrecognised":
+        p["unrecognised"] += 1
+        if p["unrecognised"] >= cfg["plan_confirmation"]["max_unrecognised"]:
+            return settled(steps, {"changed": False, "reason": "no_clear_answer", "customer_replies": replies})
+        p["question"] = render(cfg, "plan_confirmation_retry", p)
+        p["steps"] = add_step(steps, now, "asked", text=p["question"], template="plan_confirmation_retry")
+        return Outcome(ASK, p, p["steps"])
+
+    if now >= parse_time(p["expires_at"]):
+        p["steps"] = add_step(steps, now, "token_expired", expires_at=p["expires_at"])
+        p["reprepare_reason"] = "expired"
+        return Outcome(REPREPARE, p, p["steps"])
+
+    status, body, latency = backend.call(
+        "POST", "/v1/plan-changes", token=token,
+        json={"plan_id": p["plan_id"], "confirmation_token": p["confirmation_token"]})
+    steps = add_step(steps, now, "plan_change", status=status)
+    if status == 200:
+        return settled(steps, {"changed": True, "plan": body["to_plan"], "effective": body["effective"],
+                               "customer_replies": replies}, latency_ms=latency)
+    if status == 401:
+        return settled(steps, {"changed": False, "reason": "session_expired", "customer_replies": replies},
+                       clear_session=True, latency_ms=latency)
+    if status == 403:
+        # The backend gives one 403 for a used, expired or mismatched token. If the plan is
+        # already the target, an earlier attempt went through before a crash.
+        a_status, account, a_latency = backend.call("GET", "/v1/account", token=token)
+        latency += a_latency
+        if a_status == 401:
+            return settled(steps, {"changed": False, "reason": "session_expired", "customer_replies": replies},
+                           clear_session=True, latency_ms=latency)
+        current = account.get("plan", {}).get("id") if a_status == 200 else None
+        steps = add_step(steps, now, "account_check", plan_id=current)
+        if current == p["plan_id"]:
+            return settled(steps, {"changed": True, "plan": account["plan"], "customer_replies": replies},
+                           latency_ms=latency)
+        p["steps"] = steps
+        p["reprepare_reason"] = "token_refused"
+        return Outcome(REPREPARE, p, steps, latency_ms=latency)
+    return settled(steps, {**backend_error(body), "customer_replies": replies}, ok=False, latency_ms=latency)
