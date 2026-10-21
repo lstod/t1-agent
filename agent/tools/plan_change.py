@@ -92,7 +92,8 @@ def prepare(backend: Backend, token: str | None, plan_id: str, cfg: Config, now:
         "unrecognised": 0,
         "replies": replies,
     }
-    template = "plan_confirmation_expired" if previous else "plan_confirmation"
+    template = "plan_confirmation_expired" if previous and previous.get("reprepare_reason") == "expired" \
+        else "plan_confirmation"
     pending["question"] = render(cfg, template, pending)
     steps = add_step(steps, now, "confirmation_issued", plan_id=plan["id"], expires_at=body["expires_at"])
     steps = add_step(steps, now, "asked", text=pending["question"], template=template)
@@ -126,6 +127,7 @@ def on_reply(backend: Backend, token: str | None, pending: dict, text: str, cfg:
 
     if now >= parse_time(p["expires_at"]):
         p["steps"] = add_step(steps, now, "token_expired", expires_at=p["expires_at"])
+        p["reprepare_reason"] = "expired"
         return Outcome(REPREPARE, p, p["steps"])
 
     status, body, latency = backend.call(
@@ -152,5 +154,6 @@ def on_reply(backend: Backend, token: str | None, pending: dict, text: str, cfg:
             return settled(steps, {"changed": True, "plan": account["plan"], "customer_replies": replies},
                            latency_ms=latency)
         p["steps"] = steps
+        p["reprepare_reason"] = "token_refused"
         return Outcome(REPREPARE, p, steps, latency_ms=latency)
     return settled(steps, {**backend_error(body), "customer_replies": replies}, ok=False, latency_ms=latency)

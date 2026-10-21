@@ -134,6 +134,14 @@ def test_403_without_a_change_remints(cfg):
     fb = FakeBackend(change_status=403, account_plan="fibre-150")
     out = pc.on_reply(fb.client(), "session", asked(fb, cfg).pending, "yes", cfg, T0)
     assert out.kind == pc.REPREPARE
+    again = pc.prepare(fb.client(), "session", "fibre-500", cfg, T0, previous=out.pending)
+    assert again.steps[-1]["template"] == "plan_confirmation", "only an expiry says it timed out"
+
+
+def test_backend_down_on_yes_settles_without_a_change(cfg):
+    fb = FakeBackend(change_status=503)
+    out = pc.on_reply(fb.client(), "session", asked(fb, cfg).pending, "yes", cfg, T0)
+    assert out.kind == pc.SETTLED and not out.ok and out.result["customer_replies"] == ["yes"]
 
 
 def test_401_on_yes_is_session_expired(cfg):

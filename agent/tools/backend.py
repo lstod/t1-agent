@@ -7,6 +7,7 @@ bearer token on every other call. It never appears in a tool result.
 from __future__ import annotations
 
 import os
+import re
 import time
 from dataclasses import dataclass
 from typing import Any
@@ -29,7 +30,11 @@ class Backend:
         """Returns (status, body, latency_ms)."""
         headers = {"Authorization": f"Bearer {token}"} if token else {}
         start = time.monotonic()
-        resp = self.client.request(method, path, headers=headers, json=json, params=params)
+        try:
+            resp = self.client.request(method, path, headers=headers, json=json, params=params)
+        except httpx.HTTPError as e:
+            latency = int((time.monotonic() - start) * 1000)
+            return 503, {"error": "backend_unavailable", "message": type(e).__name__}, latency
         latency = int((time.monotonic() - start) * 1000)
         try:
             body = resp.json()
@@ -77,7 +82,13 @@ def get_account(ctx: ToolContext) -> ToolResult:
     return account_call(ctx, "GET", "/v1/account")
 
 
+MONTH = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+
+
 def get_bill(ctx: ToolContext, month: str = "") -> ToolResult:
+    # The month goes into the URL path, so anything else (a "../internal/..." included) stops here.
+    if not isinstance(month, str) or not MONTH.match(month):
+        return ToolResult(False, {"error": "bad_month", "message": "month must be YYYY-MM"})
     return account_call(ctx, "GET", f"/v1/bills/{month}")
 
 

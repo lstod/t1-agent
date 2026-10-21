@@ -8,6 +8,7 @@ from pathlib import Path
 import httpx
 import psycopg
 import pytest
+from psycopg.rows import dict_row
 
 from agent import db
 from agent.tests.conftest import query
@@ -22,8 +23,11 @@ def test_agent_service_is_healthy():
 
 
 def test_agent_connections_use_the_agent_role(agent_process):
-    rows = query("SELECT usename FROM pg_stat_activity WHERE application_name = %s", (db.APPLICATION_NAME,))
-    assert rows
+    # Look from a connection with a different name, so the agent's own connections are all that match.
+    with psycopg.connect(db.database_url(), application_name="t1-agent-test", row_factory=dict_row) as conn:
+        rows = conn.execute("SELECT usename FROM pg_stat_activity WHERE application_name = %s",
+                            (db.APPLICATION_NAME,)).fetchall()
+    assert rows, "the agent process holds pooled connections"
     assert {r["usename"] for r in rows} == {"agent"}
 
 

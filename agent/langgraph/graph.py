@@ -14,6 +14,7 @@ handoff); the runtime turns those into events.
 from __future__ import annotations
 
 import json
+import logging
 import time
 from collections.abc import Callable
 from datetime import datetime, timezone
@@ -32,6 +33,9 @@ from agent import db
 from agent.tools import ToolResult, handoff, plan_change, schemas
 from agent.tools import backend as backend_tools
 from agent.tools.backend import Backend, ToolContext
+
+
+log = logging.getLogger("agent.langgraph")
 
 
 class State(TypedDict, total=False):
@@ -54,13 +58,27 @@ def tool_message(call_id: str, ok: bool, result: dict) -> ToolMessage:
     return ToolMessage(content=json.dumps(result), tool_call_id=call_id, status="success" if ok else "error")
 
 
+def unanswered_tool_calls(messages: list[AnyMessage]) -> list[ToolMessage]:
+    """Error results for a tool call whose node failed before answering it. Without them the
+    next request would carry a tool_use with no tool_result, which the API rejects."""
+    if not messages or not isinstance(messages[-1], AIMessage):
+        return []
+    return [tool_message(c["id"], False, {"error": "tool_interrupted", "message": "the tool call did not finish"})
+            for c in messages[-1].tool_calls]
+
+
 def build_graph(checkpointer, backend: Backend | None = None, now: Callable[[], datetime] = utcnow):
     backend = backend or Backend()
 
     def conversation(config: RunnableConfig) -> tuple[str, agent_config.Config, db.Store]:
         cid = config["configurable"]["thread_id"]
         store = db.store()
-        return cid, agent_config.from_stored(store.conversation(cid)["config"]), store
+        row = store.conversation(cid)
+        cfg = agent_config.from_stored(row["config"])
+        if cfg.hash != row["config_hash"]:
+            log.warning("conversation %s: prompt files changed since it started (%s, now %s)",
+                        cid, row["config_hash"], cfg.hash)
+        return cid, cfg, store
 
     def emit_text(ai: AIMessage) -> None:
         text = message_text(ai)

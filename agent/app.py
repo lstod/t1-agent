@@ -58,6 +58,9 @@ def create_conversation(body: dict | None = Body(default=None)):
         return error(403, "overrides_disabled")
     if overrides is not None and not isinstance(overrides, dict):
         return error(400, "bad_overrides")
+    scenario = body.get("scenario")
+    if scenario is not None and not isinstance(scenario, str):
+        return error(400, "bad_scenario")
     try:
         cfg = agent_config.load(overrides or None)
     except agent_config.OverrideError as e:
@@ -67,7 +70,7 @@ def create_conversation(body: dict | None = Body(default=None)):
         return error(400, "unknown_runtime")
     rt = runtime.get_runtime(name)
     store = db.store()
-    cid = store.create_conversation(name, cfg.data, cfg.hash, body.get("scenario"))
+    cid = store.create_conversation(name, cfg.data, cfg.hash, scenario)
     rt.start(cid, cfg)
     return {"id": cid, "runtime": name, "config_hash": cfg.hash, "status": "active"}
 

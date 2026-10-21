@@ -83,6 +83,13 @@ def test_confirmation_settings_cannot_be_overridden(deployment, override):
     assert (e.value.error, e.value.key) == ("override_not_allowed", "plan_confirmation")
 
 
+def test_overriding_name_cannot_move_the_prompt_folder():
+    cfg = config.load({"name": "/etc"})
+    rebuilt = config.from_stored(cfg.data)
+    assert rebuilt.base == config.deployment_dir()
+    assert rebuilt.hash == cfg.hash
+
+
 def test_accepted_replies_are_strings(deployment):
     accept = config.load(base=deployment).data["plan_confirmation"]["accept"]
     assert set(accept) == {"yes", "no"}

@@ -100,5 +100,6 @@ def load(overrides: dict | None = None, base: Path | None = None) -> Config:
 
 
 def from_stored(data: dict) -> Config:
-    """Rebuild the Config a conversation was created with."""
-    return build(data, deployment_dir(data.get("name")))
+    """Rebuild the Config a conversation was created with. The folder comes from the
+    environment, as in load(), never from the stored (overridable) data."""
+    return build(data, deployment_dir())

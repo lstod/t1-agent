@@ -16,7 +16,7 @@ from langgraph.types import Command
 
 from agent import db
 from agent.config import Config
-from agent.langgraph.graph import build_graph
+from agent.langgraph.graph import build_graph, unanswered_tool_calls
 from agent.runtime import Event
 
 
@@ -34,10 +34,12 @@ class LangGraphRuntime:
         cid = conversation_id
         self.store.add_message(cid, "customer", text)
         config = {"configurable": {"thread_id": cid}}
-        if self.graph.get_state(config).interrupts:
+        state = self.graph.get_state(config)
+        if state.interrupts:
             graph_input = Command(resume=text)
         else:
-            graph_input = {"messages": [HumanMessage(content=text)]}
+            repairs = unanswered_tool_calls(state.values.get("messages", []))
+            graph_input = {"messages": [*repairs, HumanMessage(content=text)], "pending_plan_change": None}
 
         for _, chunk in self.graph.stream(graph_input, config, stream_mode=["custom"]):
             event = Event(chunk["type"], chunk["data"])

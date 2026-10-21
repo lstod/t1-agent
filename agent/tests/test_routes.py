@@ -57,6 +57,13 @@ def test_create_without_body(client):
     uuid.UUID(body["id"])
 
 
+def test_scenario_must_be_a_string(client):
+    before = count_conversations()
+    resp = client.post("/conversations", json={"scenario": {"a": 1}})
+    assert resp.status_code == 400 and resp.json() == {"error": "bad_scenario"}
+    assert count_conversations() == before
+
+
 def test_overrides_are_refused_unless_enabled(client, monkeypatch):
     monkeypatch.delenv("AGENT_ALLOW_OVERRIDES", raising=False)
     before = count_conversations()

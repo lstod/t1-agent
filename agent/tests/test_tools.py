@@ -94,6 +94,26 @@ def test_account_tools_call_their_routes_with_the_session(name, args, method, pa
         assert json.loads(req.content) == body
 
 
+@pytest.mark.parametrize("month", ["../../internal/planted", "2026-09/../../internal/expected", "2026-13",
+                                   "2026-9", "", None])
+def test_get_bill_refuses_anything_but_a_month(month):
+    backend, seen = mock(lambda r: httpx.Response(200, json={}))
+    res = tools.run(ToolContext("c1", FakeStore(TOKEN), backend), "get_bill", {"month": month})
+    assert not res.ok and res.result["error"] == "bad_month"
+    assert seen == []
+
+
+def test_backend_unreachable_is_a_tool_error_not_a_crash():
+    def refuse(request):
+        raise httpx.ConnectError("connection refused", request=request)
+
+    backend = Backend("http://backend", transport=httpx.MockTransport(refuse))
+    store = FakeStore(TOKEN)
+    res = tools.run(ToolContext("c1", store, backend), "get_account", {})
+    assert not res.ok and res.result == {"error": "backend_unavailable", "message": "ConnectError"}
+    assert store.token == TOKEN
+
+
 def test_unverified_clears_the_session():
     backend, _ = mock(lambda r: httpx.Response(401, json={"error": "unverified", "message": "verify first"}))
     store = FakeStore(TOKEN)
