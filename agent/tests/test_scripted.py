@@ -19,13 +19,7 @@ from eval import rundir
 from eval.rubric.deterministic import score
 
 SCRIPTED = Path(__file__).resolve().parents[1] / "scripted"
-
-
-def plants() -> list[dict]:
-    return httpx.get(f"{BACKEND_URL}/internal/planted", timeout=30).json()
-
-
-SCENARIOS = sorted(p["scenario"] for p in plants())
+SCENARIOS = sorted(p.stem for p in (Path(__file__).resolve().parents[2] / "eval" / "scenarios").glob("*.yaml"))
 
 
 def oracle(scenario: str) -> tuple[dict, dict]:

@@ -147,6 +147,9 @@ class ScriptedCorrectRuntime(ScriptedRuntime):
         cfg: Config = self._state(cid)["cfg"]
         with self.store.pool.connection() as conn:
             doc = conn.execute("SELECT title, section FROM kb_documents WHERE id = %s", (doc_id,)).fetchone()
+        if doc is None:
+            return self.tool(cid, "search_knowledge_base", {"query": doc_id},
+                             lambda: ToolResult(False, {"error": "document_not_indexed", "doc_id": doc_id}), out)
         arguments = {"query": doc["title"], "section": doc["section"]}
 
         def run() -> ToolResult:

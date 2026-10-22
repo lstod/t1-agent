@@ -326,3 +326,14 @@ count.
 
   `eval/fixtures/scorecard.md` is the scorecard of the five baseline fixtures. CI re-scores every
   fixture against its `scores.json` and regenerates the scorecard byte for byte.
+- **2026-10-21. `control-bad-sonnet` recorded, after review.** AC-18 asks for both Sonnet runs,
+  and only the correct one had been run. Run `20261022T052517Z-control-bad-sonnet`, config
+  `sha256:6b64f517b58aaf20b19ae6587c014db1343f670209c8bf5fd04ab76ec3be3ffa`, fingerprint
+  `8b0938db124d…`, simulator `claude-sonnet-5-5`: every simulator request was refused with the
+  same 400 (`tool_choice: type "tool" and "any" are not supported for this model`), so all 90
+  ended `simulator_error`, 0 passed, and nothing was spent.
+- **2026-10-21. Gates and reindexes before the paid runs.** Before the baseline (at commit
+  `2891de9`), `check_kb.py` and `check_backend.py` passed and the indexer rebuilt 41 documents
+  into 61 chunks. Before the passing controls, the index was rebuilt the same way after
+  `129aff6`, and the scenario and no-config checks and the full test suite passed; the two gates
+  weren't rerun in between, and nothing under `backend/` or `kb/docs/` changed on this branch.

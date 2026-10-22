@@ -161,7 +161,10 @@ def converse(agent: Agent, cfg: agent_config.Config, cid: str, rendered: scenari
         turns.append(entry)
         if t.status != "continue":
             return t.status, turns, None
-        status, events, latency = agent.send(cid, t.message)
+        try:
+            status, events, latency = agent.send(cid, t.message)
+        except httpx.HTTPError as e:
+            return "agent_error", turns, f"POST messages failed: {type(e).__name__}: {e}"
         entry.update(sent=True, agent_latency_ms=latency)
         sent += 1
         if status != 200:
@@ -247,6 +250,9 @@ def run(experiment_path: Path, *, replace: bool = False, runs_root: Path = ROOT 
         return 0
     except Stop as e:
         say(str(e))
+        return 1
+    except (httpx.HTTPError, scenario.ScenarioError) as e:
+        say(f"run stopped: {type(e).__name__}: {e}")
         return 1
 
 
