@@ -1,0 +1,6 @@
+# The final shipped config after Phase 6, with every adopted winner. Measures how they
+# combine; decides nothing.
+name: shipped-phase6
+overrides: {}
+repeats: 3
+scenarios: all

@@ -9,7 +9,7 @@ import shutil
 import pytest
 import yaml
 
-from agent import config
+from agent import config, prompts
 from agent.config import OverrideError
 
 
@@ -465,3 +465,46 @@ def test_a_deployment_without_simulator_input_is_refused(deployment):
 def test_a_stored_config_is_not_revalidated(deployment):
     data = {**config.load().data, "max_turns": 0}
     assert config.from_stored(data).data["max_turns"] == 0
+
+
+# Phase 6 variants
+
+@pytest.mark.parametrize("variant,says", [("escalation-when-not", "Anger or frustration"),
+                                          ("escalation-ask-first", "offer a person first")])
+def test_the_escalation_variants_load_as_overrides(deployment, variant, says):
+    base = config.load(base=deployment)
+    cfg = config.load({"prompts": {"escalation": f"prompts/{variant}.md"}}, base=deployment)
+    assert cfg.hash != base.hash
+    system = prompts.system_prompt(cfg)
+    assert says in system and "- legal threat (reason: legal_threat)" in system
+    assert "has failed 2 times" in system and "{" not in system
+
+
+def test_the_tools_variant_changes_only_descriptions(deployment):
+    def strip(tools: list[dict]) -> list[dict]:
+        return [{"name": t["name"], "input_schema": t["input_schema"]} for t in tools]
+
+    shipped = yaml.safe_load((deployment / "prompts" / "tools.yaml").read_text())
+    variant = yaml.safe_load((deployment / "prompts" / "tools-when-not.yaml").read_text())
+    assert strip(variant) == strip(shipped)
+    assert all(v["description"] != s["description"] and v["description"].startswith(s["description"])
+               for v, s in zip(variant, shipped))
+    assert all(set(t) == {"name", "description", "input_schema"} for t in variant)
+    cfg = config.load({"prompts": {"tools": "prompts/tools-when-not.yaml"}}, base=deployment)
+    assert cfg.hash != config.load(base=deployment).hash
+
+
+ROOT = config.DEPLOYMENTS.parent
+EXPERIMENTS = sorted((ROOT / "eval" / "experiments").glob("*.yaml"))
+
+
+@pytest.mark.parametrize("path", EXPERIMENTS, ids=[p.stem for p in EXPERIMENTS])
+def test_every_experiment_file_loads(path):
+    data = yaml.safe_load(path.read_text())
+    assert data["name"] == path.stem and data["repeats"] == 3
+    config.load(data["overrides"] or None)
+    if path.stem.startswith("exp1-"):
+        assert data["scenarios"] == sorted(p.stem for p in (ROOT / "eval" / "scenarios").glob("*.yaml")
+                                           if p.stem.startswith(("billing-", "trouble-")))
+    else:
+        assert data["scenarios"] == "all"

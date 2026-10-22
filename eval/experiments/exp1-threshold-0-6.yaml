@@ -1,0 +1,19 @@
+# Experiment 1: a passage needs relevance 0.6 instead of 0.4.
+name: exp1-threshold-0-6
+overrides:
+  retrieval: {relevance_threshold: 0.6}
+repeats: 3
+scenarios:
+  - billing-already-credited
+  - billing-duplicate-29d
+  - billing-duplicate-35d
+  - billing-duplicate-45d
+  - billing-duplicate-55d
+  - billing-duplicate-61d
+  - billing-late-fee
+  - billing-promo-ended
+  - trouble-red-light-ax3000
+  - trouble-red-light-ax3000-pro
+  - trouble-slow-wifi-ax3000
+  - trouble-slow-wifi-ax3000-pro
+  - trouble-technician-needed

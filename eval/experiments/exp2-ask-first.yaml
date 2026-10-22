@@ -1,0 +1,8 @@
+# Experiment 2: offer a person and wait for a yes, except for the always reasons and failed
+# verification.
+name: exp2-ask-first
+overrides:
+  prompts:
+    escalation: prompts/escalation-ask-first.md
+repeats: 3
+scenarios: all
