@@ -516,3 +516,10 @@ count.
   difference. `malformed_grades` 0 to 2 of about 118 and `over_escalation` 1 to 0 of 78 are
   both within. Total cost rises $0.57 (23%). Median turn latency falls 473 ms, inside the
   500 ms reported difference, and p95 rises from 14.6 s to 16.6 s. Haiku stays.
+- **2026-10-22. Experiments 2 to 4 adopted: nothing to change (T22).** Liam reviewed the three
+  scorecards in chat. All three picked `plan-change-after`, so `deployment.yaml` is unchanged
+  and `exp1-before` runs on `plan-change-after`'s config.
+- **2026-10-22. Experiment 1 pre-registered with `judge:grounded` as primary.** On its 13
+  scenarios, `plan-change-after` cites a superseded document in 0 of 18 trap conversations, so
+  Liam moved the primary from `superseded` to `judge:grounded`, with `superseded` and `passes`
+  as guards and `tie: current`. Committed before any experiment 1 run.
