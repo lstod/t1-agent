@@ -367,6 +367,17 @@ count.
   SHA-256 `50f6a053e25cdc3ce460da36d8ad72fc32d17bc175a72b95d3df3968c7693290`, before either arm
   ran. Then `check_kb.py` (41 documents) and `check_backend.py` passed, the indexer rebuilt 41
   documents into 61 chunks, and the agent was recreated with `AGENT_ALLOW_OVERRIDES=1`.
+- **2026-10-22. Plan-change "before" run.** `20261022T153118Z-plan-change-before`, on
+  `match: exact`, at commit `9897f24`: config
+  `sha256:470efa32e69a7e33ec500930369060196450147f0a4dc5e7510964058973390b`, code
+  `sha256:5292b791e86a024cc4be6ba092977eb4c9b6c591aff5f2190be6b28468530bc2`, fingerprint
+  `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1`, simulator
+  `claude-haiku-5-5`. 90 conversations, 74 passed; agent $2.5215, simulator $0.1342, total
+  $2.6557. 11 of the 16 fails are plan-change conversations failing `plan` (10 handoffs and one
+  `max_turns`, across `noesc-angry-plan-upgrade`, `plan-change-switch-target`, `plan-downgrade`
+  and `plan-upgrade`). The other five fail `must_call`: all three `plan-price-question` and two
+  `trouble-red-light-ax3000-pro`. Pre-registration: `9897f24`, 2026-10-22T08:30:51-07:00,
+  SHA-256 `50f6a053e25c…`.
 - **2026-10-22. Judge validation, first run: failed.** `python -m eval.judge_validation` on judge
   `sha256:b5c324ddbf5fd5885e31e309a19d1e8c45428ea93b7670088a2b3b72535c1108`
   (`claude-sonnet-5-5`): 69 model calls, $0.7186, `passed: false`. Sensitivity and specificity:
