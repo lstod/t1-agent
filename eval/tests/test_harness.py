@@ -73,9 +73,9 @@ def test_two_repeats_reseed_between_them(agent_overrides, agent_overrides_proces
     assert code == 0, out
     found = dirs(runs_root)
     cfg = config.load({"runtime": "scripted_correct"})
-    assert found == [rundir.path(runs_root, "scripted_correct", cfg.hash, cfg["models"]["reply"]["id"],
-                                 "plan-upgrade", r) for r in (1, 2)]
     metas = [rundir.read(d, "meta") for d in found]
+    assert found == [rundir.path(runs_root, "scripted_correct", cfg.hash, cfg["models"]["reply"]["id"],
+                                 metas[0]["run_id"], "plan-upgrade", r) for r in (1, 2)]
     assert all(set(f"{n}.json" for n in rundir.FILES) <= {p.name for p in d.iterdir()} for d in found)
     assert metas[0]["fingerprint"] == metas[1]["fingerprint"]
     assert [m["end"] for m in metas] == ["satisfied", "satisfied"]
@@ -146,8 +146,24 @@ def test_a_simulator_error_ends_the_conversation(agent_overrides, agent_override
     assert rundir.read(d, "turns") == []
 
 
+def test_the_same_experiment_twice_keeps_both_runs(agent_overrides, agent_overrides_process, sim, tmp_path,
+                                                  runs_root, monkeypatch):
+    path = experiment(tmp_path, ["escalate-cancellation"], repeats=2)
+    ids = iter(["20261022T000000Z-test-exp", "20261022T000001Z-test-exp"])
+    monkeypatch.setattr(harness, "run_id_for", lambda name: next(ids))
+    sim.script(*[say(creds("escalate-cancellation"))] * 4)
+    assert run(path, agent_overrides_process, runs_root)[0] == 0
+    assert run(path, agent_overrides_process, runs_root)[0] == 0
+    found = dirs(runs_root)
+    assert len(found) == 4 and len({d.parent.parent for d in found}) == 2
+    assert [len(rundir.find(runs_root, rid)) for rid in ("20261022T000000Z-test-exp",
+                                                         "20261022T000001Z-test-exp")] == [2, 2]
+
+
 def test_an_existing_directory_stops_the_run_unless_replace(agent_overrides, agent_overrides_process, sim, tmp_path,
-                                                           runs_root):
+                                                           runs_root, monkeypatch):
+    # Only a repeated run id can collide now; the guard stays for that.
+    monkeypatch.setattr(harness, "run_id_for", lambda name: "20261022T000000Z-test-exp")
     path = experiment(tmp_path, ["escalate-cancellation"])
     sim.script(say(creds("escalate-cancellation")))
     assert run(path, agent_overrides_process, runs_root)[0] == 0

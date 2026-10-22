@@ -206,13 +206,13 @@ def run(experiment_path: Path, *, replace: bool = False, runs_root: Path = ROOT 
         models = {step: m["id"] for step, m in cfg["models"].items()}
         code = codehash.code_sha256()
         prompt_hashes = prompt_sha256(cfg)
-        dirs = {(s, r): rundir.path(runs_root, runtime, cfg.hash, reply_model, s, r)
+        run_id = run_id_for(exp["name"])
+        dirs = {(s, r): rundir.path(runs_root, runtime, cfg.hash, reply_model, run_id, s, r)
                 for s in ids for r in range(1, exp["repeats"] + 1)}
         existing = [d for d in dirs.values() if d.exists()]
         if existing and not replace:
             raise Stop(f"{len(existing)} run directories already exist, for example {existing[0]}; "
                        "pass --replace to rerun the whole experiment")
-        run_id = run_id_for(exp["name"])
         say(f"run {run_id}: {exp['name']}, {runtime}, {cfg.hash}, simulator {models['simulator']}, "
             f"{len(ids)} scenarios x {exp['repeats']}")
 
