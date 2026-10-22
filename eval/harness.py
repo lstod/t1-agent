@@ -9,8 +9,10 @@ the simulator fails, or max_turns customer messages have been answered. Then sco
 its run directory.
 
 The harness loads the config itself and requires the agent's config hash to match, so the
-simulator's model and prompts are the ones the run is filed under. It talks to the agent and
-the backend over HTTP only.
+simulator's model and prompts are the ones the run is filed under. It also requires the agent's
+code hash to match its own, so an agent started before a code edit can't mix code into a run,
+and records both, with each prompt file's SHA-256, in meta.json. It talks to the agent and the
+backend over HTTP only.
 """
 
 from __future__ import annotations
@@ -29,6 +31,7 @@ from typing import Any
 import httpx
 import yaml
 
+from agent import codehash
 from agent import config as agent_config
 from eval import rundir, scenario, simulator
 from eval.rubric import deterministic
@@ -48,6 +51,11 @@ def utc() -> str:
 
 def run_id_for(name: str) -> str:
     return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + name
+
+
+def prompt_sha256(cfg: agent_config.Config) -> dict[str, str]:
+    """{prompt key: SHA-256 of its file} for every prompt the effective config names."""
+    return {key: hashlib.sha256(cfg.prompt_path(key).read_bytes()).hexdigest() for key in sorted(cfg["prompts"])}
 
 
 def load_experiment(path: Path) -> dict:
@@ -196,6 +204,8 @@ def run(experiment_path: Path, *, replace: bool = False, runs_root: Path = ROOT 
         cfg = agent_config.load(exp["overrides"] or None)
         runtime, reply_model = cfg["runtime"], cfg["models"]["reply"]["id"]
         models = {step: m["id"] for step, m in cfg["models"].items()}
+        code = codehash.code_sha256()
+        prompt_hashes = prompt_sha256(cfg)
         dirs = {(s, r): rundir.path(runs_root, runtime, cfg.hash, reply_model, s, r)
                 for s in ids for r in range(1, exp["repeats"] + 1)}
         existing = [d for d in dirs.values() if d.exists()]
@@ -224,11 +234,15 @@ def run(experiment_path: Path, *, replace: bool = False, runs_root: Path = ROOT 
                 conv = agent.create(sid, run_id, exp["overrides"])
                 if conv["config_hash"] != cfg.hash:
                     raise Stop(f"the agent's config hash {conv['config_hash']} differs from the harness's {cfg.hash}")
+                if conv.get("code_sha256") != code:
+                    raise Stop(f"the agent's code hash {conv.get('code_sha256')} differs from the harness's {code}: "
+                               "recreate the agent so it runs the code on disk")
                 end, turns, error = converse(agent, cfg, conv["id"], rendered)
                 record = agent.record(conv["id"])
                 activity = backend.activity(plant["account_number"])
                 meta = {"run_id": run_id, "experiment": exp["name"], "scenario": sid, "repeat": repeat,
-                        "runtime": runtime, "config_hash": cfg.hash, "models": models, "fingerprint": fingerprint,
+                        "runtime": runtime, "config_hash": cfg.hash, "code_sha256": code,
+                        "prompt_sha256": prompt_hashes, "models": models, "fingerprint": fingerprint,
                         "scenario_sha256": scenario_sha, "conversation_id": conv["id"], "started_at": started,
                         "ended_at": utc(), "end": end}
                 if error:

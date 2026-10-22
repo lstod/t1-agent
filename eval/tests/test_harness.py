@@ -7,6 +7,7 @@ simulator's.
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import io
 import json
 
@@ -14,7 +15,7 @@ import httpx
 import pytest
 import yaml
 
-from agent import config, provider
+from agent import codehash, config, provider
 from agent.tests import fake_anthropic as fa
 from agent.tests.conftest import BACKEND_URL, CANARY_KEY
 from eval import harness, rundir
@@ -91,6 +92,27 @@ def test_two_repeats_reseed_between_them(agent_overrides, agent_overrides_proces
         assert list(rundir.read(d, "scenario")["knows"])[:2] == ["account_number", "postal_code"]
     assert "2 of 2 passed" in out
     assert len(sim.requests) == 8 and sim.remaining == 0
+
+
+def test_meta_records_the_code_hash_and_every_prompt_hash(agent_overrides, agent_overrides_process, sim, tmp_path,
+                                                         runs_root):
+    sim.script(say(f"I want to stop my service. {creds('escalate-cancellation')}"))
+    code, out = run(experiment(tmp_path, ["escalate-cancellation"]), agent_overrides_process, runs_root)
+    assert code == 0, out
+    [d] = dirs(runs_root)
+    meta = rundir.read(d, "meta")
+    cfg = config.load({"runtime": "scripted_correct"})
+    assert meta["code_sha256"] == codehash.code_sha256()
+    assert set(meta["prompt_sha256"]) == set(cfg["prompts"])
+    assert meta["prompt_sha256"]["system"] == hashlib.sha256(cfg.prompt_path("system").read_bytes()).hexdigest()
+
+
+def test_a_different_agent_code_hash_stops_before_the_first_conversation(agent_overrides, agent_overrides_process,
+                                                                        sim, tmp_path, runs_root, monkeypatch):
+    monkeypatch.setattr(harness.codehash, "code_sha256", lambda root=None: "sha256:edited-after-the-agent-started")
+    code, out = run(experiment(tmp_path, ["escalate-cancellation"]), agent_overrides_process, runs_root)
+    assert code == 1 and "code hash" in out and "recreate the agent" in out
+    assert dirs(runs_root) == [] and sim.requests == []
 
 
 def test_a_handoff_ends_without_asking_the_simulator_again(agent_overrides, agent_overrides_process, sim, tmp_path,

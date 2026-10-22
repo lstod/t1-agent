@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from agent import config, db, runtime
+from agent import codehash, config, db, runtime
 from agent.app import app
 from agent.runtime import Event
 from agent.tests.conftest import parse_sse, query
@@ -55,7 +55,13 @@ def test_create_without_body(client):
     body = resp.json()
     assert body["runtime"] == "langgraph" and body["status"] == "active"
     assert body["config_hash"] == config.load().hash
+    assert body["code_sha256"] == codehash.code_sha256()
     uuid.UUID(body["id"])
+
+
+def test_the_code_hash_is_the_one_at_startup(client, monkeypatch):
+    monkeypatch.setattr(codehash, "code_sha256", lambda root=None: "sha256:edited-since")
+    assert client.post("/conversations").json()["code_sha256"] != "sha256:edited-since"
 
 
 def test_scenario_must_be_a_string(client):
