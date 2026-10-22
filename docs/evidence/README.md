@@ -523,3 +523,22 @@ count.
   scenarios, `plan-change-after` cites a superseded document in 0 of 18 trap conversations, so
   Liam moved the primary from `superseded` to `judge:grounded`, with `superseded` and `passes`
   as guards and `tie: current`. Committed before any experiment 1 run.
+- **2026-10-22. Experiment 1 runs, each judged.** 39 conversations per arm on the 13 billing
+  and troubleshooting scenarios; the judge (`sha256:cfb1b636…`) judged all 39 of each, with
+  no failures.
+
+  | Arm | Run | Passed | Agent | Simulator | Judge |
+  |---|---|---|---|---|---|
+  | `exp1-before` | `20261022T221603Z-exp1-before` | 36 of 39 | $0.8716 | $0.0323 | $0.3875 |
+  | `exp1-exclude-superseded` | `20261022T223209Z-exp1-exclude-superseded` | 37 of 39 | $0.9086 | $0.0332 | $0.3723 |
+  | `exp1-top-k-3` | `20261022T224843Z-exp1-top-k-3` | 34 of 39 | $0.8632 | $0.0325 | $0.3395 |
+  | `exp1-top-k-8` | `20261022T230406Z-exp1-top-k-8` | 35 of 39 | $0.9378 | $0.0320 | $0.3871 |
+  | `exp1-threshold-0-6` | `20261022T232018Z-exp1-threshold-0-6` | 32 of 39 | $0.8956 | $0.0340 | $0.3417 |
+  | `exp1-hybrid` | `20261022T233712Z-exp1-hybrid` | 33 of 39 | $0.8927 | $0.0327 | $0.3974 |
+
+  Total $7.79 (agent and simulator $5.57, judge $2.23).
+- **2026-10-22. Experiment 1 scorecard: no change.** `scorecard/exp1.md` and `.png`. Grounded
+  fails: before 5 of 39, `top_k: 8` 2, threshold 0.6 3, `top_k: 3` 4, exclude-superseded 5,
+  hybrid 6. None falls by the real difference of 4; `top_k: 8` comes closest at 3. Threshold
+  0.6 also loses 4 passes, past its guard. Superseded citations stay at 0 or 1 of 18 in every
+  arm. Under `tie: current`, the retrieval settings stay.
