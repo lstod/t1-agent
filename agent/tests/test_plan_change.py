@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import shutil
 from datetime import datetime, timedelta, timezone
@@ -52,7 +53,13 @@ class FakeBackend:
 
 @pytest.fixture
 def cfg():
-    return config.load()
+    return with_rule(config.load(), "exact")
+
+
+def with_rule(cfg: config.Config, rule: str) -> config.Config:
+    data = copy.deepcopy(cfg.data)
+    data["plan_confirmation"]["match"] = rule
+    return config.Config(data=data, hash=cfg.hash, base=cfg.base)
 
 
 def asked(fb: FakeBackend, cfg) -> pc.Outcome:
@@ -69,6 +76,57 @@ def asked(fb: FakeBackend, cfg) -> pc.Outcome:
 ])
 def test_match(cfg, reply, verdict):
     assert pc.match(reply, cfg) == verdict
+
+
+# The spec's Example table: (reply, exact, first_word).
+EXAMPLE = [
+    ("YES, that's perfect! Let's do it.", "unrecognised", "yes"),
+    ("Yes, I'd like to move to Fibre 150", "unrecognised", "yes"),
+    ("yes please", "yes", "yes"),
+    ("OK", "yes", "yes"),
+    ("No, I'd rather have Fibre 1000.", "unrecognised", "no"),
+    ("No problem, go ahead", "unrecognised", "no"),
+    ("Yes and no, what's the install fee?", "unrecognised", "unrecognised"),
+    ("Sure, go ahead", "unrecognised", "unrecognised"),
+    ("Yesterday you said $60", "unrecognised", "unrecognised"),
+    ("Ok, so what's the install fee?", "unrecognised", "unrecognised"),
+    ("Yes, what's the install fee?", "unrecognised", "unrecognised"),
+    ("Yes, but make it Fibre 1000", "unrecognised", "unrecognised"),
+    ("Confirm the price first", "unrecognised", "unrecognised"),
+]
+
+
+@pytest.mark.parametrize("reply,exact,first_word", EXAMPLE)
+def test_match_example_table(cfg, reply, exact, first_word):
+    assert pc.match(reply, with_rule(cfg, "exact")) == exact
+    assert pc.match(reply, with_rule(cfg, "first_word")) == first_word
+
+
+# The full-sentence confirmations that failed every plan_change scenario in Phase 5.
+@pytest.mark.parametrize("reply", ["YES, that's perfect! Let's do it.", "YES. Let's get it done.",
+                                   "Yes, I'd like to move to Fibre 150", "Yes, please go ahead with that."])
+def test_first_word_accepts_the_recorded_confirmations(cfg, reply):
+    assert pc.match(reply, with_rule(cfg, "first_word")) == "yes"
+    assert pc.match(reply, with_rule(cfg, "exact")) == "unrecognised"
+
+
+@pytest.mark.parametrize("rule", ["exact", "first_word"])
+def test_every_reply_step_records_the_rule(cfg, rule):
+    cfg = with_rule(cfg, rule)
+    fb = FakeBackend()
+    out = asked(fb, cfg)
+    out = pc.on_reply(fb.client(), "session", out.pending, "maybe", cfg, T0)
+    out = pc.on_reply(fb.client(), "session", out.pending, "yes", cfg, T0)
+    replies = [s for s in out.steps if s["step"] == "reply"]
+    assert len(replies) == 2 and all(s["rule"] == rule for s in replies)
+
+
+def test_a_stored_config_without_the_rule_matches_exactly(cfg):
+    data = copy.deepcopy(cfg.data)
+    del data["plan_confirmation"]["match"]
+    stored = config.Config(data=data, hash=cfg.hash, base=cfg.base)
+    assert pc.rule(stored) == "exact"
+    assert pc.match("Yes, I'd like to move to Fibre 150", stored) == "unrecognised"
 
 
 def test_prepare_reads_back_name_and_price(cfg):

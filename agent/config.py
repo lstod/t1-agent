@@ -154,6 +154,11 @@ def _accept(value: Any) -> bool:
             and all(isinstance(v, list) and v and all(isinstance(s, str) for s in v) for v in value.values()))
 
 
+def _words(value: Any) -> bool:
+    return isinstance(value, list) and bool(value) and all(isinstance(w, str) and w.strip() and not any(
+        c.isspace() for c in w.strip()) for w in value)
+
+
 SETTING_RULES: dict[str, Any] = {
     "name": _text,
     "runtime": _text,
@@ -169,6 +174,8 @@ SETTING_RULES: dict[str, Any] = {
     "messages.no_results": _text,
     "plan_confirmation.accept": _accept,
     "plan_confirmation.max_unrecognised": lambda v: _integer(v, 1, 10),
+    "plan_confirmation.match": lambda v: v in ("exact", "first_word"),
+    "plan_confirmation.hedges": _words,
 }
 
 _MISSING = object()
@@ -187,6 +194,10 @@ def validate_settings(data: dict) -> None:
     for key, ok in SETTING_RULES.items():
         if not ok(_at(data, key)):
             raise OverrideError("bad_setting", key)
+    whole = _at(data, "plan_confirmation.whole_reply_only")
+    yes = data["plan_confirmation"]["accept"]["yes"]
+    if not (isinstance(whole, list) and all(isinstance(w, str) and w in yes for w in whole)):
+        raise OverrideError("bad_setting", "plan_confirmation.whole_reply_only")
 
 
 def validate_models(data: dict, pricing: dict) -> None:

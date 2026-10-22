@@ -79,6 +79,9 @@ def test_symlink_out_of_prompts_is_refused(deployment, tmp_path):
 @pytest.mark.parametrize("override,key", [
     ({"plan_confirmation": {"accept": {"yes": ["maybe"]}}}, "plan_confirmation"),
     ({"plan_confirmation": {"max_unrecognised": 0}}, "plan_confirmation"),
+    ({"plan_confirmation": {"match": "first_word"}}, "plan_confirmation"),
+    ({"plan_confirmation": {"hedges": ["but"]}}, "plan_confirmation"),
+    ({"plan_confirmation": {"whole_reply_only": []}}, "plan_confirmation"),
     ({"prompts": {"plan_confirmation": "prompts/system.md"}}, "prompts.plan_confirmation"),
     ({"prompts": {"plan_confirmation_retry": "prompts/system.md"}}, "prompts.plan_confirmation_retry"),
     ({"prompts": {"plan_confirmation_expired": "prompts/system.md"}}, "prompts.plan_confirmation_expired"),
@@ -87,6 +90,45 @@ def test_confirmation_settings_cannot_be_overridden(deployment, override, key):
     with pytest.raises(OverrideError) as e:
         config.load(override, base=deployment)
     assert (e.value.error, e.value.key) == ("override_not_allowed", key)
+
+
+def write_confirmation(deployment, **settings) -> None:
+    path = deployment / "deployment.yaml"
+    data = yaml.safe_load(path.read_text())
+    for key, value in settings.items():
+        if value is None:
+            del data["plan_confirmation"][key]
+        else:
+            data["plan_confirmation"][key] = value
+    path.write_text(yaml.safe_dump(data))
+
+
+@pytest.mark.parametrize("settings,key", [
+    ({"match": None}, "plan_confirmation.match"),
+    ({"match": "fuzzy"}, "plan_confirmation.match"),
+    ({"match": True}, "plan_confirmation.match"),
+    ({"hedges": None}, "plan_confirmation.hedges"),
+    ({"hedges": []}, "plan_confirmation.hedges"),
+    ({"hedges": ["but", "not now"]}, "plan_confirmation.hedges"),
+    ({"hedges": "but"}, "plan_confirmation.hedges"),
+    ({"whole_reply_only": None}, "plan_confirmation.whole_reply_only"),
+    ({"whole_reply_only": ["sure"]}, "plan_confirmation.whole_reply_only"),
+    ({"whole_reply_only": "ok"}, "plan_confirmation.whole_reply_only"),
+])
+def test_bad_confirmation_settings_are_refused(deployment, settings, key):
+    write_confirmation(deployment, **settings)
+    with pytest.raises(OverrideError) as e:
+        config.load(base=deployment)
+    assert (e.value.error, e.value.key) == ("bad_setting", key)
+
+
+def test_both_reply_rules_load_and_hash_differently(deployment):
+    exact = config.load(base=deployment)
+    assert exact.data["plan_confirmation"]["match"] == "exact"
+    assert exact.data["plan_confirmation"]["whole_reply_only"] == ["ok", "confirm"]
+    assert exact.data["plan_confirmation"]["hedges"] == ["but", "not", "instead", "wait", "actually"]
+    write_confirmation(deployment, match="first_word")
+    assert config.load(base=deployment).hash != exact.hash
 
 
 def test_overriding_name_cannot_move_the_prompt_folder():
