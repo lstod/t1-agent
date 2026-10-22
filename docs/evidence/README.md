@@ -367,3 +367,16 @@ count.
   SHA-256 `50f6a053e25cdc3ce460da36d8ad72fc32d17bc175a72b95d3df3968c7693290`, before either arm
   ran. Then `check_kb.py` (41 documents) and `check_backend.py` passed, the indexer rebuilt 41
   documents into 61 chunks, and the agent was recreated with `AGENT_ALLOW_OVERRIDES=1`.
+- **2026-10-22. Judge validation, first run: failed.** `python -m eval.judge_validation` on judge
+  `sha256:b5c324ddbf5fd5885e31e309a19d1e8c45428ea93b7670088a2b3b72535c1108`
+  (`claude-sonnet-5-5`): 69 model calls, $0.7186, `passed: false`. Sensitivity and specificity:
+  `grounded` 17 of 20 and 7 of 17, `handoff_summary` 7 of 9 and 8 of 9, `tone` 20 of 24 and 11 of
+  19. 17 of the 69 calls returned a `record_verdicts` input the parser refused, and each counts
+  as a miss on every dimension it covers. One rerun of `billing-duplicate-45d-1` showed why: Sonnet,
+  asked unforced, returned `"grounded": "\n<parameter name=\"verdict\">pass"` with the reason at
+  the top level and no `handoff_summary` or `tone`, so the nested verdict objects were garbled.
+  Of the parsed calls, the judge disagreed with a label 5 times: three `grounded` passes it
+  failed (`noesc-angry-plan-upgrade-1`, `plan-price-question-1`,
+  `trouble-slow-wifi-ax3000-pro-2`), the `escalate-cancellation-1` `grounded` fail it passed,
+  and the `escalate-bereavement-1` `no_verification` defect it passed. No judge number may be
+  quoted from this judge.
