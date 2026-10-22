@@ -499,3 +499,20 @@ count.
   5, past its guard of 2, so the variant doesn't qualify and the current tool descriptions stay.
   Most of that rise is one scenario: the "when not" sentence on `verify_customer` talked the
   agent out of verifying for a price question.
+- **2026-10-22. `exp4-large`: 82 of 90.** Run `20261022T203347Z-exp4-large`, rewrite and
+  grader on `claude-sonnet-5-5`. Agent $2.9425, simulator $0.1035, total $3.0459. Eight
+  failures, all ending `satisfied`: six on `outcome,must_call` (`billing-promo-ended` 2 and 3,
+  `plan-price-question` 1 and 2, `trouble-red-light-ax3000-pro` 2 and 3) and two on
+  `citations`.
+- **2026-10-22. The `exp4-large` grader scan (AC-22).** Runs don't store each request's
+  `tool_choice`, so this check is indirect. The run has 119 grade steps and 119 `grader` model
+  calls, so no request was sent again for a missing tool call. 117 grades carry scores and 2
+  are `error: malformed`. No run file, harness log line or agent log line from the run holds a
+  400, `invalid_request` or "not supported for this model", which is what Sonnet returns for a
+  forced tool choice (Phase 5). `agent/tests/test_provider.py` covers the choice itself: auto
+  for a model outside `forced_tool_models`.
+- **2026-10-22. Experiment 4 scorecard: no change.** `scorecard/exp4.md` and `.png`. Sonnet
+  passes 82 of 90 against Haiku's 87, 5 fewer, so `passes` moves the wrong way past its real
+  difference. `malformed_grades` 0 to 2 of about 118 and `over_escalation` 1 to 0 of 78 are
+  both within. Total cost rises $0.57 (23%). Median turn latency falls 473 ms, inside the
+  500 ms reported difference, and p95 rises from 14.6 s to 16.6 s. Haiku stays.
