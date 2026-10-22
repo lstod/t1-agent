@@ -270,6 +270,14 @@ def test_a_system_prompt_that_is_not_utf8_is_refused(deployment):
     assert (e.value.error, e.value.key) == ("bad_setting", "prompts.system")
 
 
+@pytest.mark.parametrize("contents", ["[]\n", "- name: a\n- name: b\n", "- {name: record_grades}\n", "[: oops\n"])
+def test_a_malformed_grader_tool_is_refused(deployment, contents):
+    (deployment / "prompts" / "grader_tool-bad.yaml").write_text(contents)
+    with pytest.raises(OverrideError) as e:
+        config.load({"prompts": {"grader_tool": "prompts/grader_tool-bad.yaml"}}, base=deployment)
+    assert (e.value.error, e.value.key) == ("bad_setting", "prompts.grader_tool")
+
+
 def test_a_required_prompt_key_is_refused_when_missing(deployment):
     path = deployment / "deployment.yaml"
     data = yaml.safe_load(path.read_text())

@@ -61,7 +61,9 @@ class Usage:
                        int(usage.get("cache_creation_input_tokens") or 0))
         details = usage.get("input_token_details") or {}
         read = int(details.get("cache_read") or 0)
-        write = int(details.get("cache_creation") or 0)
+        # LangChain zeroes cache_creation when it splits writes by cache lifetime.
+        write = int(details.get("cache_creation") or 0) or sum(
+            int(details.get(k) or 0) for k in ("ephemeral_5m_input_tokens", "ephemeral_1h_input_tokens"))
         return cls(max(0, int(usage.get("input_tokens") or 0) - read - write), int(usage.get("output_tokens") or 0),
                    read, write)
 

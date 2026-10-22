@@ -57,7 +57,7 @@ def test_overrides_reach_the_system_prompt(agent_overrides, fake, overrides, pre
 def test_a_reply_temperature_is_refused_before_any_request(agent_overrides, fake):
     created = agent_overrides.create(overrides={"models": {"reply": {"temperature": 0}}})
     turn = agent_overrides.send(created["id"], "hi")
-    assert turn.done["status"] == "error"
+    assert turn.done == {"status": "error", "error": "ValueError"}
     assert fake.requests == []
 
 

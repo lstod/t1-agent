@@ -196,7 +196,8 @@ def test_nothing_to_grade_makes_no_call(sdk, cfg):
     assert sdk.requests == []
 
 
-def test_model_errors_after_the_sdk_retries(sdk, cfg):
+def test_model_errors_after_the_sdk_retries(sdk):
+    cfg = config.load({"provider": {"backoff_s": 0}})
     sdk.script(error(500, times=3))
     with pytest.raises(retrieval.ModelError):
         retrieval.rewrite([], "q", None, [], cfg)

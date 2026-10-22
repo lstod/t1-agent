@@ -60,6 +60,9 @@ def test_both_usage_shapes_count_cached_tokens_once():
     expected = Usage(input_tokens=3371, output_tokens=528, cache_read_tokens=7460, cache_write_tokens=520)
     assert Usage.from_stored(anthropic_shape) == expected
     assert Usage.from_stored(langchain_shape) == expected
+    split = {**langchain_shape, "input_token_details": {"cache_read": 7460, "cache_creation": 0,
+                                                        "ephemeral_5m_input_tokens": 520, "ephemeral_1h_input_tokens": 0}}
+    assert Usage.from_stored(split) == expected
     assert Usage.from_stored({}) == Usage()
     assert Usage.from_stored({"input_tokens": 5, "input_token_details": {"cache_read": 10}}).input_tokens == 0
 

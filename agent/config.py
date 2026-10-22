@@ -226,6 +226,19 @@ def validate_prompts(data: dict, base: Path) -> None:
             raise OverrideError("bad_setting", f"prompts.{key}") from None
         if any("{" + name + "}" not in text for name in names):
             raise OverrideError("bad_setting", f"prompts.{key}")
+    if not _one_tool(resolve_prompt(base, "grader_tool", prompts_["grader_tool"])):
+        raise OverrideError("bad_setting", "prompts.grader_tool")
+
+
+def _one_tool(path: Path) -> bool:
+    """The grader is forced to call exactly one tool, so its file must define exactly one."""
+    try:
+        tools = yaml.safe_load(path.read_text())
+    except (UnicodeDecodeError, yaml.YAMLError):
+        return False
+    return (isinstance(tools, list) and len(tools) == 1 and isinstance(tools[0], dict)
+            and _text(tools[0].get("name")) and _text(tools[0].get("description"))
+            and isinstance(tools[0].get("input_schema"), dict))
 
 
 def validate(data: dict, base: Path) -> None:
