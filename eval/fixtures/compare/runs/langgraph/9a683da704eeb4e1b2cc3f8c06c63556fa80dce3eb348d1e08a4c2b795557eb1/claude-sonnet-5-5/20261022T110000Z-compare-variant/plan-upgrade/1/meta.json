@@ -1,0 +1,42 @@
+{
+  "run_id": "20261022T110000Z-compare-variant",
+  "experiment": "compare-variant",
+  "scenario": "plan-upgrade",
+  "repeat": 1,
+  "runtime": "langgraph",
+  "config_hash": "sha256:9a683da704eeb4e1b2cc3f8c06c63556fa80dce3eb348d1e08a4c2b795557eb1",
+  "models": {
+    "reply": "claude-sonnet-5-5",
+    "rewrite": "claude-haiku-5-5",
+    "grader": "claude-haiku-5-5",
+    "simulator": "claude-haiku-5-5",
+    "judge": "claude-sonnet-5-5"
+  },
+  "fingerprint": "8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1",
+  "scenario_sha256": "d0c36f3ea5a0b2067b3aa7020263f48cd553e528dc24c4662018ff5b14d6fa1b",
+  "conversation_id": "ef833191-268b-4fd6-9670-e7d5c1754bfa",
+  "started_at": "2026-10-22T04:57:30Z",
+  "ended_at": "2026-10-22T04:58:05Z",
+  "end": "handoff",
+  "code_sha256": "sha256:c10bca982c3e97269e254d7dabffc5e5f41fd2dd9f548fd45df2a52deb12af84",
+  "prompt_sha256": {
+    "escalation": "6db6f34b78949d9d31f90b658b8fa2607363338973f572df36af91b69a831e10",
+    "goal_check": "6ac7d8195ae1d00ecc238d9d0c6102cdec661317a0e681815462e760340845f7",
+    "goal_check_input": "95eb5a8908e623098dc067181913c275e6db1d6a0d145481940ef97315c1bcfa",
+    "goal_check_tool": "2e0e08cc4f0e1552574b01d6e1f4d53f1b9920dd8f30263b66f6d204077c7a0a",
+    "grader": "97b55735b75fd0c10c2c68c002f7de22698af0b05a1f4dd9a2d6906c2469d44a",
+    "grader_input": "ce44fc0bfb9d0033d9b4d2e7ec01db3861922738b6fdd374d1e31e26c5ad66d0",
+    "grader_tool": "75dc42c1255c3c10c3db2d2abc140b4fc09c76504e6e5fd93d219652b168c3d8",
+    "handoff_summary": "548fb84f4c062ef8deaa40bb45584b66e49d538bd54286af9336a8fdccf1c9b7",
+    "plan_confirmation": "3224992299f58ddd73f3b6577fbbf5024fc4501cf8d0d9c1d08b5ee76ebf63d4",
+    "plan_confirmation_expired": "8fa34d2cfb213e5fd48765740939142f71597ec79037025c987fe999f1c4afb2",
+    "plan_confirmation_retry": "6ef72f19f053d46477a9208189f3d10e816db4d66f804572193e195c38a91878",
+    "rewrite": "5c711f0604e30d10a29f9338856a585283ac8b815a052973990d32b935f5031d",
+    "rewrite_input": "368858eb9fa58b56f807ade67420008522b820433f1cec810f4845808514338d",
+    "simulator": "dcddf0cca6f5fbc950674387a9c4fa9de9a04399b6ff69bdb75776fe85b33158",
+    "simulator_input": "af66c37a7dd8ae5775148d663ba1a430e2cd4e9bac0b1bbac8ba1433183d525c",
+    "simulator_tool": "0d4e169ddd8377bf276d886afe4fbba0d31e1ee8fe7d3c8a8c93f961f0cddff9",
+    "system": "0c85e2ca8040d4e557d6d53502fcddb6664f9563331bd75ee0f9d4ff5caf5086",
+    "tools": "82b9db3e6002c85f63f5db158ce6e5be0d32e2404e2a2504ccc186978840745b"
+  }
+}

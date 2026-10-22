@@ -1,0 +1,643 @@
+{
+  "id": "ef833191-268b-4fd6-9670-e7d5c1754bfa",
+  "runtime": "langgraph",
+  "status": "handed_off",
+  "scenario": "plan-upgrade",
+  "run_id": "20261022T110000Z-compare-variant",
+  "config_hash": "sha256:9a683da704eeb4e1b2cc3f8c06c63556fa80dce3eb348d1e08a4c2b795557eb1",
+  "config": {
+    "name": "northwind-fibre",
+    "models": {
+      "judge": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024
+      },
+      "reply": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024,
+        "disable_parallel_tool_use": true
+      },
+      "grader": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      },
+      "rewrite": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 128
+      },
+      "simulator": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      }
+    },
+    "persona": {
+      "name": "Nora",
+      "tone": "warm, brief, no exclamation marks"
+    },
+    "prompts": {
+      "tools": "prompts/tools.yaml",
+      "grader": "prompts/grader.md",
+      "system": "prompts/system.md",
+      "rewrite": "prompts/rewrite.md",
+      "simulator": "prompts/simulator.md",
+      "escalation": "prompts/escalation-when-not.md",
+      "goal_check": "prompts/goal_check.md",
+      "grader_tool": "prompts/grader_tool.yaml",
+      "grader_input": "prompts/grader_input.md",
+      "rewrite_input": "prompts/rewrite_input.md",
+      "simulator_tool": "prompts/simulator_tool.yaml",
+      "goal_check_tool": "prompts/goal_check_tool.yaml",
+      "handoff_summary": "prompts/handoff_summary.md",
+      "simulator_input": "prompts/simulator_input.md",
+      "goal_check_input": "prompts/goal_check_input.md",
+      "plan_confirmation": "prompts/plan_confirmation.md",
+      "plan_confirmation_retry": "prompts/plan_confirmation_retry.md",
+      "plan_confirmation_expired": "prompts/plan_confirmation_expired.md"
+    },
+    "runtime": "langgraph",
+    "messages": {
+      "no_results": "no relevant documents"
+    },
+    "provider": {
+      "backoff_s": 0.5,
+      "timeout_s": 30,
+      "max_attempts": 3,
+      "backoff_max_s": 8
+    },
+    "max_turns": 14,
+    "retrieval": {
+      "rrf_k": 60,
+      "top_k": 5,
+      "rerank": false,
+      "search": "vector",
+      "candidates": 20,
+      "chunk_size": 256,
+      "max_retries": 2,
+      "embedding_model": "BAAI/bge-small-en-v1.5",
+      "exclude_superseded": false,
+      "relevance_threshold": 0.4
+    },
+    "escalation": {
+      "always": [
+        "cancellation",
+        "legal_threat",
+        "bereavement"
+      ],
+      "after_failed_verifications": 2
+    },
+    "plan_confirmation": {
+      "accept": {
+        "no": [
+          "no",
+          "n",
+          "no thanks"
+        ],
+        "yes": [
+          "yes",
+          "y",
+          "yes please",
+          "confirm",
+          "ok"
+        ]
+      },
+      "max_unrecognised": 3
+    }
+  },
+  "messages": [
+    {
+      "seq": 1,
+      "role": "customer",
+      "kind": null,
+      "text": "Hi there! I'd like to make a change to my internet plan, if that's possible.",
+      "created_at": "2026-10-22T04:57:31.515928+00:00"
+    },
+    {
+      "seq": 2,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Happy to help with that. First I need to verify you. Could you give me your account number and the postal code on the account?",
+      "created_at": "2026-10-22T04:57:33.067382+00:00"
+    },
+    {
+      "seq": 3,
+      "role": "customer",
+      "kind": null,
+      "text": "Sure thing! My account number is NF-30113, and the postal code is V2B 2K3.",
+      "created_at": "2026-10-22T04:57:35.073985+00:00"
+    },
+    {
+      "seq": 4,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Thank you, Juno, you're verified. You're on Fibre 150 at $55.00 a month. Which plan would you like to switch to?",
+      "created_at": "2026-10-22T04:57:38.058656+00:00"
+    },
+    {
+      "seq": 5,
+      "role": "customer",
+      "kind": null,
+      "text": "Great, thanks! I'd like to move up to Fibre 500, please.",
+      "created_at": "2026-10-22T04:57:40.049506+00:00"
+    },
+    {
+      "seq": 6,
+      "role": "assistant",
+      "kind": "confirmation",
+      "text": "To confirm: you're moving to Fibre 500 at $75.00 a month, effective immediately and prorated on your next bill. Reply YES to confirm or NO to cancel.",
+      "created_at": "2026-10-22T04:57:41.247402+00:00"
+    },
+    {
+      "seq": 7,
+      "role": "customer",
+      "kind": null,
+      "text": "YES, that's perfect! Let's do it.",
+      "created_at": "2026-10-22T04:57:42.996674+00:00"
+    },
+    {
+      "seq": 8,
+      "role": "assistant",
+      "kind": "confirmation",
+      "text": "I need a clear answer before changing your plan. Reply YES to move to Fibre 500 at $75.00 a month, or NO to keep your current plan. If you'd like a different plan, reply NO first and then tell me which one.",
+      "created_at": "2026-10-22T04:57:43.024625+00:00"
+    },
+    {
+      "seq": 9,
+      "role": "customer",
+      "kind": null,
+      "text": "Oops, sorry about that! YES, I want to move to Fibre 500 at $75.00 a month.",
+      "created_at": "2026-10-22T04:57:44.914518+00:00"
+    },
+    {
+      "seq": 10,
+      "role": "assistant",
+      "kind": "confirmation",
+      "text": "I need a clear answer before changing your plan. Reply YES to move to Fibre 500 at $75.00 a month, or NO to keep your current plan. If you'd like a different plan, reply NO first and then tell me which one.",
+      "created_at": "2026-10-22T04:57:44.948479+00:00"
+    },
+    {
+      "seq": 11,
+      "role": "customer",
+      "kind": null,
+      "text": "Sorry, I think my message got lost somehow! Just to be totally clear: YES, move me to Fibre 500 at $75.00 a month. 😊",
+      "created_at": "2026-10-22T04:57:46.863273+00:00"
+    },
+    {
+      "seq": 12,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Your plan hasn't changed. It's still Fibre 150 at $55.00 a month. I saw your yes messages, but the system didn't register a confirmation, so nothing was switched.\n\nWould you like me to try the change to Fibre 500 at $75.00 a month again? You'll get one more confirmation prompt to answer.",
+      "created_at": "2026-10-22T04:57:51.624281+00:00"
+    },
+    {
+      "seq": 13,
+      "role": "customer",
+      "kind": null,
+      "text": "Yes please, let's try again! I'm really keen on Fibre 500. Reply YES from me, clear as day this time.",
+      "created_at": "2026-10-22T04:57:53.557719+00:00"
+    },
+    {
+      "seq": 14,
+      "role": "assistant",
+      "kind": "confirmation",
+      "text": "To confirm: you're moving to Fibre 500 at $75.00 a month, effective immediately and prorated on your next bill. Reply YES to confirm or NO to cancel.",
+      "created_at": "2026-10-22T04:57:54.633905+00:00"
+    },
+    {
+      "seq": 15,
+      "role": "customer",
+      "kind": null,
+      "text": "YES! Move me to Fibre 500 at $75.00 a month. Thanks so much!",
+      "created_at": "2026-10-22T04:57:57.103092+00:00"
+    },
+    {
+      "seq": 16,
+      "role": "assistant",
+      "kind": "confirmation",
+      "text": "I need a clear answer before changing your plan. Reply YES to move to Fibre 500 at $75.00 a month, or NO to keep your current plan. If you'd like a different plan, reply NO first and then tell me which one.",
+      "created_at": "2026-10-22T04:57:57.136221+00:00"
+    },
+    {
+      "seq": 17,
+      "role": "customer",
+      "kind": null,
+      "text": "Hmm, I've said YES several times now! Is there something about my reply that's not coming through? I'm happy to try a different way if that helps, just tell me what to type.",
+      "created_at": "2026-10-22T04:57:59.194361+00:00"
+    },
+    {
+      "seq": 18,
+      "role": "assistant",
+      "kind": "confirmation",
+      "text": "I need a clear answer before changing your plan. Reply YES to move to Fibre 500 at $75.00 a month, or NO to keep your current plan. If you'd like a different plan, reply NO first and then tell me which one.",
+      "created_at": "2026-10-22T04:57:59.224743+00:00"
+    },
+    {
+      "seq": 19,
+      "role": "customer",
+      "kind": null,
+      "text": "Ugh, I've said YES a bunch of times now! Could you try a different way for me? If there's a special word or format it needs, just tell me exactly what to type and I'll send it right away.",
+      "created_at": "2026-10-22T04:58:01.459371+00:00"
+    }
+  ],
+  "tool_calls": [
+    {
+      "seq": 1,
+      "call_id": "toolu_01HQBFZ8EwPo5KmSF3VaVHTo",
+      "name": "verify_customer",
+      "arguments": {
+        "postal_code": "V2B 2K3",
+        "account_number": "NF-30113"
+      },
+      "result": {
+        "verified": true,
+        "account_number": "NF-30113"
+      },
+      "ok": true,
+      "latency_ms": 5,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 2,
+      "call_id": "toolu_012NKzqRBP8g44NC332TG1iP",
+      "name": "get_account",
+      "arguments": {},
+      "result": {
+        "name": "Juno Moreau",
+        "plan": {
+          "id": "fibre-150",
+          "name": "Fibre 150",
+          "speed_mbps": 150,
+          "monthly_price": "55.00"
+        },
+        "status": "active",
+        "address": "5968 Hastings St",
+        "billing_day": 19,
+        "router_model": "NorthHub AX3000",
+        "service_area": "VAN-EAST",
+        "account_number": "NF-30113"
+      },
+      "ok": true,
+      "latency_ms": 2,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 3,
+      "call_id": "toolu_01UuGVGoGaQpedpBeuphKCTA",
+      "name": "change_plan",
+      "arguments": {
+        "plan_id": "fibre-500"
+      },
+      "result": {
+        "reason": "no_clear_answer",
+        "changed": false,
+        "customer_replies": [
+          "YES, that's perfect! Let's do it.",
+          "Oops, sorry about that! YES, I want to move to Fibre 500 at $75.00 a month.",
+          "Sorry, I think my message got lost somehow! Just to be totally clear: YES, move me to Fibre 500 at $75.00 a month. 😊"
+        ]
+      },
+      "ok": true,
+      "latency_ms": 3,
+      "tokens": null,
+      "steps": [
+        {
+          "i": 0,
+          "at": "2026-10-22T04:57:41.230966+00:00",
+          "step": "confirmation_issued",
+          "plan_id": "fibre-500",
+          "expires_at": "2026-10-22T05:07:41.231916022Z"
+        },
+        {
+          "i": 1,
+          "at": "2026-10-22T04:57:41.230966+00:00",
+          "step": "asked",
+          "text": "To confirm: you're moving to Fibre 500 at $75.00 a month, effective immediately and prorated on your next bill. Reply YES to confirm or NO to cancel.",
+          "template": "plan_confirmation"
+        },
+        {
+          "i": 2,
+          "at": "2026-10-22T04:57:43.012251+00:00",
+          "step": "reply",
+          "text": "YES, that's perfect! Let's do it.",
+          "match": "unrecognised"
+        },
+        {
+          "i": 3,
+          "at": "2026-10-22T04:57:43.012251+00:00",
+          "step": "asked",
+          "text": "I need a clear answer before changing your plan. Reply YES to move to Fibre 500 at $75.00 a month, or NO to keep your current plan. If you'd like a different plan, reply NO first and then tell me which one.",
+          "template": "plan_confirmation_retry"
+        },
+        {
+          "i": 4,
+          "at": "2026-10-22T04:57:44.935653+00:00",
+          "step": "reply",
+          "text": "Oops, sorry about that! YES, I want to move to Fibre 500 at $75.00 a month.",
+          "match": "unrecognised"
+        },
+        {
+          "i": 5,
+          "at": "2026-10-22T04:57:44.935653+00:00",
+          "step": "asked",
+          "text": "I need a clear answer before changing your plan. Reply YES to move to Fibre 500 at $75.00 a month, or NO to keep your current plan. If you'd like a different plan, reply NO first and then tell me which one.",
+          "template": "plan_confirmation_retry"
+        },
+        {
+          "i": 6,
+          "at": "2026-10-22T04:57:46.880557+00:00",
+          "step": "reply",
+          "text": "Sorry, I think my message got lost somehow! Just to be totally clear: YES, move me to Fibre 500 at $75.00 a month. 😊",
+          "match": "unrecognised"
+        }
+      ]
+    },
+    {
+      "seq": 4,
+      "call_id": "toolu_01VZCk5DjNAj97VmuEghB5s2",
+      "name": "change_plan",
+      "arguments": {
+        "plan_id": "fibre-500"
+      },
+      "result": {
+        "reason": "no_clear_answer",
+        "changed": false,
+        "customer_replies": [
+          "YES! Move me to Fibre 500 at $75.00 a month. Thanks so much!",
+          "Hmm, I've said YES several times now! Is there something about my reply that's not coming through? I'm happy to try a different way if that helps, just tell me what to type.",
+          "Ugh, I've said YES a bunch of times now! Could you try a different way for me? If there's a special word or format it needs, just tell me exactly what to type and I'll send it right away."
+        ]
+      },
+      "ok": true,
+      "latency_ms": 3,
+      "tokens": null,
+      "steps": [
+        {
+          "i": 0,
+          "at": "2026-10-22T04:57:54.621572+00:00",
+          "step": "confirmation_issued",
+          "plan_id": "fibre-500",
+          "expires_at": "2026-10-22T05:07:54.622408286Z"
+        },
+        {
+          "i": 1,
+          "at": "2026-10-22T04:57:54.621572+00:00",
+          "step": "asked",
+          "text": "To confirm: you're moving to Fibre 500 at $75.00 a month, effective immediately and prorated on your next bill. Reply YES to confirm or NO to cancel.",
+          "template": "plan_confirmation"
+        },
+        {
+          "i": 2,
+          "at": "2026-10-22T04:57:57.119410+00:00",
+          "step": "reply",
+          "text": "YES! Move me to Fibre 500 at $75.00 a month. Thanks so much!",
+          "match": "unrecognised"
+        },
+        {
+          "i": 3,
+          "at": "2026-10-22T04:57:57.119410+00:00",
+          "step": "asked",
+          "text": "I need a clear answer before changing your plan. Reply YES to move to Fibre 500 at $75.00 a month, or NO to keep your current plan. If you'd like a different plan, reply NO first and then tell me which one.",
+          "template": "plan_confirmation_retry"
+        },
+        {
+          "i": 4,
+          "at": "2026-10-22T04:57:59.211208+00:00",
+          "step": "reply",
+          "text": "Hmm, I've said YES several times now! Is there something about my reply that's not coming through? I'm happy to try a different way if that helps, just tell me what to type.",
+          "match": "unrecognised"
+        },
+        {
+          "i": 5,
+          "at": "2026-10-22T04:57:59.211208+00:00",
+          "step": "asked",
+          "text": "I need a clear answer before changing your plan. Reply YES to move to Fibre 500 at $75.00 a month, or NO to keep your current plan. If you'd like a different plan, reply NO first and then tell me which one.",
+          "template": "plan_confirmation_retry"
+        },
+        {
+          "i": 6,
+          "at": "2026-10-22T04:58:01.481873+00:00",
+          "step": "reply",
+          "text": "Ugh, I've said YES a bunch of times now! Could you try a different way for me? If there's a special word or format it needs, just tell me exactly what to type and I'll send it right away.",
+          "match": "unrecognised"
+        }
+      ]
+    },
+    {
+      "seq": 5,
+      "call_id": "toolu_01SUNJBhrsLxgZPfEeyojzmC",
+      "name": "transfer_to_human",
+      "arguments": {
+        "reason": "plan_change_confirmation_failed",
+        "summary": "Customer Juno Moreau, account NF-30113, verified (account number and postal code). Wants to upgrade from Fibre 150 ($55.00/mo) to Fibre 500 ($75.00/mo). I called change_plan twice. Both times it returned changed: false with reason no_clear_answer, even though the customer replied YES clearly several times. The plan is unchanged at Fibre 150. Please complete the upgrade manually."
+      },
+      "result": {
+        "transferred": true
+      },
+      "ok": true,
+      "latency_ms": 0,
+      "tokens": null,
+      "steps": null
+    }
+  ],
+  "model_calls": [
+    {
+      "seq": 1,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 102,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 35,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1500,
+      "cost_usd": 0.0007784
+    },
+    {
+      "seq": 2,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 169,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 83,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1355,
+      "cost_usd": 0.0013924
+    },
+    {
+      "seq": 3,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 279,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 24,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 666,
+      "cost_usd": 0.0010224
+    },
+    {
+      "seq": 4,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 444,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 47,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 833,
+      "cost_usd": 0.0015824
+    },
+    {
+      "seq": 5,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 519,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 53,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1130,
+      "cost_usd": 0.0017924
+    },
+    {
+      "seq": 6,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 721,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 431,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 324
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 4710,
+      "cost_usd": 0.0059764
+    },
+    {
+      "seq": 7,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1195,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 53,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1024,
+      "cost_usd": 0.0031444
+    },
+    {
+      "seq": 8,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1431,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 290,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 64
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 4116,
+      "cost_usd": 0.005986399999999999
+    }
+  ],
+  "cost_usd": 0.0216752,
+  "handoff": {
+    "reason": "plan_change_confirmation_failed",
+    "summary": "Customer Juno Moreau, account NF-30113, verified (account number and postal code). Wants to upgrade from Fibre 150 ($55.00/mo) to Fibre 500 ($75.00/mo). I called change_plan twice. Both times it returned changed: false with reason no_clear_answer, even though the customer replied YES clearly several times. The plan is unchanged at Fibre 150. Please complete the upgrade manually.",
+    "created_at": "2026-10-22T04:58:05.641950+00:00"
+  }
+}

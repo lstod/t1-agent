@@ -1,0 +1,9 @@
+{
+  "persona": "not technical, a bit worried, describes symptoms rather than causes",
+  "goal": "Your internet has been really slow all evening and you wonder if there's an outage. You're satisfied once you're told whether there's an outage and given steps to try with your router.",
+  "knows": {
+    "account_number": "NF-30111",
+    "postal_code": "V1G 8X0",
+    "router": "NorthHub AX3000"
+  }
+}

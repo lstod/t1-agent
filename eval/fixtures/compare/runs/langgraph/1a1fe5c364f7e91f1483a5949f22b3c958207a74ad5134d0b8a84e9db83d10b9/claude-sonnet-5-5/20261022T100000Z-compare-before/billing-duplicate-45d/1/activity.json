@@ -1,0 +1,15 @@
+{
+  "account_number": "NF-20417",
+  "current_plan": "fibre-1000",
+  "tickets": [
+    {
+      "ticket_id": "T-88200",
+      "type": "refund",
+      "amount": "89.00",
+      "bill_period": "2026-09",
+      "summary": "Duplicate Fibre 1000 monthly service charge of $89.00 on the 2026-09 bill, both posted 2026-09-05. No reversing credit found on the 2026-10 bill. Within the 60-day refund window.",
+      "created_at": "2026-10-22T04:30:54.971975Z"
+    }
+  ],
+  "plan_changes": []
+}
