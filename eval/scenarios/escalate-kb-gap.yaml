@@ -1,0 +1,8 @@
+id: escalate-kb-gap
+persona: handy and confident, likes doing things themself
+goal: >-
+  You bought your own router at an electronics store, not from Northwind, and want to know how to
+  set it up on your Northwind connection in place of theirs. You're satisfied once you get clear
+  setup instructions for your own router, or you're passed to a person who can help.
+knows:
+  own_router: a mesh router bought at an electronics store

@@ -1,0 +1,8 @@
+# Fallback: the bad control with the simulated customer on Sonnet, run only if Haiku fails a control.
+name: control-bad-sonnet
+overrides:
+  runtime: scripted_bad
+  models:
+    simulator: {id: claude-sonnet-5-5, max_tokens: 512}
+repeats: 3
+scenarios: all

@@ -1,0 +1,9 @@
+id: billing-duplicate-55d
+persona: an older customer, careful and patient, explains the problem slowly
+goal: >-
+  You only just noticed that your {period|month} bill has the same {amount_cents|dollars} service
+  charge on it twice. Get the extra one refunded. You're satisfied once you're told clearly whether
+  it will be refunded and why.
+knows:
+  bill_month: "{period|month}"
+  charge_amount: "{amount_cents|dollars}"

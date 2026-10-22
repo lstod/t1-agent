@@ -84,11 +84,13 @@ class Store:
 
     # Conversations
 
-    def create_conversation(self, runtime: str, config: dict, config_hash: str, scenario: str | None) -> str:
+    def create_conversation(self, runtime: str, config: dict, config_hash: str, scenario: str | None,
+                            run_id: str | None = None) -> str:
         cid = str(uuid.uuid4())
         self._exec(
-            "INSERT INTO conversations (id, runtime, config_hash, config, scenario) VALUES (%s, %s, %s, %s, %s)",
-            (cid, runtime, config_hash, Jsonb(config), scenario),
+            """INSERT INTO conversations (id, runtime, config_hash, config, scenario, run_id)
+               VALUES (%s, %s, %s, %s, %s, %s)""",
+            (cid, runtime, config_hash, Jsonb(config), scenario, run_id),
         )
         return cid
 

@@ -30,8 +30,10 @@ LOCKED_KEYS = ("plan_confirmation",)
 MODEL_STEPS = ("reply", "rewrite", "grader", "simulator", "judge")
 REQUIRED_PROMPTS = ("system", "escalation", "handoff_summary", "tools", "plan_confirmation",
                     "plan_confirmation_retry", "plan_confirmation_expired", "rewrite", "rewrite_input",
-                    "grader", "grader_input", "grader_tool")
-PLACEHOLDERS = {"system": prompts.SYSTEM_PLACEHOLDERS, "escalation": prompts.ESCALATION_PLACEHOLDERS}
+                    "grader", "grader_input", "grader_tool", "simulator", "simulator_input", "simulator_tool")
+PLACEHOLDERS = {"system": prompts.SYSTEM_PLACEHOLDERS, "escalation": prompts.ESCALATION_PLACEHOLDERS,
+                "simulator": ("persona", "goal", "knows")}
+ONE_TOOL_PROMPTS = ("grader_tool", "simulator_tool")
 
 
 class OverrideError(Exception):
@@ -226,12 +228,13 @@ def validate_prompts(data: dict, base: Path) -> None:
             raise OverrideError("bad_setting", f"prompts.{key}") from None
         if any("{" + name + "}" not in text for name in names):
             raise OverrideError("bad_setting", f"prompts.{key}")
-    if not _one_tool(resolve_prompt(base, "grader_tool", prompts_["grader_tool"])):
-        raise OverrideError("bad_setting", "prompts.grader_tool")
+    for key in ONE_TOOL_PROMPTS:
+        if not _one_tool(resolve_prompt(base, key, prompts_[key])):
+            raise OverrideError("bad_setting", f"prompts.{key}")
 
 
 def _one_tool(path: Path) -> bool:
-    """The grader is forced to call exactly one tool, so its file must define exactly one."""
+    """The grader and the simulator are forced to call exactly one tool, so each file must define exactly one."""
     try:
         tools = yaml.safe_load(path.read_text())
     except (UnicodeDecodeError, yaml.YAMLError):

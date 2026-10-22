@@ -1,0 +1,8 @@
+id: outage-resolved-still-down
+persona: tired and impatient, has already waited all morning, short messages
+goal: >-
+  You heard there was an outage in your neighbourhood early this morning and that it's been fixed,
+  but your internet still isn't working. You're satisfied once you're given steps to try with your
+  router to get back online.
+knows:
+  router: "{router_model}"

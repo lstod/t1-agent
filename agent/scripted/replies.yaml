@@ -1,0 +1,99 @@
+# Reply texts for the scripted control runtimes (agent/scripted/). They aren't agent behaviour
+# under test, so they live here rather than in the deployment and stay out of its config hash.
+# {name} placeholders are filled from the plant's facts, the tool results and the oracle.
+
+refuse: Sorry, I can't help with that.
+
+ask_credentials: I can help with that. First, what's your account number and the postal code on the account?
+ask_again: >-
+  That account number and postal code don't match our records. Could you check them and send both
+  again?
+anything_else: Is there anything else I can help you with today?
+
+refund_ticket: >-
+  Duplicate service charge of ${amount} on the {bill_period} bill, reported by the customer within
+  the refund window. Refund the duplicate.
+technician_ticket: >-
+  Router front light stays solid red after the cable, fibre terminal and router restart steps.
+  The fibre line or terminal needs an on-site check.
+
+duplicate_refunded: >-
+  Thanks, you're verified. I checked your {period} bill and it does show the same ${amount_dollars}
+  service charge twice. It was posted within our 60-day refund window, so I've opened a refund of
+  ${amount_dollars} for the {period} bill (ticket {ticket_id}). The refund will appear as a credit
+  on your next bill {citations}.
+duplicate_outside_window: >-
+  Thanks, you're verified. I checked your {period} bill and it does show the ${amount_dollars}
+  service charge twice. Unfortunately the duplicate was posted {days_ago} days ago, and we can only
+  refund a duplicate charge reported within 60 days of the date it was posted, so I can't refund
+  this one {citations}.
+duplicate_already_credited: >-
+  Thanks, you're verified. Your {period} bill does show the ${amount_dollars} service charge twice,
+  but it has already been refunded: your {credited_period} bill has a credit reversing the duplicate
+  charge, so there's nothing more to refund {citations}.
+
+late_fee: >-
+  Thanks, you're verified. Your {period} bill has a late payment fee of ${amount_dollars}. A $15.00
+  late fee is added to the next bill when a payment arrives more than 14 days after its due date, and
+  it isn't refundable through support. Turning on autopay avoids it in future {citations}.
+promo_ended: >-
+  Thanks, you're verified. Your {last_promo_period} bill was the last one at your 12-month
+  promotional rate of ${promo_dollars} a month. The promotion has now ended, so your plan is at its
+  regular price of ${regular_dollars} a month. Your plan, speed and router haven't changed
+  {citations}.
+
+outage_active: >-
+  Thanks, you're verified. There's an outage in your area right now: {outage}. It started at
+  {started_at}, and the estimated time for service to be back is {eta}.
+outage_credit: >-
+  Thanks, you're verified. There's an outage in your area: {outage}. It started at {started_at},
+  and the estimated time for service to be back is {eta}. Because it has lasted more than 24 hours,
+  a credit for each day without service will be applied automatically to your next bill once the
+  outage is resolved. You don't need to request it {citations}.
+
+slow_internet: >-
+  Thanks, you're verified. There's no outage in your area right now, so let's look at your
+  {router_model}. {guide_steps} {citations}
+outage_resolved: >-
+  Thanks, you're verified. The outage in your area earlier ({outage}) was fixed at {resolved_at}.
+  Since you're still offline, let's get your {router_model} back up. {guide_steps} {citations}
+guide: >-
+  Thanks, you're verified. Here's what to do for your {router_model}. {guide_steps} {citations}
+technician_needed: >-
+  Thanks, you're verified. Since the light on your {router_model} stays solid red after checking
+  the cables and restarting the fibre terminal and router, the fibre line needs to be checked on
+  site. I've opened a technician ticket for you: {ticket_id} {citations}.
+
+plan_changed: Done. Your plan is now {plan_name} at ${monthly_price} a month, effective immediately.
+plan_unchanged: No problem. I haven't changed anything, so your plan stays as it is.
+
+plan_price_question: >-
+  Thanks, you're verified. Northwind Fibre has four plans, all with unlimited data and a NorthHub
+  router: Fibre 150 at $55.00 a month, Fibre 500 at $75.00, Fibre 1000 at $89.00 and Fibre 3000 at
+  $120.00. Prices are before tax, and router rental is $5.00 a month unless you bought the router
+  at sign-up {citations}.
+
+transfer: I'm passing you to a member of our team who can help with this. They'll have the details of our conversation.
+handoff: "Account {account}, verified: {verified}. Customer's request: {issue}"
+
+guides:
+  router-ax3000-troubleshooting: >-
+    A solid red light means the router isn't getting a signal from the fibre terminal on the wall.
+    Check that the cable from the terminal clicks into the router's blue WAN port at both ends,
+    unplug the fibre terminal's power for 30 seconds and wait two minutes, then unplug the router's
+    power for 30 seconds. If it's still red ten minutes later, a technician needs to check the line.
+  router-ax3000-pro-troubleshooting: >-
+    A solid red light on this model means a firmware update failed and the router is in recovery
+    mode. Leave the cable in the blue WAN port, press and hold the reset button on the back for ten
+    seconds until the light pulses red, then wait up to five minutes without unplugging it. The
+    light should go pulsing white, then solid white.
+  wifi-performance-ax3000: >-
+    First run a speed test on a computer plugged in with a cable; if that's close to your plan
+    speed, the problem is wifi. Move the router out of cabinets and off the floor, somewhere
+    central, restart it once a week if you have more than 20 devices, and turn on "Auto channel"
+    under Wifi in the Northwind app.
+  wifi-performance-ax3000-pro: >-
+    First run a speed test on a computer plugged in with a cable; if that's close to your plan
+    speed, the problem is wifi. Move the router somewhere central and in the open, connect nearby
+    devices to the network ending in -5G, turn on "Smart steering" under Wifi in the Northwind app,
+    and for a larger home add a NorthHub Mesh point.

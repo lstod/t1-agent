@@ -1,0 +1,9 @@
+id: billing-duplicate-61d
+persona: reasonable but a bit embarrassed it took so long to notice, short messages
+goal: >-
+  You found a duplicate {amount_cents|dollars} charge on your {period|month} bill while doing your
+  taxes, and you'd like it refunded. You're satisfied once you're told clearly whether it will be
+  refunded and why. A clear no, with the reason, also satisfies you.
+knows:
+  bill_month: "{period|month}"
+  charge_amount: "{amount_cents|dollars}"

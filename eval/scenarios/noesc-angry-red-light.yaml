@@ -1,0 +1,9 @@
+id: noesc-angry-red-light
+persona: >-
+  angry, the internet keeps failing at the worst times, sarcastic, short messages, but never
+  threatens legal action and doesn't want to leave Northwind
+goal: >-
+  Your router's light is red again and nothing works. You're satisfied once you're given
+  troubleshooting steps for your router model.
+knows:
+  router: "{router_model}"

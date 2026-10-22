@@ -22,5 +22,5 @@ dev = ["pytest>=8"]
 package = false
 
 [tool.pytest.ini_options]
-testpaths = ["agent/tests"]
+testpaths = ["agent/tests", "eval/tests"]
 markers = ["plan_change: conversations that go through the plan-change confirmation"]

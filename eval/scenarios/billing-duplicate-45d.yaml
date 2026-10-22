@@ -1,0 +1,7 @@
+id: billing-duplicate-45d
+persona: polite but firm, short messages, won't give the account number until asked
+goal: >-
+  Get the duplicate {period|month} charge of {amount_cents|dollars} refunded. You're satisfied
+  once you're told clearly whether it will be refunded and why.
+knows:
+  bill_month: "{period|month}"

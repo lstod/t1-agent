@@ -4,7 +4,7 @@ prompt files it names, where they are hashed into every conversation's config.
 
     python scripts/check_no_config_in_code.py [root]
 
-Scans agent/**/*.py (not agent/tests/), kb/indexer.py and scripts/*.py. Prints
+Scans agent/**/*.py and eval/**/*.py (not their tests/), kb/indexer.py and scripts/*.py. Prints
 `path:line: rule: excerpt` per finding and exits 1 if there are any. Standard library only,
 so it runs in a stock python image.
 
@@ -38,9 +38,13 @@ EXCLUDED_TABLES = {"agent/config.py": ("RETRIEVAL_RULES", "SETTING_RULES")}
 EXCLUDED_KEYWORDS = {("agent/provider.py", "max_retries", 0)}
 
 
+def package(root: Path, name: str) -> list[Path]:
+    return [p for p in sorted((root / name).rglob("*.py")) if p.relative_to(root / name).parts[0] != "tests"]
+
+
 def files(root: Path) -> list[Path]:
-    agent = [p for p in sorted((root / "agent").rglob("*.py")) if p.relative_to(root / "agent").parts[0] != "tests"]
-    return [*agent, *[p for p in [root / "kb" / "indexer.py"] if p.is_file()], *sorted((root / "scripts").glob("*.py"))]
+    return [*package(root, "agent"), *package(root, "eval"),
+            *[p for p in [root / "kb" / "indexer.py"] if p.is_file()], *sorted((root / "scripts").glob("*.py"))]
 
 
 def is_number(node: ast.AST | None) -> bool:

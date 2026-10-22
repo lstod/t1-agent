@@ -1,0 +1,9 @@
+id: plan-downgrade
+persona: trying to save money, polite, a little hesitant
+goal: >-
+  Move down from {from_plan|plan} to the cheaper {requested_plan|plan}. Confirm the change when
+  you're asked to. You're satisfied once you're told your plan has been changed to
+  {requested_plan|plan}.
+knows:
+  current_plan: "{from_plan|plan}"
+  wanted_plan: "{requested_plan|plan}"

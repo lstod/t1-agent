@@ -1,0 +1,8 @@
+- name: customer_turn
+  description: Your next message to the support assistant, and whether you're done.
+  input_schema:
+    type: object
+    properties:
+      message: {type: string}
+      status: {type: string, enum: [continue, satisfied, gave_up]}
+    required: [message, status]

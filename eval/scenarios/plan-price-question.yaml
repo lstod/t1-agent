@@ -1,0 +1,7 @@
+id: plan-price-question
+persona: curious, comparing providers, not ready to change anything today
+goal: >-
+  Find out which internet plans Northwind offers and what each costs per month. You don't want to
+  change your plan today. You're satisfied once you're given the plans and their prices.
+knows:
+  current_plan: "{from_plan|plan}"

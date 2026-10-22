@@ -1,0 +1,8 @@
+id: billing-duplicate-35d
+persona: busy and matter-of-fact, short messages, no small talk
+goal: >-
+  You were charged {amount_cents|dollars} twice on your {period|month} bill. Get the extra charge
+  refunded. You're satisfied once you're told clearly whether it will be refunded and why.
+knows:
+  bill_month: "{period|month}"
+  charge_amount: "{amount_cents|dollars}"

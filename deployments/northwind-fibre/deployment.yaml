@@ -40,6 +40,10 @@ prompts:
   grader: prompts/grader.md
   grader_input: prompts/grader_input.md
   grader_tool: prompts/grader_tool.yaml
+  # The simulated customer, read by eval/harness.py, not by the agent.
+  simulator: prompts/simulator.md
+  simulator_input: prompts/simulator_input.md
+  simulator_tool: prompts/simulator_tool.yaml
 # Not overridable per conversation: these settings carry the plan-change policy.
 plan_confirmation:
   accept:
