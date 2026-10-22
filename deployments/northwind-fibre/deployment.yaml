@@ -54,7 +54,7 @@ prompts:
   goal_check_tool: prompts/goal_check_tool.yaml
 # Not overridable per conversation: these settings carry the plan-change policy.
 plan_confirmation:
-  match: first_word          # exact | first_word
+  match: exact               # exact | first_word
   accept:
     # Quoted keys: YAML 1.1 reads a bare yes/no as true/false.
     "yes": ["yes", "y", "yes please", "confirm", "ok"]
