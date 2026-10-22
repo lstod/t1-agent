@@ -220,7 +220,10 @@ def validate_prompts(data: dict, base: Path) -> None:
         if key not in prompts_:
             raise OverrideError("bad_setting", f"prompts.{key}")
     for key, names in PLACEHOLDERS.items():
-        text = resolve_prompt(base, key, prompts_[key]).read_text()
+        try:
+            text = resolve_prompt(base, key, prompts_[key]).read_text()
+        except UnicodeDecodeError:
+            raise OverrideError("bad_setting", f"prompts.{key}") from None
         if any("{" + name + "}" not in text for name in names):
             raise OverrideError("bad_setting", f"prompts.{key}")
 

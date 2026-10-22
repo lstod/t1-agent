@@ -24,6 +24,7 @@ provider:
   max_attempts: 3              # first try plus two retries, as the SDK did
   backoff_s: 0.5
   backoff_max_s: 8
+# system.md and the search tool's description in tools.yaml quote this text; change them with it.
 messages:
   no_results: no relevant documents
 prompts:

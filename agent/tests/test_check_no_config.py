@@ -85,6 +85,12 @@ def test_tests_are_not_scanned(tree):
     assert run(tree).returncode == 0
 
 
+def test_only_the_top_level_tests_folder_is_skipped(tree):
+    (tree / "agent" / "tools" / "tests").mkdir()
+    (tree / "agent" / "tools" / "tests" / "helper.py").write_text("top_k = 5\n")
+    assert run(tree).returncode == 1
+
+
 def test_moved_strings_are_gone_from_the_code():
     paths = [p for p in (ROOT / "agent").rglob("*.py") if "tests" not in p.relative_to(ROOT / "agent").parts]
     paths += [*(ROOT / "kb").rglob("*.py"), *(ROOT / "scripts").rglob("*.py")]

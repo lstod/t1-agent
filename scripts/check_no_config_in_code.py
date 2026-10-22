@@ -39,7 +39,7 @@ EXCLUDED_KEYWORDS = {("agent/provider.py", "max_retries", 0)}
 
 
 def files(root: Path) -> list[Path]:
-    agent = [p for p in sorted((root / "agent").rglob("*.py")) if "tests" not in p.relative_to(root / "agent").parts]
+    agent = [p for p in sorted((root / "agent").rglob("*.py")) if p.relative_to(root / "agent").parts[0] != "tests"]
     return [*agent, *[p for p in [root / "kb" / "indexer.py"] if p.is_file()], *sorted((root / "scripts").glob("*.py"))]
 
 

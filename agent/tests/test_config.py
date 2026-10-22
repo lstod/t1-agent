@@ -263,6 +263,13 @@ def test_a_prompt_missing_a_placeholder_is_refused(deployment, key, placeholder)
         config.load(base=deployment)
 
 
+def test_a_system_prompt_that_is_not_utf8_is_refused(deployment):
+    (deployment / "prompts" / "system-latin1.md").write_bytes("café {tone}".encode("latin-1"))
+    with pytest.raises(OverrideError) as e:
+        config.load({"prompts": {"system": "prompts/system-latin1.md"}}, base=deployment)
+    assert (e.value.error, e.value.key) == ("bad_setting", "prompts.system")
+
+
 def test_a_required_prompt_key_is_refused_when_missing(deployment):
     path = deployment / "deployment.yaml"
     data = yaml.safe_load(path.read_text())
