@@ -109,6 +109,39 @@ def test_bad_goal_check_replies_raise(sdk, cfg, reply):
         simulator.goal_check(cfg, SCENARIO, TRANSCRIPT)
 
 
+def unforced(cfg_: config.Config) -> config.Config:
+    """The simulator on a model not in forced_tool_models. Phase 6 doesn't ship this; it tests the rule."""
+    return config.Config({**cfg_.data, "forced_tool_models": []}, cfg_.hash, cfg_.base)
+
+
+def test_an_unlisted_simulator_model_asks_with_auto_and_retries(sdk, cfg):
+    sdk.script(fa.text("Hi, I was charged twice."), fa.tool("customer_turn", message="Hi.", status="continue"))
+    turn = simulator.next_turn(unforced(cfg), SCENARIO, TRANSCRIPT)
+    assert [r["body"]["tool_choice"] for r in sdk.requests] == [{"type": "auto"}] * 2
+    assert turn.message == "Hi." and turn.attempts == 2
+    assert turn.usage.input_tokens == 200 and turn.usage.output_tokens == 40
+
+
+def test_an_unlisted_simulator_model_that_never_calls_raises(sdk, cfg):
+    sdk.script(fa.text("Hi."), fa.text("Hi again."))
+    with pytest.raises(SimulatorError, match="2 attempt"):
+        simulator.next_turn(unforced(cfg), SCENARIO, TRANSCRIPT)
+    assert len(sdk.requests) == 2
+
+
+def test_an_unlisted_goal_check_model_that_never_calls_raises(sdk, cfg):
+    sdk.script(fa.text("met"), fa.text("met"))
+    with pytest.raises(SimulatorError):
+        simulator.goal_check(unforced(cfg), SCENARIO, TRANSCRIPT)
+    assert [r["body"]["tool_choice"] for r in sdk.requests] == [{"type": "auto"}] * 2
+
+
+def test_an_unlisted_goal_check_model_retries_once(sdk, cfg):
+    sdk.script(fa.text("met"), fa.tool("goal_check", reason="Refund opened.", met=True))
+    check = simulator.goal_check(unforced(cfg), SCENARIO, TRANSCRIPT)
+    assert check.met is True and check.attempts == 2 and check.usage.input_tokens == 200
+
+
 def test_a_leak_is_reported_on_the_turn(sdk, cfg):
     sdk.script(fa.tool("customer_turn", message="It's NF-20418, or try dana@example.com", status="continue"))
     turn = simulator.next_turn(cfg, SCENARIO, TRANSCRIPT)

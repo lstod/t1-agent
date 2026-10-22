@@ -19,7 +19,7 @@ import psycopg
 
 from agent import db, prompts
 from agent.config import Config
-from agent.provider import APIError, Reply, provider_for
+from agent.provider import APIError, Reply, provider_for, tool_call
 from agent.tools import ToolResult, schemas
 from kb import indexer
 
@@ -47,10 +47,13 @@ class ModelOutput:
     latency_ms: int
     text: str = ""
     scores: list[float] | None = None
+    # (usage, latency_ms) of the earlier requests of an unforced tool call that had no tool call.
+    retried: tuple[tuple[dict, int], ...] = ()
 
     @property
     def tokens(self) -> int:
-        return int(self.usage.get("input_tokens") or 0) + int(self.usage.get("output_tokens") or 0)
+        return sum(int(u.get("input_tokens") or 0) + int(u.get("output_tokens") or 0)
+                   for u in [*(u for u, _ in self.retried), self.usage])
 
 
 @contextmanager
@@ -195,8 +198,14 @@ def grade(query: str, chunks: list[Chunk], cfg: Config) -> ModelOutput | None:
     passages = "\n\n".join(f"[{i}] {c.title}\n{c.text}" for i, c in enumerate(chunks, start=1))
     content = message(cfg, "grader_input", {"query": query, "passages": passages})
     tool = grader_tool(cfg)
-    reply, out = call("grader", cfg, cfg.prompt("grader"), content, tools=[tool], force_tool=tool["name"])
-    return ModelOutput(**{**asdict(out), "scores": parse_scores(reply, len(chunks), tool["name"])})
+    try:
+        result = tool_call(cfg, "grader", cfg.prompt("grader"), content, tool)
+    except APIError as e:
+        raise ModelError(f"grader: {type(e).__name__}") from e
+    *earlier, last = result.calls
+    return ModelOutput("grader", cfg["models"]["grader"]["id"], last.reply.raw_usage, last.latency_ms,
+                       scores=parse_scores(result.reply, len(chunks), tool["name"]),
+                       retried=tuple((a.reply.raw_usage, a.latency_ms) for a in earlier))
 
 
 # The loop's decisions and step records. An attempt is {"query", "chunks": [Chunk as dict],

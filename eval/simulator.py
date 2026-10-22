@@ -1,5 +1,6 @@
-"""The simulated customer: one forced `customer_turn` call per message, through the shared provider,
-and a forced `goal_check` call that decides whether the agent has already met the customer's goal.
+"""The simulated customer: one `customer_turn` tool call per message, through the shared provider,
+and a `goal_check` tool call that decides whether the agent has already met the customer's goal.
+provider.tool_call forces the tool on models that accept it and re-asks on any other.
 The customer only writes messages and can give up; it can't declare itself satisfied.
 
 Their model and prompts come from the deployment (models.simulator, prompts.simulator* and
@@ -15,7 +16,7 @@ from dataclasses import dataclass, field
 
 from agent import prompts
 from agent.config import Config
-from agent.provider import APIError, Usage, load_pricing, provider_for
+from agent.provider import APIError, Usage, load_pricing, tool_call
 from agent.tools import schemas
 from eval.scenario import RenderedScenario
 
@@ -35,6 +36,7 @@ class CustomerTurn:
     raw_usage: dict
     latency_ms: int
     leaks: list[str] = field(default_factory=list)
+    attempts: int = 1
 
 
 @dataclass
@@ -44,6 +46,7 @@ class GoalCheck:
     usage: Usage
     raw_usage: dict
     latency_ms: int
+    attempts: int = 1
 
 
 # The leak rule
@@ -93,47 +96,43 @@ def input_text(cfg: Config, transcript: list[dict]) -> str:
 
 
 def forced_call(cfg: Config, tool_key: str, system: str, user: str, label: str):
-    """(tool input, reply, latency in ms) for one forced-tool request on models.simulator."""
-    model = cfg["models"]["simulator"]
+    """(tool input, result, latency in ms) for one tool call on models.simulator, forced or
+    re-asked by provider.tool_call. Usage and latency cover every attempt."""
     [tool] = schemas.load(cfg, tool_key)
     start = time.monotonic()
     try:
-        reply = provider_for(cfg).converse(
-            model=model["id"], max_tokens=model["max_tokens"],
-            system=[{"type": "text", "text": system}],
-            messages=[{"role": "user", "content": user}],
-            tools=[tool], force_tool=tool["name"])
+        result = tool_call(cfg, "simulator", system, user, tool)
     except APIError as e:
         raise SimulatorError(f"{label}: {type(e).__name__}: {e}") from e
     latency = int((time.monotonic() - start) * 1000)
-    call = next((u for u in reply.tool_uses if u.name == tool["name"]), None)
-    if call is None:
-        raise SimulatorError(f"{label}: no {tool['name']} call in the reply")
-    return call.input, reply, latency
+    if result.call is None:
+        raise SimulatorError(f"{label}: no {tool['name']} call in {result.attempts} attempt(s)")
+    return result.call.input, result, latency
 
 
 def next_turn(cfg: Config, scenario: RenderedScenario, transcript: list[dict]) -> CustomerTurn:
-    args, reply, latency = forced_call(cfg, "simulator_tool", system_text(cfg, scenario),
-                                       input_text(cfg, transcript), "simulator")
+    args, result, latency = forced_call(cfg, "simulator_tool", system_text(cfg, scenario),
+                                        input_text(cfg, transcript), "simulator")
     message, status = args.get("message"), args.get("status")
     if not isinstance(message, str) or not message.strip():
         raise SimulatorError("simulator: empty message")
     if status not in STATUSES:
         raise SimulatorError(f"simulator: status {status!r} is not one of {', '.join(STATUSES)}")
-    return CustomerTurn(message=message.strip(), status=status, usage=reply.usage, raw_usage=reply.raw_usage,
-                        latency_ms=latency, leaks=leaks(message, scenario.knows))
+    return CustomerTurn(message=message.strip(), status=status, usage=result.usage,
+                        raw_usage=result.reply.raw_usage, latency_ms=latency, leaks=leaks(message, scenario.knows),
+                        attempts=result.attempts)
 
 
 def goal_check(cfg: Config, scenario: RenderedScenario, transcript: list[dict]) -> GoalCheck:
     system = prompts.render(cfg.prompt("goal_check").rstrip("\n"), {"goal": scenario.goal})
     user = prompts.render(cfg.prompt("goal_check_input").rstrip("\n"),
                           {"transcript": transcript_text(transcript, customer="Customer")})
-    args, reply, latency = forced_call(cfg, "goal_check_tool", system, user, "goal check")
+    args, result, latency = forced_call(cfg, "goal_check_tool", system, user, "goal check")
     met, reason = args.get("met"), args.get("reason")
     if not isinstance(met, bool):
         raise SimulatorError(f"goal check: met {met!r} is not a boolean")
-    return GoalCheck(met=met, reason=reason if isinstance(reason, str) else "", usage=reply.usage,
-                     raw_usage=reply.raw_usage, latency_ms=latency)
+    return GoalCheck(met=met, reason=reason if isinstance(reason, str) else "", usage=result.usage,
+                     raw_usage=result.reply.raw_usage, latency_ms=latency, attempts=result.attempts)
 
 
 def cost(cfg: Config, usage: Usage) -> float:

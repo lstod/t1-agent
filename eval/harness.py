@@ -146,7 +146,7 @@ def converse(agent: Agent, cfg: agent_config.Config, cid: str, rendered: scenari
             except simulator.SimulatorError as e:
                 return "simulator_error", turns, str(e)
             check = {"met": g.met, "reason": g.reason, "usage": g.usage.as_dict(),
-                     "cost_usd": simulator.cost(cfg, g.usage), "latency_ms": g.latency_ms}
+                     "cost_usd": simulator.cost(cfg, g.usage), "latency_ms": g.latency_ms, "attempts": g.attempts}
             if g.met:
                 turns.append({"message": None, "status": "satisfied", "sent": False, "leaks": [], "usage": None,
                               "cost_usd": 0.0, "latency_ms": None, "agent_latency_ms": None, "goal_check": check})
@@ -159,7 +159,7 @@ def converse(agent: Agent, cfg: agent_config.Config, cid: str, rendered: scenari
             return "simulator_error", turns, str(e)
         entry = {"message": t.message, "status": t.status, "sent": False, "leaks": t.leaks,
                  "usage": t.usage.as_dict(), "cost_usd": simulator.cost(cfg, t.usage), "latency_ms": t.latency_ms,
-                 "agent_latency_ms": None, "goal_check": check}
+                 "attempts": t.attempts, "agent_latency_ms": None, "goal_check": check}
         turns.append(entry)
         if t.status != "continue":
             return t.status, turns, None

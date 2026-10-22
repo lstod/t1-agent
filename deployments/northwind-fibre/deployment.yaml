@@ -18,8 +18,13 @@ models:
   grader:    {id: claude-haiku-5-5, max_tokens: 512}
   simulator: {id: claude-haiku-5-5, max_tokens: 512}
   judge:     {id: claude-sonnet-5-5, max_tokens: 1024}
+# Models that accept tool_choice type "tool". The grader, simulator and goal check force their
+# tool on these, and ask with tool_choice auto on any other (Sonnet 5.5 refuses a forced tool).
+# Not overridable per conversation, nor is provider.unforced_tool_retries.
+forced_tool_models: ["claude-haiku-5-5"]
 # The rewrite and grader calls; the reply call keeps ChatAnthropic's own limits.
 provider:
+  unforced_tool_retries: 1     # re-asks when an unforced tool call comes back without the tool
   timeout_s: 30                # per request
   max_attempts: 3              # first try plus two retries, as the SDK did
   backoff_s: 0.5

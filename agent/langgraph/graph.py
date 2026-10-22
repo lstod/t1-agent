@@ -296,6 +296,8 @@ def build_graph(checkpointer, backend: Backend | None = None, now: Callable[[], 
         except retrieval.ModelError as e:
             return end_search(store, cid, spent(search, start), retrieval.error_result("model_error", str(e)))
         if out is not None:
+            for usage, latency in out.retried:
+                store.add_model_call(cid, out.step, out.model, usage, latency)
             store.add_model_call(cid, out.step, out.model, out.usage, out.latency_ms)
         scores = out.scores if out is not None else []
         attempts = [*search["attempts"][:-1], {**current, "scores": scores}]

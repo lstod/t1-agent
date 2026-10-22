@@ -124,7 +124,8 @@ class Provider(Protocol):
 
     def converse(self, *, model: str, system: list[dict[str, Any]], messages: list[dict[str, Any]],
                  tools: list[dict[str, Any]] | None = None, max_tokens: int,
-                 temperature: float | None = None, force_tool: str | None = None) -> Reply: ...
+                 temperature: float | None = None, force_tool: str | None = None,
+                 tool_choice: dict[str, Any] | None = None) -> Reply: ...
 
 
 def retryable(e: Exception) -> bool:
@@ -168,7 +169,8 @@ class AnthropicProvider:
 
     def converse(self, *, model: str, system: list[dict[str, Any]], messages: list[dict[str, Any]],
                  tools: list[dict[str, Any]] | None = None, max_tokens: int,
-                 temperature: float | None = None, force_tool: str | None = None) -> Reply:
+                 temperature: float | None = None, force_tool: str | None = None,
+                 tool_choice: dict[str, Any] | None = None) -> Reply:
         kwargs: dict[str, Any] = {"model": model, "system": system, "messages": messages, "max_tokens": max_tokens}
         if temperature is not None and self._accepts_temperature:
             kwargs["temperature"] = temperature
@@ -176,6 +178,8 @@ class AnthropicProvider:
             kwargs["tools"] = tools
         if force_tool:
             kwargs["tool_choice"] = {"type": "tool", "name": force_tool}
+        elif tool_choice:
+            kwargs["tool_choice"] = tool_choice
 
         response = _retry(lambda: self._client.messages.create(**kwargs), **self._retry)
 
@@ -207,3 +211,47 @@ def provider_for(cfg: "Config") -> AnthropicProvider:
 
 
 provider_for.cache_clear = _provider.cache_clear  # type: ignore[attr-defined]
+
+
+# Calls that must end in one tool call
+
+@dataclass
+class Attempt:
+    reply: Reply
+    latency_ms: int
+
+
+@dataclass
+class ToolCallResult:
+    call: ToolUse | None
+    reply: Reply
+    usage: Usage
+    attempts: int
+    forced: bool
+    # One per request sent, so each can be logged as its own model call.
+    calls: list[Attempt] = field(default_factory=list)
+
+
+def tool_call(cfg: "Config", step: str, system: str, user: str, tool: dict[str, Any]) -> ToolCallResult:
+    """One request on models.<step> that should call `tool`. A model in forced_tool_models is
+    forced to; any other gets tool_choice auto, and the same request is sent again, up to
+    provider.unforced_tool_retries more times, while the reply has no call to the tool. `call`
+    is None if none came back. API errors are raised as they came."""
+    model = cfg["models"][step]
+    forced = model["id"] in cfg["forced_tool_models"]
+    choice = {"force_tool": tool["name"]} if forced else {"tool_choice": {"type": "auto"}}
+    p = provider_for(cfg)
+    attempts: list[Attempt] = []
+    for _ in range(1 if forced else 1 + cfg["provider"]["unforced_tool_retries"]):
+        start = time.monotonic()
+        reply = p.converse(model=model["id"], max_tokens=model["max_tokens"],
+                           system=[{"type": "text", "text": system}],
+                           messages=[{"role": "user", "content": user}],
+                           tools=[tool], temperature=model.get("temperature"), **choice)
+        attempts.append(Attempt(reply, int((time.monotonic() - start) * 1000)))
+        call = next((u for u in reply.tool_uses if u.name == tool["name"]), None)
+        if call is not None:
+            break
+    usage = sum((a.reply.usage for a in attempts), Usage())
+    return ToolCallResult(call=call, reply=attempts[-1].reply, usage=usage, attempts=len(attempts),
+                          forced=forced, calls=attempts)

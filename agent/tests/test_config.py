@@ -131,6 +131,51 @@ def test_both_reply_rules_load_and_hash_differently(deployment):
     assert config.load(base=deployment).hash != exact.hash
 
 
+def write_top(deployment, key: str, value, section: str | None = None) -> None:
+    path = deployment / "deployment.yaml"
+    data = yaml.safe_load(path.read_text())
+    node = data[section] if section else data
+    if value is None:
+        del node[key]
+    else:
+        node[key] = value
+    path.write_text(yaml.safe_dump(data))
+
+
+@pytest.mark.parametrize("value", [None, "claude-haiku-5-5", ["claude-unknown-1"], [7], [""]])
+def test_bad_forced_tool_models_are_refused(deployment, value):
+    write_top(deployment, "forced_tool_models", value)
+    with pytest.raises(OverrideError) as e:
+        config.load(base=deployment)
+    assert (e.value.error, e.value.key) == ("bad_setting", "forced_tool_models")
+
+
+@pytest.mark.parametrize("value", [None, -1, 4, True, "1", 1.0])
+def test_bad_unforced_tool_retries_are_refused(deployment, value):
+    write_top(deployment, "unforced_tool_retries", value, section="provider")
+    with pytest.raises(OverrideError) as e:
+        config.load(base=deployment)
+    assert (e.value.error, e.value.key) == ("bad_setting", "provider.unforced_tool_retries")
+
+
+def test_an_empty_forced_list_and_zero_retries_load(deployment):
+    write_top(deployment, "forced_tool_models", [])
+    write_top(deployment, "unforced_tool_retries", 0, section="provider")
+    cfg = config.load(base=deployment)
+    assert cfg["forced_tool_models"] == [] and cfg["provider"]["unforced_tool_retries"] == 0
+
+
+@pytest.mark.parametrize("override,key", [
+    ({"forced_tool_models": ["claude-sonnet-5-5"]}, "forced_tool_models"),
+    ({"forced_tool_models": []}, "forced_tool_models"),
+    ({"provider": {"unforced_tool_retries": 0}}, "provider.unforced_tool_retries"),
+])
+def test_forced_tool_settings_cannot_be_overridden(deployment, override, key):
+    with pytest.raises(OverrideError) as e:
+        config.load(override, base=deployment)
+    assert (e.value.error, e.value.key) == ("override_not_allowed", key)
+
+
 def test_overriding_name_cannot_move_the_prompt_folder():
     cfg = config.load({"name": "/etc"})
     rebuilt = config.from_stored(cfg.data)
@@ -251,7 +296,9 @@ def test_shipped_config(deployment):
         "simulator": {"id": "claude-haiku-5-5", "max_tokens": 512},
         "judge": {"id": "claude-sonnet-5-5", "max_tokens": 1024},
     }
-    assert data["provider"] == {"timeout_s": 30, "max_attempts": 3, "backoff_s": 0.5, "backoff_max_s": 8}
+    assert data["provider"] == {"timeout_s": 30, "max_attempts": 3, "backoff_s": 0.5, "backoff_max_s": 8,
+                                "unforced_tool_retries": 1}
+    assert data["forced_tool_models"] == ["claude-haiku-5-5"]
     assert data["messages"] == {"no_results": "no relevant documents"}
     assert data["prompts"] == SHIPPED_PROMPTS
     assert "tools" not in data and "confirm_classifier" not in data["models"]

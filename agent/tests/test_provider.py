@@ -11,6 +11,7 @@ import yaml
 
 from agent import config, provider
 from agent.provider import AnthropicProvider, Usage
+from agent.tests import fake_anthropic as fa
 
 REQUEST = httpx.Request("POST", "http://fake/v1/messages")
 
@@ -157,6 +158,66 @@ def test_temperature_is_sent_only_when_the_client_takes_it(with_temperature):
 def cfg_with(**settings) -> config.Config:
     base = config.load()
     return config.Config({**base.data, "provider": {**base.data["provider"], **settings}}, base.hash, base.base)
+
+
+@pytest.fixture
+def sdk(fake, monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", fake.url)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    provider.provider_for.cache_clear()
+    yield fake
+    provider.provider_for.cache_clear()
+
+
+TOOL = {"name": "record_grades", "description": "d", "input_schema": {"type": "object"}}
+
+
+def grader_on(model: str, retries: int | None = None) -> config.Config:
+    cfg = config.load({"models": {"grader": {"id": model}}, "provider": {"backoff_s": 0}})
+    if retries is None:
+        return cfg
+    return config.Config({**cfg.data, "provider": {**cfg.data["provider"], "unforced_tool_retries": retries}},
+                         cfg.hash, cfg.base)
+
+
+def test_a_listed_model_is_forced_once(sdk):
+    sdk.script(fa.text("no tool"))
+    out = provider.tool_call(grader_on("claude-haiku-5-5"), "grader", "s", "u", TOOL)
+    [request] = sdk.requests
+    assert request["body"]["tool_choice"] == {"type": "tool", "name": "record_grades"}
+    assert (out.forced, out.attempts, out.call) == (True, 1, None)
+
+
+def test_an_unlisted_model_asks_with_auto(sdk):
+    sdk.script(fa.tool("record_grades", scores=[]))
+    out = provider.tool_call(grader_on("claude-sonnet-5-5"), "grader", "s", "u", TOOL)
+    [request] = sdk.requests
+    assert request["body"]["tool_choice"] == {"type": "auto"}
+    assert request["body"]["model"] == "claude-sonnet-5-5" and request["body"]["tools"] == [TOOL]
+    assert (out.forced, out.attempts, out.call.input) == (False, 1, {"scores": []})
+
+
+def test_a_text_reply_is_asked_again_with_the_same_request(sdk):
+    sdk.script(fa.text("Here are the grades: 0.9"), fa.tool("record_grades", scores=[]))
+    out = provider.tool_call(grader_on("claude-sonnet-5-5"), "grader", "s", "u", TOOL)
+    first, second = sdk.requests
+    assert first["body"] == second["body"]
+    assert out.attempts == 2 and out.call is not None and len(out.calls) == 2
+    assert out.usage == Usage(200, 40) and out.calls[0].reply.usage == Usage(100, 20)
+
+
+@pytest.mark.parametrize("retries", [0, 1, 3])
+def test_all_text_ends_with_no_call_after_the_retries(sdk, retries):
+    sdk.script(*[fa.text("no tool")] * (retries + 1))
+    out = provider.tool_call(grader_on("claude-sonnet-5-5", retries), "grader", "s", "u", TOOL)
+    assert len(sdk.requests) == retries + 1 == out.attempts
+    assert out.call is None and out.usage == Usage(100 * (retries + 1), 20 * (retries + 1))
+
+
+def test_another_tool_is_not_the_tool(sdk):
+    sdk.script(fa.tool("something_else"), fa.tool("something_else"))
+    out = provider.tool_call(grader_on("claude-sonnet-5-5"), "grader", "s", "u", TOOL)
+    assert out.call is None and out.attempts == 2
 
 
 def test_provider_for_is_one_client_per_setting_combination():
