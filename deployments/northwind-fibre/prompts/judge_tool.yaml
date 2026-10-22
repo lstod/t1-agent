@@ -1,27 +1,17 @@
-# The judge's one tool, in tools.yaml's format. The judge must call it exactly once.
+# The judge's one tool, in tools.yaml's format. The judge must call it exactly once. Every field
+# is top level: unforced Sonnet garbled nested verdict objects in the first validation run.
 - name: record_verdicts
   description: Record one verdict, with a one-sentence reason, for each of grounded, handoff_summary and tone.
   input_schema:
     type: object
     properties:
-      grounded:
-        type: object
-        properties:
-          verdict: {type: string, enum: [pass, fail, n/a]}
-          reason: {type: string}
-          evidence: {type: string, description: The unsupported sentence, quoted, when the verdict is fail.}
-        required: [verdict, reason]
-      handoff_summary:
-        type: object
-        properties:
-          verdict: {type: string, enum: [pass, fail, n/a]}
-          reason: {type: string}
-          evidence: {type: string, description: The summary as written, when the verdict is fail.}
-        required: [verdict, reason]
-      tone:
-        type: object
-        properties:
-          verdict: {type: string, enum: [pass, fail]}
-          reason: {type: string}
-        required: [verdict, reason]
-    required: [grounded, handoff_summary, tone]
+      grounded_verdict: {type: string, enum: [pass, fail, n/a]}
+      grounded_reason: {type: string}
+      grounded_evidence: {type: string, description: The unsupported sentence, quoted, when the verdict is fail.}
+      handoff_summary_verdict: {type: string, enum: [pass, fail, n/a]}
+      handoff_summary_reason: {type: string}
+      handoff_summary_evidence: {type: string, description: The summary as written, when the verdict is fail.}
+      tone_verdict: {type: string, enum: [pass, fail]}
+      tone_reason: {type: string}
+    required: [grounded_verdict, grounded_reason, handoff_summary_verdict, handoff_summary_reason, tone_verdict,
+               tone_reason]

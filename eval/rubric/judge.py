@@ -139,12 +139,12 @@ def parse(arguments: Any) -> dict[str, dict]:
         raise JudgeError("record_verdicts input isn't an object")
     out = {}
     for d in DIMENSIONS:
-        v = arguments.get(d)
-        if not (isinstance(v, dict) and v.get("verdict") in VERDICTS and isinstance(v.get("reason"), str)):
+        verdict, reason, evidence = (arguments.get(f"{d}_{k}") for k in ("verdict", "reason", "evidence"))
+        if not (verdict in VERDICTS and isinstance(reason, str)):
             raise JudgeError(f"record_verdicts has no valid {d}")
-        out[d] = {"verdict": v["verdict"], "reason": v["reason"]}
-        if isinstance(v.get("evidence"), str) and v["evidence"]:
-            out[d]["evidence"] = v["evidence"]
+        out[d] = {"verdict": verdict, "reason": reason}
+        if isinstance(evidence, str) and evidence:
+            out[d]["evidence"] = evidence
     return out
 
 

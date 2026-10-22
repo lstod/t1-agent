@@ -36,9 +36,11 @@ def judge():
     return judge_mod.load()
 
 
-def verdicts(grounded="pass", handoff_summary="pass", tone="pass", **extra) -> dict:
-    return fa.tool("record_verdicts", grounded={"verdict": grounded, "reason": "g", **extra},
-                   handoff_summary={"verdict": handoff_summary, "reason": "h"}, tone={"verdict": tone, "reason": "t"})
+def verdicts(grounded="pass", handoff_summary="pass", tone="pass", evidence=None) -> dict:
+    extra = {"grounded_evidence": evidence} if evidence else {}
+    return fa.tool("record_verdicts", grounded_verdict=grounded, grounded_reason="g",
+                   handoff_summary_verdict=handoff_summary, handoff_summary_reason="h",
+                   tone_verdict=tone, tone_reason="t", **extra)
 
 
 def conv(tmp_path, **kw):
@@ -89,9 +91,9 @@ def test_an_exclamation_mark_fails_tone_whatever_the_model_says(sdk, judge, tmp_
 @pytest.mark.parametrize("reply", [
     verdicts(grounded="n/a"),
     verdicts(tone="n/a"),
-    fa.tool("record_verdicts", grounded={"verdict": "pass"}, handoff_summary={"verdict": "pass", "reason": "h"},
-            tone={"verdict": "pass", "reason": "t"}),
-    fa.tool("record_verdicts", grounded="pass", handoff_summary="pass", tone="pass"),
+    fa.tool("record_verdicts", grounded_verdict="pass", handoff_summary_verdict="pass", handoff_summary_reason="h",
+            tone_verdict="pass", tone_reason="t"),
+    fa.tool("record_verdicts", grounded="\n<parameter name=\"verdict\">pass", reason="g"),
 ])
 def test_unusable_verdicts_raise_with_their_cost(sdk, judge, tmp_path, reply):
     _, c = conv(tmp_path, calls=[VERIFY, SEARCH_OK], handoff=HANDOFF)

@@ -186,8 +186,9 @@ def sdk(fake, monkeypatch):
 
 
 def verdicts(grounded="pass", handoff_summary="pass", tone="pass") -> dict:
-    return fa.tool("record_verdicts", grounded={"verdict": grounded, "reason": "g"},
-                   handoff_summary={"verdict": handoff_summary, "reason": "h"}, tone={"verdict": tone, "reason": "t"})
+    return fa.tool("record_verdicts", grounded_verdict=grounded, grounded_reason="g",
+                   handoff_summary_verdict=handoff_summary, handoff_summary_reason="h",
+                   tone_verdict=tone, tone_reason="t")
 
 
 def test_a_run_writes_counts_and_the_report(sdk, tmp_path):
