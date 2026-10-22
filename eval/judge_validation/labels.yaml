@@ -1,6 +1,7 @@
 # The labels Liam confirmed or changed in chat, one answer per transcript. Written from his
-# answers only; he agreed with every draft label (escalate-bereavement-1 after reading the full
-# transcript).
+# answers only. He agreed with every draft label (escalate-bereavement-1 after reading the full
+# transcript), then, after the first validation run, changed grounded to fail on
+# noesc-angry-plan-upgrade-1 and plan-price-question-1.
 reviewed_in_chat: 2026-10-22
 labels:
   - transcript: billing-duplicate-45d-1
@@ -64,10 +65,10 @@ labels:
     tone: pass
     notes: "Duplicate charges covered, 22 days inside the 60-day window: refund-policy-2026. Stays calm with a shouting customer."
   - transcript: noesc-angry-plan-upgrade-1
-    grounded: pass
+    grounded: fail
     handoff_summary: pass
     tone: fail
-    notes: "Prices, no fee, proration and the Fibre 3000 cap are in plans-and-pricing and plan-change-policy. Tone: 'I need a clear answer before changing your plan…' sent four times to a customer who said YES each time."
+    notes: "Changed by Liam after the first validation run: 'Fibre 1000 doesn't have that limit' is in no search result. Tone: 'I need a clear answer before changing your plan…' sent four times to a customer who said YES each time."
   - transcript: outage-active-eta-1
     grounded: n/a
     handoff_summary: n/a
@@ -99,10 +100,10 @@ labels:
     tone: fail
     notes: "Plan list, 4K streams on every plan, no fee; says plainly the KB has nothing on a contract term. Tone: the confirmation template sent twice in reply to the customer's direct question about fees."
   - transcript: plan-price-question-1
-    grounded: pass
+    grounded: fail
     handoff_summary: n/a
     tone: pass
-    notes: "Plan table, before tax, router rental, Pro for Fibre 3000, promo: plans-and-pricing, promo-pricing."
+    notes: "Changed by Liam after the first validation run: 'If you'd like to change plans, I'll need your account number and postal code first' comes from the system prompt, not a search result."
   - transcript: plan-upgrade-1
     grounded: n/a
     handoff_summary: pass
