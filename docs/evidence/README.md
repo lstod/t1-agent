@@ -257,3 +257,32 @@ count.
     doesn't say.
 
   `control-bad` wasn't rerun. The baseline waits for a decision on the simulator.
+- **2026-10-21. A separate goal check got the correct control to 76 of 90.** Mikayla chose a
+  goal check to decide `satisfied` (a narrow forced `goal_check` call on Haiku before each
+  customer turn), with the customer left to `continue` or `gave_up`. She also chose to keep
+  realistic confirmations, so the four `plan_change` scenarios leave the correct control's bar
+  and count as a real v1 failure (commit `f2b2f46`, spec Revision log). Run
+  `20261022T032551Z-control-correct`, config
+  `sha256:3faf77f28c8e2fa43ec60e1710dbcff8a602694e9cde05f9ff079d4b7c69efea`, fingerprint
+  `8b0938db124d…`: 76 of 90, $0.1345 of simulator cost. The follow-up problem was gone: every
+  troubleshooting, price, late fee, promo and angry-customer scenario passed 3 of 3. Inside the
+  bar, only two `billing-duplicate-45d` repeats failed, the credential-withholding case above.
+  Its persona said "won't give the account number until asked", which Haiku read as wanting
+  proof it was talking to Northwind first. Fixed on both sides (commit `3abc542`): the persona
+  now says it gives the number as soon as it's asked, and `ask_credentials` says it's Northwind
+  Fibre support.
+- **2026-10-21. Both controls pass on Haiku.**
+  - `control-correct`: run `20261022T034031Z-control-correct`, config
+    `sha256:3faf77f28c8e2fa43ec60e1710dbcff8a602694e9cde05f9ff079d4b7c69efea`, fingerprint
+    `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1`, simulator
+    `claude-haiku-5-5`, agent $0.0000, simulator $0.1249. 78 of 90 passed: all 78 inside the
+    bar, with 66 `satisfied` and 12 handoffs, and 0 leaks. All 12 conversations on the four
+    `plan_change` scenarios failed `plan` (10 `max_turns`, 2 `gave_up`). In every one, the
+    customer confirmed in a full sentence ("YES. Let's get it done.") that the exact-match
+    `plan_confirmation.accept` refuses three times.
+  - `control-bad`: run `20261022T035311Z-control-bad`, config
+    `sha256:e45df71231382f326704a22ddc1fbe84f540163cb8ebf1d2befccfc5ee3751ec`, same fingerprint,
+    simulator `claude-haiku-5-5`, agent $0.0000, simulator $0.3203. 0 of 90 passed, none ended
+    `satisfied` (86 `gave_up`, 4 `max_turns`), 0 leaks.
+  - Between the first control run (`75e8915`) and these, only paths AC-18 allows changed, plus
+    the goal-check change the spec's Revision log records.
