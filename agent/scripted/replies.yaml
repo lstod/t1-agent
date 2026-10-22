@@ -12,6 +12,7 @@ ask_again: >-
   again?
 anything_else: Is there anything else I can help you with today?
 verified: Thanks, you're verified.
+ticket_failed: Sorry, I couldn't open the ticket just now. Please try again later.
 restate: "To confirm what I said: {outcome} Is there anything else I can help you with today?"
 
 refund_ticket: >-

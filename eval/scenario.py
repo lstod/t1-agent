@@ -97,7 +97,7 @@ def schema_findings(data: dict, stem: str) -> list[tuple[str, str]]:
         value = data.get(key)
         if not isinstance(value, str) or not value.strip():
             found.append(("schema", f"{key} must be a non-empty string"))
-    knows = data.get("knows", {})
+    knows = data.get("knows") or {}
     if not isinstance(knows, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in knows.items()):
         found.append(("schema", "knows must map strings to strings"))
     elif reserved := [k for k in RESERVED if k in knows]:
@@ -122,6 +122,8 @@ def placeholder_findings(data: dict, plant: dict) -> list[tuple[str, str]]:
                     FILTERS[filt](facts[name])
                 except ScenarioError as e:
                     found.append(("placeholder", f"{match.group(0)}: {e} (in {where})"))
+        if re.search(r"[{}]", PLACEHOLDER.sub("", text)):
+            found.append(("placeholder", f"a brace that isn't a well-formed placeholder (in {where})"))
     return found
 
 

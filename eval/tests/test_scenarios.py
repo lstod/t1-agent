@@ -114,6 +114,8 @@ def test_schema_findings(copy, change, needle):
 @pytest.mark.parametrize("goal,needle", [
     ("Upgrade to {to_plan|plan}.", "{to_plan|plan} is not a planted fact"),
     ("Upgrade to {requested_plan|shout}.", "{requested_plan|shout} uses an unknown filter"),
+    ("Upgrade to {requested_plan|plan2}.", "a brace that isn't a well-formed placeholder"),
+    ("Upgrade to { requested_plan }.", "a brace that isn't a well-formed placeholder"),
 ])
 def test_placeholder_findings(copy, goal, needle):
     edit(copy, "plan-upgrade", goal=goal)
@@ -140,6 +142,12 @@ def test_a_literal_inside_a_placeholder_is_not_a_finding():
     plant = planted()["billing-duplicate-45d"]
     data = {"id": "billing-duplicate-45d", "persona": "p", "goal": "Refund {period|month} {account_number}."}
     assert scenario.literal_findings(data, plant) == []
+
+
+def test_an_empty_knows_is_not_a_finding(copy):
+    edit(copy, "plan-price-question", knows=None)
+    code, out = run_check(copy)
+    assert code == 0, out
 
 
 def test_reserved_knows_key_is_a_finding(copy):

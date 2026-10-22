@@ -84,7 +84,7 @@ def render(rows: list[dict], kb_dir: Path = deterministic.KB_DIR) -> str:
     for step, model in first["models"].items():
         line(f"- Model, {step}: {model}")
     line(f"- Fingerprint: {', '.join(sorted({m['fingerprint'] for m in metas}))}")
-    line(f"- Repeats: {max(m['repeat'] for m in metas)}")
+    line(f"- Repeats (highest found): {max(m['repeat'] for m in metas)}")
     line(f"- Scenario files (SHA-256 of each file's SHA-256, in scenario order): {combined_hash(rows)}")
     line()
 

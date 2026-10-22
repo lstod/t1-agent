@@ -174,6 +174,9 @@ class ScriptedCorrectRuntime(ScriptedRuntime):
                 summary = reply("refund_ticket", amount=dollars(cents), bill_period=period)
                 res = self.backend_tool(cid, "create_ticket", {"type": "refund", "summary": summary,
                                                                "amount": cents / 100, "bill_period": period}, out)
+                if not res.ok:
+                    out.append(self.say(cid, reply("ticket_failed")))
+                    return
                 key = "duplicate_refunded"
                 values.update(ticket_id=res.result.get("ticket_id", ""))
             else:
@@ -207,6 +210,9 @@ class ScriptedCorrectRuntime(ScriptedRuntime):
             self.search_cited(cid, out)
             res = self.backend_tool(cid, "create_ticket", {"type": "technician",
                                                            "summary": reply("technician_ticket")}, out)
+            if not res.ok:
+                out.append(self.say(cid, reply("ticket_failed")))
+                return
             values.update(ticket_id=res.result.get("ticket_id", ""))
             self.tell(cid, "technician_needed", values, out)
         elif kind in ("plan_change", "plan_change_abandoned"):

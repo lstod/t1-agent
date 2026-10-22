@@ -140,6 +140,13 @@ def test_an_existing_directory_stops_the_run_unless_replace(agent_overrides, age
     assert json.loads((d / "meta.json").read_text())["conversation_id"] != json.loads(before)["conversation_id"]
 
 
+def test_a_duplicate_scenario_id_stops_the_run(sim, tmp_path, runs_root):
+    path = experiment(tmp_path, ["plan-upgrade", "plan-upgrade"])
+    out = io.StringIO()
+    assert harness.run(path, runs_root=runs_root, backend_url=BACKEND_URL, out=out) == 1
+    assert "more than once" in out.getvalue() and dirs(runs_root) == [] and sim.requests == []
+
+
 # AC-11
 
 @pytest.fixture

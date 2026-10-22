@@ -13,7 +13,7 @@
 - Model, simulator: claude-haiku-5-5
 - Model, judge: claude-sonnet-5-5
 - Fingerprint: 8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1
-- Repeats: 3
+- Repeats (highest found): 3
 - Scenario files (SHA-256 of each file's SHA-256, in scenario order): 92386723ca1f2570911468f00753751f96c5ed3f707a80b06fb8da5449a2f0df
 
 ## Headline

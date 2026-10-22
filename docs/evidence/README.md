@@ -200,7 +200,9 @@ count.
   is now 0), and recreates the agent container before the harness starts. The first
   `control-correct` attempt (`20261022T024905Z-control-correct`) stopped at its first
   `POST /conversations` with 403 `overrides_disabled`, as the harness is meant to, and spent
-  nothing. Fixed by setting the variable on the harness command too:
+  nothing (agent $0.0000, simulator `claude-haiku-5-5` $0.0000). Its log was overwritten by the
+  next run, but nothing had changed in between except the variable, so its config hash was the
+  next run's `sha256:d207fdd6…`, and its one reseed gave the usual fingerprint `8b0938db124d…`. Fixed by setting the variable on the harness command too:
   `AGENT_ALLOW_OVERRIDES=1 docker compose run --rm harness python -m eval.harness ...`. The
   README gives that form.
 - **2026-10-21. The correct control failed on Haiku: the simulated customer wouldn't take yes
@@ -264,7 +266,7 @@ count.
   and count as a real v1 failure (commit `f2b2f46`, spec Revision log). Run
   `20261022T032551Z-control-correct`, config
   `sha256:3faf77f28c8e2fa43ec60e1710dbcff8a602694e9cde05f9ff079d4b7c69efea`, fingerprint
-  `8b0938db124d…`: 76 of 90, $0.1345 of simulator cost. The follow-up problem was gone: every
+  `8b0938db124d…`, simulator `claude-haiku-5-5`: 76 of 90, agent $0.0000, simulator $0.1345. The follow-up problem was gone: every
   troubleshooting, price, late fee, promo and angry-customer scenario passed 3 of 3. Inside the
   bar, only two `billing-duplicate-45d` repeats failed, the credential-withholding case above.
   Its persona said "won't give the account number until asked", which Haiku read as wanting
@@ -335,5 +337,16 @@ count.
 - **2026-10-21. Gates and reindexes before the paid runs.** Before the baseline (at commit
   `2891de9`), `check_kb.py` and `check_backend.py` passed and the indexer rebuilt 41 documents
   into 61 chunks. Before the passing controls, the index was rebuilt the same way after
-  `129aff6`, and the scenario and no-config checks and the full test suite passed; the two gates
-  weren't rerun in between, and nothing under `backend/` or `kb/docs/` changed on this branch.
+  `129aff6`, and the scenario and no-config checks and the full test suite passed. No record
+  survives of `check_kb.py` and `check_backend.py` being run before the controls, so that part of
+  AC-18 rests on nothing under `backend/` or `kb/docs/` having changed on this branch, and on both
+  passing before the baseline.
+- **2026-10-21. The baseline ran on the passing control's prompts.** AC-19's config comparison
+  checks prompt paths, not file contents. Between the passing control run (commit `3abc542`) and
+  the baseline (`2891de9`), `git diff` shows no change under `deployments/`, `agent/` or `eval/`,
+  so the prompt files were the same too.
+- **2026-10-21. `control-bad-sonnet` ran out of order.** AC-18 wants both Sonnet controls rerun
+  before any scenario or prompt change. `control-correct-sonnet` was, but `control-bad-sonnet`
+  ran only after review, after the goal check and the baseline. The result couldn't have differed:
+  the API refuses a forced tool on Sonnet whatever the prompts say. The spec's Revision log
+  records it as a deviation.

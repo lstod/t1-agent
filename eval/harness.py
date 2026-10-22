@@ -63,6 +63,8 @@ def load_experiment(path: Path) -> dict:
         raise Stop(f"{path}: repeats must be a positive integer")
     if scenarios != "all" and not (isinstance(scenarios, list) and all(isinstance(s, str) for s in scenarios)):
         raise Stop(f"{path}: scenarios must be 'all' or a list of ids")
+    if scenarios != "all" and len(set(scenarios)) != len(scenarios):
+        raise Stop(f"{path}: scenarios lists an id more than once")
     return {"name": data["name"], "overrides": overrides, "repeats": repeats, "scenarios": scenarios}
 
 
@@ -251,7 +253,7 @@ def run(experiment_path: Path, *, replace: bool = False, runs_root: Path = ROOT 
     except Stop as e:
         say(str(e))
         return 1
-    except (httpx.HTTPError, scenario.ScenarioError) as e:
+    except (httpx.HTTPError, scenario.ScenarioError, agent_config.OverrideError) as e:
         say(f"run stopped: {type(e).__name__}: {e}")
         return 1
 

@@ -66,7 +66,7 @@ curl -s $A/conversations/$C | jq                                # transcript, to
 
 | Route | Notes |
 |---|---|
-| `POST /conversations` | Optional `{"scenario", "overrides"}`. Overrides only with `AGENT_ALLOW_OVERRIDES=1`; prompt paths must stay inside the deployment's `prompts/`, and `plan_confirmation` can't be overridden |
+| `POST /conversations` | Optional `{"scenario", "overrides", "run_id"}`. Overrides only with `AGENT_ALLOW_OVERRIDES=1`; prompt paths must stay inside the deployment's `prompts/`, and `plan_confirmation` can't be overridden. `run_id` is a 1 to 100 character string the eval harness tags conversations with (`bad_run_id` otherwise) |
 | `POST /conversations/{id}/messages` | Server-sent events: `tool_call`, `tool_result`, `message`, `handoff`, and one final `done` |
 | `GET /conversations/{id}` | Transcript, tool calls with arguments, results and latency, model calls with usage and `cost_usd`, total `cost_usd`, handoff, config hash |
 
