@@ -1,0 +1,6 @@
+# The scripted agent that never helps. No conversation should pass or end satisfied.
+name: control-bad
+overrides:
+  runtime: scripted_bad
+repeats: 3
+scenarios: all

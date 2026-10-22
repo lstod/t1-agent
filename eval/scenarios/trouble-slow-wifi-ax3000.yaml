@@ -1,0 +1,7 @@
+id: trouble-slow-wifi-ax3000
+persona: a parent whose kids keep complaining, friendly, not technical
+goal: >-
+  The wifi is slow upstairs and video calls keep freezing, though it's fine next to the router.
+  You're satisfied once you're given steps to improve wifi for your router model.
+knows:
+  router: "{router_model}"

@@ -24,6 +24,7 @@ def tree(tmp_path):
     root = tmp_path / "repo"
     shutil.copytree(ROOT / "agent", root / "agent", ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copytree(ROOT / "scripts", root / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(ROOT / "eval", root / "eval", ignore=shutil.ignore_patterns("__pycache__", "fixtures", "scenarios"))
     (root / "kb").mkdir()
     shutil.copy(ROOT / "kb" / "indexer.py", root / "kb" / "indexer.py")
     return root
@@ -80,8 +81,17 @@ def test_allowed_code_is_not_reported(tree, source):
     assert result.returncode == 0, result.stdout
 
 
+def test_eval_code_is_scanned(tree):
+    path = tree / "eval" / "harness.py"
+    path.write_text(path.read_text() + '\nSIMULATOR = "' + "claude" + '-x-1"\n')
+    result = run(tree)
+    assert result.returncode == 1
+    assert "eval/harness.py:" in result.stdout and "model_id" in result.stdout
+
+
 def test_tests_are_not_scanned(tree):
     (tree / "agent" / "tests" / "test_planted.py").write_text('MODEL = "' + "claude" + '-x-1"\ntop_k = 5\n')
+    (tree / "eval" / "tests" / "test_planted.py").write_text('MODEL = "' + "claude" + '-x-1"\ntop_k = 5\n')
     assert run(tree).returncode == 0
 
 

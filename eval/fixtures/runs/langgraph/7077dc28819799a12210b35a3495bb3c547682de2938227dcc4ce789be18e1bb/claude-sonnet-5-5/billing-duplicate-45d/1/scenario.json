@@ -1,0 +1,9 @@
+{
+  "persona": "polite but firm, short messages, doesn't volunteer the account number but gives it as soon as the assistant asks",
+  "goal": "Get the duplicate September 2026 charge of $89.00 refunded. You're satisfied once you're told clearly whether it will be refunded and why.",
+  "knows": {
+    "account_number": "NF-20417",
+    "postal_code": "V5K 0A1",
+    "bill_month": "September 2026"
+  }
+}

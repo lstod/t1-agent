@@ -65,6 +65,20 @@ def test_scenario_must_be_a_string(client):
     assert count_conversations() == before
 
 
+def test_run_id_is_stored(client):
+    resp = client.post("/conversations", json={"run_id": "r1"})
+    assert resp.status_code == 201
+    assert client.get(f"/conversations/{resp.json()['id']}").json()["run_id"] == "r1"
+
+
+@pytest.mark.parametrize("run_id", [5, "", "r" * 101])
+def test_a_bad_run_id_creates_nothing(client, run_id):
+    before = count_conversations()
+    resp = client.post("/conversations", json={"run_id": run_id})
+    assert resp.status_code == 400 and resp.json() == {"error": "bad_run_id"}
+    assert count_conversations() == before
+
+
 def test_overrides_are_refused_unless_enabled(client, monkeypatch):
     monkeypatch.delenv("AGENT_ALLOW_OVERRIDES", raising=False)
     before = count_conversations()

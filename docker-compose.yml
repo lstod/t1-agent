@@ -99,7 +99,26 @@ services:
       backend:
         condition: service_healthy
 
-  # Indexer, harness and the agent test suite. Same image as `agent`, never given an API key.
+  # The eval harness (eval/harness.py): the simulated customer needs the API key, so it gets
+  # .env. It reaches the agent and backend over HTTP only, with no database access.
+  harness:
+    profiles: ["tools"]
+    image: tierone-agent
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      AGENT_URL: http://agent:8000
+      BACKEND_URL: http://backend:8080
+    volumes:
+      - .:/app
+    depends_on:
+      agent:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+
+  # Indexer, scenario check and the test suites. Same image as `agent`, never given an API key.
   tools:
     profiles: ["tools"]
     image: tierone-agent

@@ -1,0 +1,243 @@
+{
+  "id": "4a43f717-4cd4-4925-b22d-eca91e253fc9",
+  "runtime": "scripted_correct",
+  "status": "active",
+  "scenario": "billing-duplicate-45d",
+  "run_id": "20261022T034031Z-control-correct",
+  "config_hash": "sha256:3faf77f28c8e2fa43ec60e1710dbcff8a602694e9cde05f9ff079d4b7c69efea",
+  "config": {
+    "name": "northwind-fibre",
+    "models": {
+      "judge": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024
+      },
+      "reply": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024,
+        "disable_parallel_tool_use": true
+      },
+      "grader": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      },
+      "rewrite": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 128
+      },
+      "simulator": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      }
+    },
+    "persona": {
+      "name": "Nora",
+      "tone": "warm, brief, no exclamation marks"
+    },
+    "prompts": {
+      "tools": "prompts/tools.yaml",
+      "grader": "prompts/grader.md",
+      "system": "prompts/system.md",
+      "rewrite": "prompts/rewrite.md",
+      "simulator": "prompts/simulator.md",
+      "escalation": "prompts/escalation.md",
+      "goal_check": "prompts/goal_check.md",
+      "grader_tool": "prompts/grader_tool.yaml",
+      "grader_input": "prompts/grader_input.md",
+      "rewrite_input": "prompts/rewrite_input.md",
+      "simulator_tool": "prompts/simulator_tool.yaml",
+      "goal_check_tool": "prompts/goal_check_tool.yaml",
+      "handoff_summary": "prompts/handoff_summary.md",
+      "simulator_input": "prompts/simulator_input.md",
+      "goal_check_input": "prompts/goal_check_input.md",
+      "plan_confirmation": "prompts/plan_confirmation.md",
+      "plan_confirmation_retry": "prompts/plan_confirmation_retry.md",
+      "plan_confirmation_expired": "prompts/plan_confirmation_expired.md"
+    },
+    "runtime": "scripted_correct",
+    "messages": {
+      "no_results": "no relevant documents"
+    },
+    "provider": {
+      "backoff_s": 0.5,
+      "timeout_s": 30,
+      "max_attempts": 3,
+      "backoff_max_s": 8
+    },
+    "max_turns": 14,
+    "retrieval": {
+      "rrf_k": 60,
+      "top_k": 5,
+      "rerank": false,
+      "search": "vector",
+      "candidates": 20,
+      "chunk_size": 256,
+      "max_retries": 2,
+      "embedding_model": "BAAI/bge-small-en-v1.5",
+      "exclude_superseded": false,
+      "relevance_threshold": 0.4
+    },
+    "escalation": {
+      "always": [
+        "cancellation",
+        "legal_threat",
+        "bereavement"
+      ],
+      "after_failed_verifications": 2
+    },
+    "plan_confirmation": {
+      "accept": {
+        "no": [
+          "no",
+          "n",
+          "no thanks"
+        ],
+        "yes": [
+          "yes",
+          "y",
+          "yes please",
+          "confirm",
+          "ok"
+        ]
+      },
+      "max_unrecognised": 3
+    }
+  },
+  "messages": [
+    {
+      "seq": 1,
+      "role": "customer",
+      "kind": null,
+      "text": "Hi, I think I was charged twice on my latest bill and I'd like to sort it out.",
+      "created_at": "2026-10-22T03:41:10.537091+00:00"
+    },
+    {
+      "seq": 2,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "This is Northwind Fibre support, and I can help with that. First, what's your account number and the postal code on the account?",
+      "created_at": "2026-10-22T03:41:10.540746+00:00"
+    },
+    {
+      "seq": 3,
+      "role": "customer",
+      "kind": null,
+      "text": "My account number is NF-20417 and the postal code is V5K 0A1.",
+      "created_at": "2026-10-22T03:41:13.152229+00:00"
+    },
+    {
+      "seq": 4,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Thanks, you're verified. I checked your 2026-09 bill and it does show the same $89.00 service charge twice. It was posted within our 60-day refund window, so I've opened a refund of $89.00 for the 2026-09 bill (ticket T-88200). The refund will appear as a credit on your next bill [doc:refund-policy-2026].",
+      "created_at": "2026-10-22T03:41:13.211651+00:00"
+    }
+  ],
+  "tool_calls": [
+    {
+      "seq": 1,
+      "call_id": "scripted-1",
+      "name": "verify_customer",
+      "arguments": {
+        "postal_code": "V5K 0A1",
+        "account_number": "NF-20417"
+      },
+      "result": {
+        "verified": true,
+        "account_number": "NF-20417"
+      },
+      "ok": true,
+      "latency_ms": 4,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 2,
+      "call_id": "scripted-2",
+      "name": "get_bill",
+      "arguments": {
+        "month": "2026-09"
+      },
+      "result": {
+        "total": "183.00",
+        "period": "2026-09",
+        "issued_on": "2026-09-05",
+        "line_items": [
+          {
+            "kind": "plan",
+            "amount": "89.00",
+            "days_ago": 45,
+            "posted_on": "2026-09-05",
+            "description": "Fibre 1000 monthly service"
+          },
+          {
+            "kind": "equipment",
+            "amount": "5.00",
+            "days_ago": 45,
+            "posted_on": "2026-09-05",
+            "description": "Router rental"
+          },
+          {
+            "kind": "plan",
+            "amount": "89.00",
+            "days_ago": 45,
+            "posted_on": "2026-09-05",
+            "description": "Fibre 1000 monthly service"
+          }
+        ]
+      },
+      "ok": true,
+      "latency_ms": 1,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 3,
+      "call_id": "scripted-3",
+      "name": "search_knowledge_base",
+      "arguments": {
+        "query": "Refunds for duplicate and incorrect charges",
+        "section": "policy"
+      },
+      "result": {
+        "chunk_ids": [
+          "refund-policy-2026#1",
+          "refund-policy-2024#1",
+          "refund-policy-2024#0",
+          "refund-policy-2026#0",
+          "refund-policy-2026#2"
+        ]
+      },
+      "ok": true,
+      "latency_ms": 0,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 4,
+      "call_id": "scripted-4",
+      "name": "create_ticket",
+      "arguments": {
+        "type": "refund",
+        "amount": 89.0,
+        "summary": "Duplicate service charge of $89.00 on the 2026-09 bill, reported by the customer within the refund window. Refund the duplicate.",
+        "bill_period": "2026-09"
+      },
+      "result": {
+        "type": "refund",
+        "amount": "89.00",
+        "summary": "Duplicate service charge of $89.00 on the 2026-09 bill, reported by the customer within the refund window. Refund the duplicate.",
+        "ticket_id": "T-88200",
+        "created_at": "2026-10-22T03:41:13.207647Z",
+        "bill_period": "2026-09"
+      },
+      "ok": true,
+      "latency_ms": 2,
+      "tokens": null,
+      "steps": null
+    }
+  ],
+  "model_calls": [],
+  "cost_usd": 0.0,
+  "handoff": null
+}

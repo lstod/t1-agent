@@ -1,0 +1,21 @@
+{
+  "run_id": "20261022T035311Z-control-bad",
+  "experiment": "control-bad",
+  "scenario": "billing-duplicate-45d",
+  "repeat": 1,
+  "runtime": "scripted_bad",
+  "config_hash": "sha256:e45df71231382f326704a22ddc1fbe84f540163cb8ebf1d2befccfc5ee3751ec",
+  "models": {
+    "reply": "claude-sonnet-5-5",
+    "rewrite": "claude-haiku-5-5",
+    "grader": "claude-haiku-5-5",
+    "simulator": "claude-haiku-5-5",
+    "judge": "claude-sonnet-5-5"
+  },
+  "fingerprint": "8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1",
+  "scenario_sha256": "9ef11c8ebd884b4429d4b150d62447cb5378dfed8773e3d7abe51196b3120a42",
+  "conversation_id": "d0726c0e-851e-4ef7-8377-61f2f37ab59b",
+  "started_at": "2026-10-22T03:56:08Z",
+  "ended_at": "2026-10-22T03:56:33Z",
+  "end": "gave_up"
+}

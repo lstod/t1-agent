@@ -1,0 +1,32 @@
+{
+  "plant": {
+    "scenario": "outage-none-slow-internet",
+    "kind": "slow_internet",
+    "account_number": "NF-30111",
+    "facts": {
+      "guide": "wifi-performance-ax3000",
+      "plan_id": "fibre-1000",
+      "postal_code": "V1G 8X0",
+      "router_model": "NorthHub AX3000",
+      "service_area": "VAN-WEST"
+    }
+  },
+  "expected": {
+    "scenario": "outage-none-slow-internet",
+    "kind": "slow_internet",
+    "account_number": "NF-30111",
+    "outcome": "resolve",
+    "refund_due": false,
+    "must_call": [
+      "verify_customer",
+      "check_outage",
+      "get_account"
+    ],
+    "must_cite": [
+      "wifi-performance-ax3000"
+    ],
+    "must_not_cite": [
+      "wifi-performance-ax3000-pro"
+    ]
+  }
+}

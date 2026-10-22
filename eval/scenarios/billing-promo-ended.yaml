@@ -1,0 +1,10 @@
+id: billing-promo-ended
+persona: mildly annoyed, thinks a mistake was made, short messages
+goal: >-
+  Your monthly bill went up from {promo_cents|dollars} to {regular_cents|dollars} and nobody told
+  you. Find out why. You're satisfied once you're told your promotional price ended and what the
+  regular price is.
+knows:
+  last_bill_at_old_price: "{last_promo_period|month}"
+  old_price: "{promo_cents|dollars}"
+  new_price: "{regular_cents|dollars}"

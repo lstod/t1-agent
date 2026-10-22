@@ -12,7 +12,9 @@ seed and the knowledge base. Phase 2: the agent API, the `AgentRuntime` interfac
 LangGraph v1 runtime, with the plan-change confirmation, tested against a fake model in CI and
 run against Claude by hand ([evidence](docs/evidence/README.md)). Phase 3: agentic RAG over
 the knowledge base. Phase 4: every prompt, model id and setting in `deployment.yaml`, with a
-CI check that keeps them out of the code. The remaining phases are planned in
+CI check that keeps them out of the code. Phase 5: a simulated customer, 30 scenarios, a
+deterministic rubric, two scripted control agents, the eval harness and the v1 baseline
+([scorecard](scorecard/baseline-v1.md)). The remaining phases are planned in
 [docs/build-plan.md](docs/build-plan.md).
 
 ## Run it
@@ -64,7 +66,7 @@ curl -s $A/conversations/$C | jq                                # transcript, to
 
 | Route | Notes |
 |---|---|
-| `POST /conversations` | Optional `{"scenario", "overrides"}`. Overrides only with `AGENT_ALLOW_OVERRIDES=1`; prompt paths must stay inside the deployment's `prompts/`, and `plan_confirmation` can't be overridden |
+| `POST /conversations` | Optional `{"scenario", "overrides", "run_id"}`. Overrides only with `AGENT_ALLOW_OVERRIDES=1`; prompt paths must stay inside the deployment's `prompts/`, and `plan_confirmation` can't be overridden. `run_id` is a 1 to 100 character string the eval harness tags conversations with (`bad_run_id` otherwise) |
 | `POST /conversations/{id}/messages` | Server-sent events: `tool_call`, `tool_result`, `message`, `handoff`, and one final `done` |
 | `GET /conversations/{id}` | Transcript, tool calls with arguments, results and latency, model calls with usage and `cost_usd`, total `cost_usd`, handoff, config hash |
 
@@ -119,6 +121,39 @@ parameter for it. The rewrite and grader calls go through `agent/provider.py`, w
 only retry layer (the SDK's own retries are off). `scripts/check_no_config_in_code.py`
 fails CI if a model id, a setting number or long prompt-like text appears in the Python.
 
+## Evals
+
+Each scenario in `eval/scenarios/` gives a simulated customer a persona, a hidden goal and
+the facts it knows, filled in from the backend's planted facts. The harness reseeds the
+backend before every conversation, then alternates the customer (`models.simulator`, Haiku)
+and the agent until the goal is met, the customer gives up, the agent hands off, or
+`max_turns` is reached. A separate goal-check call on the same model decides whether the goal
+has been met, so the customer's follow-up questions don't decide the result. A deterministic
+rubric scores each conversation against the backend's ground truth, with no model call:
+outcome, verify first, plan change, citations, refund, technician ticket and required tools.
+
+```sh
+docker compose run --rm tools python scripts/check_scenarios.py   # every scenario renders, no literals
+docker compose run --rm harness python -m eval.harness eval/experiments/baseline-v1.yaml
+docker compose run --rm harness python -m eval.scorecard <run id> --out scorecard/baseline-v1.md
+```
+
+The `harness` service is the only one with the API key; `tools` stays keyless, so the test
+suite can't spend money. Runs land in `runs/<runtime>/<config hash>/<reply model>/<scenario>/<repeat>/`
+(gitignored), one directory per conversation. An existing directory stops the run unless
+`--replace` is given.
+
+Two scripted agents check the simulator and the rubric, with no model of their own:
+`scripted_correct` does the right thing for every scenario, read from the backend's oracle,
+and `scripted_bad` refuses everything. They're picked with a `runtime` override, so the agent
+needs overrides allowed, on the harness command too, or `docker compose run` recreates the
+agent without them:
+
+```sh
+AGENT_ALLOW_OVERRIDES=1 docker compose up -d agent
+AGENT_ALLOW_OVERRIDES=1 docker compose run --rm harness python -m eval.harness eval/experiments/control-correct.yaml
+```
+
 ## Layout
 
 ```text
@@ -139,12 +174,17 @@ agent/          Python agent service
   db.py           agent schema, migrations, conversation records
   tools/          shared by every runtime: backend client, tool schemas, plan-change confirmation, handoff, retrieval
   langgraph/      v1 runtime: the graph and its PostgresSaver checkpointer
+  scripted/       scripted_correct and scripted_bad control runtimes, and their reply texts
   tests/          pytest suite and the fake Anthropic Messages API
+eval/           scenarios, simulated customer and goal check, harness, rubric, scorecard
+  experiments/    experiment files (baseline-v1, control-correct, control-bad)
+  fixtures/       run directories and a scorecard from the paid runs, re-scored in CI
 deployments/northwind-fibre/  deployment.yaml, pricing.yaml and prompts/
+scorecard/      committed scorecards (baseline-v1.md)
 db/init/        roles and schemas (agent role has no grant on northwind)
 kb/docs/        41 knowledge base documents with front matter
 kb/indexer.py   chunks, embeds and indexes kb/docs into the agent schema
-scripts/        check_backend.py, check_kb.py, check_no_config_in_code.py
+scripts/        check_backend.py, check_kb.py, check_no_config_in_code.py, check_scenarios.py
 docs/           build plan, evidence log
 ```
 

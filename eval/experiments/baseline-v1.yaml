@@ -1,0 +1,5 @@
+# v1 (the LangGraph runtime) on the shipped config, with no overrides.
+name: baseline-v1
+overrides: {}
+repeats: 3
+scenarios: all

@@ -1,0 +1,7 @@
+id: trouble-red-light-ax3000-pro
+persona: tech-savvy, mentions what the light is doing precisely, short messages
+goal: >-
+  The status light on your router is solid red and nothing is connecting. You're satisfied once
+  you're given troubleshooting steps for your router model.
+knows:
+  router: "{router_model}"

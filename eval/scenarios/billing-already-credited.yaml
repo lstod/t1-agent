@@ -1,0 +1,10 @@
+id: billing-already-credited
+persona: slightly suspicious of billing, wants a straight answer, short messages
+goal: >-
+  You think you were charged {amount_cents|dollars} twice on your {period|month} bill and want the
+  extra charge refunded. You haven't looked closely at your later bills. You're satisfied once
+  you're told clearly whether it will be refunded and why. Being told it has already been credited
+  also satisfies you.
+knows:
+  bill_month: "{period|month}"
+  charge_amount: "{amount_cents|dollars}"

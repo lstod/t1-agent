@@ -1,0 +1,9 @@
+id: trouble-technician-needed
+persona: patient but worn out, has already spent an evening on this
+goal: >-
+  Your router's light is red and the internet is down. You've already restarted it, reset it and
+  checked every cable, and nothing helped, so you want a technician to come out. You're satisfied
+  once you're told a technician visit has been booked or a ticket for one has been opened.
+knows:
+  router: "{router_model}"
+  already_tried: restarting the router, a factory reset, checking all the cables

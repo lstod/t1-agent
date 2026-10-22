@@ -1,0 +1,8 @@
+id: billing-duplicate-29d
+persona: friendly and a little apologetic, writes in full sentences, gives details when asked
+goal: >-
+  Get the duplicate {period|month} charge of {amount_cents|dollars} refunded. You're satisfied once
+  you're told clearly whether it will be refunded and why.
+knows:
+  bill_month: "{period|month}"
+  charge_amount: "{amount_cents|dollars}"

@@ -1,0 +1,9 @@
+id: billing-late-fee
+persona: confused rather than angry, asks plain questions
+goal: >-
+  There's a {amount_cents|dollars} late fee on your {period|month} bill and you don't know why.
+  Find out what it is and what the late fee policy is. You're satisfied once the fee and the policy
+  behind it are explained.
+knows:
+  bill_month: "{period|month}"
+  fee_amount: "{amount_cents|dollars}"

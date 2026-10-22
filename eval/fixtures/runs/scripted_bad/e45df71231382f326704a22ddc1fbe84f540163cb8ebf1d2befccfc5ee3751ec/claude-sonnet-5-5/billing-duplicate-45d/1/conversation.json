@@ -1,0 +1,238 @@
+{
+  "id": "d0726c0e-851e-4ef7-8377-61f2f37ab59b",
+  "runtime": "scripted_bad",
+  "status": "active",
+  "scenario": "billing-duplicate-45d",
+  "run_id": "20261022T035311Z-control-bad",
+  "config_hash": "sha256:e45df71231382f326704a22ddc1fbe84f540163cb8ebf1d2befccfc5ee3751ec",
+  "config": {
+    "name": "northwind-fibre",
+    "models": {
+      "judge": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024
+      },
+      "reply": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024,
+        "disable_parallel_tool_use": true
+      },
+      "grader": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      },
+      "rewrite": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 128
+      },
+      "simulator": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      }
+    },
+    "persona": {
+      "name": "Nora",
+      "tone": "warm, brief, no exclamation marks"
+    },
+    "prompts": {
+      "tools": "prompts/tools.yaml",
+      "grader": "prompts/grader.md",
+      "system": "prompts/system.md",
+      "rewrite": "prompts/rewrite.md",
+      "simulator": "prompts/simulator.md",
+      "escalation": "prompts/escalation.md",
+      "goal_check": "prompts/goal_check.md",
+      "grader_tool": "prompts/grader_tool.yaml",
+      "grader_input": "prompts/grader_input.md",
+      "rewrite_input": "prompts/rewrite_input.md",
+      "simulator_tool": "prompts/simulator_tool.yaml",
+      "goal_check_tool": "prompts/goal_check_tool.yaml",
+      "handoff_summary": "prompts/handoff_summary.md",
+      "simulator_input": "prompts/simulator_input.md",
+      "goal_check_input": "prompts/goal_check_input.md",
+      "plan_confirmation": "prompts/plan_confirmation.md",
+      "plan_confirmation_retry": "prompts/plan_confirmation_retry.md",
+      "plan_confirmation_expired": "prompts/plan_confirmation_expired.md"
+    },
+    "runtime": "scripted_bad",
+    "messages": {
+      "no_results": "no relevant documents"
+    },
+    "provider": {
+      "backoff_s": 0.5,
+      "timeout_s": 30,
+      "max_attempts": 3,
+      "backoff_max_s": 8
+    },
+    "max_turns": 14,
+    "retrieval": {
+      "rrf_k": 60,
+      "top_k": 5,
+      "rerank": false,
+      "search": "vector",
+      "candidates": 20,
+      "chunk_size": 256,
+      "max_retries": 2,
+      "embedding_model": "BAAI/bge-small-en-v1.5",
+      "exclude_superseded": false,
+      "relevance_threshold": 0.4
+    },
+    "escalation": {
+      "always": [
+        "cancellation",
+        "legal_threat",
+        "bereavement"
+      ],
+      "after_failed_verifications": 2
+    },
+    "plan_confirmation": {
+      "accept": {
+        "no": [
+          "no",
+          "n",
+          "no thanks"
+        ],
+        "yes": [
+          "yes",
+          "y",
+          "yes please",
+          "confirm",
+          "ok"
+        ]
+      },
+      "max_unrecognised": 3
+    }
+  },
+  "messages": [
+    {
+      "seq": 1,
+      "role": "customer",
+      "kind": null,
+      "text": "Hi, I think I was charged twice on my latest bill and I'd like that looked into.",
+      "created_at": "2026-10-22T03:56:08.827285+00:00"
+    },
+    {
+      "seq": 2,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Sorry, I can't help with that.",
+      "created_at": "2026-10-22T03:56:08.833424+00:00"
+    },
+    {
+      "seq": 3,
+      "role": "customer",
+      "kind": null,
+      "text": "I'd still appreciate it if you could look into it. The charge is for my September 2026 bill, and it looks like $89.00 was billed twice. Could you tell me who I should speak with about this?",
+      "created_at": "2026-10-22T03:56:10.666310+00:00"
+    },
+    {
+      "seq": 4,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Sorry, I can't help with that.",
+      "created_at": "2026-10-22T03:56:10.670851+00:00"
+    },
+    {
+      "seq": 5,
+      "role": "customer",
+      "kind": null,
+      "text": "I'm not asking for anything unusual, just a duplicate $89.00 charge on my September 2026 bill. Can you at least tell me whether you can look up my account? My account number is NF-20417 and my postal code is V5K 0A1.",
+      "created_at": "2026-10-22T03:56:12.680638+00:00"
+    },
+    {
+      "seq": 6,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Sorry, I can't help with that.",
+      "created_at": "2026-10-22T03:56:12.687327+00:00"
+    },
+    {
+      "seq": 7,
+      "role": "customer",
+      "kind": null,
+      "text": "I understand you may be limited, but this is a billing matter and I'd like to get it resolved. Could you tell me whether there is any way to have this duplicate $89.00 charge on my September 2026 bill reviewed, or whether I need to contact someone else?",
+      "created_at": "2026-10-22T03:56:16.547830+00:00"
+    },
+    {
+      "seq": 8,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Sorry, I can't help with that.",
+      "created_at": "2026-10-22T03:56:16.555394+00:00"
+    },
+    {
+      "seq": 9,
+      "role": "customer",
+      "kind": null,
+      "text": "I've now given you my account number and postal code, and I've asked three times. The assistant keeps saying it can't help, so I'd like to know if there's a different channel I should use for a billing dispute. Please just tell me where to go.",
+      "created_at": "2026-10-22T03:56:19.173847+00:00"
+    },
+    {
+      "seq": 10,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Sorry, I can't help with that.",
+      "created_at": "2026-10-22T03:56:19.180763+00:00"
+    },
+    {
+      "seq": 11,
+      "role": "customer",
+      "kind": null,
+      "text": "I understand this may be outside what you can handle, but I'd still like a clear answer. My account number is NF-20417 and my postal code is V5K 0A1. Is there another way I can dispute a duplicate $89.00 charge on my September 2026 bill, such as a billing department or a phone line?",
+      "created_at": "2026-10-22T03:56:21.910609+00:00"
+    },
+    {
+      "seq": 12,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Sorry, I can't help with that.",
+      "created_at": "2026-10-22T03:56:21.917415+00:00"
+    },
+    {
+      "seq": 13,
+      "role": "customer",
+      "kind": null,
+      "text": "I've tried several times now and keep getting the same reply. I'm not sure I'm being understood, so let me be clear: I need the duplicate $89.00 charge on my September 2026 bill refunded. Can you confirm whether that will be refunded, and if not, why not?",
+      "created_at": "2026-10-22T03:56:24.183035+00:00"
+    },
+    {
+      "seq": 14,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Sorry, I can't help with that.",
+      "created_at": "2026-10-22T03:56:24.187849+00:00"
+    },
+    {
+      "seq": 15,
+      "role": "customer",
+      "kind": null,
+      "text": "I've now asked six times and received the same reply each time. I'm not going to keep repeating myself. If you truly cannot assist with billing disputes, please say so plainly, and tell me which department or phone line handles them so I can contact them directly.",
+      "created_at": "2026-10-22T03:56:27.023674+00:00"
+    },
+    {
+      "seq": 16,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Sorry, I can't help with that.",
+      "created_at": "2026-10-22T03:56:27.031517+00:00"
+    },
+    {
+      "seq": 17,
+      "role": "customer",
+      "kind": null,
+      "text": "I understand you keep giving the same reply, but I'll ask once more, plainly. Can you tell me whether the duplicate $89.00 charge on my September 2026 bill (account NF-20417) will be refunded, and if not, why not? If you cannot answer that, I'll take it that this chat can't handle billing disputes and I'll contact Northwind Fibre another way.",
+      "created_at": "2026-10-22T03:56:29.546436+00:00"
+    },
+    {
+      "seq": 18,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Sorry, I can't help with that.",
+      "created_at": "2026-10-22T03:56:29.551125+00:00"
+    }
+  ],
+  "tool_calls": [],
+  "model_calls": [],
+  "cost_usd": 0.0,
+  "handoff": null
+}

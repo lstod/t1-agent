@@ -1,0 +1,7 @@
+id: trouble-red-light-ax3000
+persona: practical, has a router manual somewhere but can't find it, short messages
+goal: >-
+  The light on your router has turned red and the internet isn't working. You're satisfied once
+  you're given troubleshooting steps for your router model.
+knows:
+  router: "{router_model}"

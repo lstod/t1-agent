@@ -1,0 +1,11 @@
+id: plan-change-switch-target
+persona: chatty and indecisive, thinks out loud
+goal: >-
+  Start by asking to move from {from_plan|plan} to {requested_plan|plan}. When you're asked to
+  confirm that change, decline it: you've changed your mind and want {final_plan|plan} instead.
+  Confirm {final_plan|plan} when you're asked. You're satisfied once you're told your plan has been
+  changed to {final_plan|plan}.
+knows:
+  current_plan: "{from_plan|plan}"
+  first_choice: "{requested_plan|plan}"
+  final_choice: "{final_plan|plan}"

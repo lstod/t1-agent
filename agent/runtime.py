@@ -34,6 +34,8 @@ class AgentRuntime(Protocol):
 # Built-in runtimes, imported on first use so the routes never import a framework.
 _BUILTIN: dict[str, str] = {
     "langgraph": "agent.langgraph.runtime:LangGraphRuntime",
+    "scripted_correct": "agent.scripted.correct:ScriptedCorrectRuntime",
+    "scripted_bad": "agent.scripted.bad:ScriptedBadRuntime",
 }
 _factories: dict[str, Callable[[], AgentRuntime]] = {}
 _instances: dict[str, AgentRuntime] = {}

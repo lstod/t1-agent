@@ -190,3 +190,163 @@ count.
   That totals $0.0202639, the same as the record's `cost_usd`. Phase 3's run on Sonnet 4.5
   cost about $0.022 with one fewer reply call; Sonnet 5.5's lower rates more than cover the
   extra bill lookup.
+
+## Phase 5: simulator, scenarios, rubric, controls and the v1 baseline
+
+- **2026-10-21. The spec's run command turned overrides back off.** The spec says to start the
+  agent with `AGENT_ALLOW_OVERRIDES=1 docker compose up -d agent`, then run
+  `docker compose run --rm harness ...`. The second command re-reads `docker-compose.yml`
+  without the variable, sees the agent's environment has changed (`${AGENT_ALLOW_OVERRIDES:-0}`
+  is now 0), and recreates the agent container before the harness starts. The first
+  `control-correct` attempt (`20261022T024905Z-control-correct`) stopped at its first
+  `POST /conversations` with 403 `overrides_disabled`, as the harness is meant to, and spent
+  nothing (agent $0.0000, simulator `claude-haiku-5-5` $0.0000). Its log was overwritten by the
+  next run, but nothing had changed in between except the variable, so its config hash was the
+  next run's `sha256:d207fdd6…`, and its one reseed gave the usual fingerprint `8b0938db124d…`. Fixed by setting the variable on the harness command too:
+  `AGENT_ALLOW_OVERRIDES=1 docker compose run --rm harness python -m eval.harness ...`. The
+  README gives that form.
+- **2026-10-21. The correct control failed on Haiku: the simulated customer wouldn't take yes
+  for an answer.** Run `20261022T024921Z-control-correct`, config
+  `sha256:d207fdd6ac06e01e2d9bcc8ade7ec54664ab2b6282ec5f93f9e9b652044bec4f`, fingerprint
+  `8b0938db124d…`, simulator `claude-haiku-5-5`. Stopped by hand after 10 of 90 conversations
+  (the first four billing scenarios), because every one had failed the same way: 0 passing,
+  7 ending `max_turns` and 3 `gave_up`, 0 leaks, about $0.03 of simulator cost and no agent cost.
+  The scripted agent did everything right each time. On `billing-duplicate-29d` it verified,
+  read the bill, searched, opened the $75.00 refund and said so in one reply with the ticket id.
+  The customer then asked it to "confirm once more that the $75.00 is definitely being
+  refunded". The scripted agent's later-turn reply, "Is there anything else I can help you with
+  today?", doesn't restate anything, so the customer asked again, more insistently each turn,
+  for the remaining 12 turns. On `billing-already-credited` the suspicious persona asked "is the
+  $75 really back, or are you just saying that?", got the same line, and gave up demanding a
+  supervisor. So the customer re-asks a question it already has the answer to, and the control
+  agent can't answer twice. Per the spec, both controls now rerun with the simulator on
+  `claude-sonnet-5-5` (`control-*-sonnet.yaml`) before any scenario or prompt change.
+- **2026-10-21. The Sonnet fallback can't run: Sonnet 5.5 refuses a forced tool.** Run
+  `20261022T025234Z-control-correct-sonnet`, config
+  `sha256:d2981b4df27fa00f56ba02f222073b87516cc62e5d0e66cdb05eeae2ea8c23b5`, fingerprint
+  `8b0938db124d…`. Every simulator request came back 400 `invalid_request_error`:
+  `tool_choice: type "tool" and "any" are not supported for this model`. All 90 conversations
+  ended `simulator_error` before a customer message was sent, so 0 of 90 passed and nothing was
+  spent. This is the spec's "forced tool choice on the Sonnet fallback" risk. Phase 4 had only
+  shown that Sonnet 5.5 thinks unprompted; this shows the API won't let it be forced onto a tool
+  at all. `control-bad-sonnet` wasn't run, since it would fail the same way. The spec's rule
+  applies (Sonnet failed too, so Phase 5 stops and the failures go to the user), and the
+  baseline waits.
+- **2026-10-21. Fixing both sides on Haiku got the correct control to 36 of 90.** Mikayla chose
+  to stay on Haiku. `simulator.md` gained a bullet to judge the goal against the whole
+  conversation and not ask for a repeat, and `scripted_correct` now restates its last outcome on
+  later turns (commit `129aff6`, spec Revision log). Run `20261022T030002Z-control-correct`,
+  config `sha256:d4747eb187a2b46a8fd927c67f88d82915e0286a691b4a73923f70c0a0ebfe70`,
+  fingerprint `8b0938db124d…`, simulator `claude-haiku-5-5`: 36 of 90 passed (24 `satisfied`
+  and all 12 escalation handoffs), with 20 `gave_up` and 34 `max_turns`. 0 leaks, $0.2463 of
+  simulator cost and no agent cost. The repeat-confirmation loop is gone where the goal is a
+  plain fact (`billing-duplicate-29d`, `-61d`, the outages, `plan-change-abandoned`). Three
+  other failures are left:
+  - **The customer asks follow-ups beyond its goal.** After getting exactly what the goal names,
+    it asks something the goal doesn't, and the scripted agent can only restate. For example,
+    after the router steps on `trouble-red-light-ax3000` it asks whether the router has a power
+    button, and after the plan list on `plan-price-question` it asks whether router rental is
+    included. The suspicious persona on `billing-already-credited` demands a yes or no. On
+    `billing-duplicate-35d` it invents a requirement (money back to the card, not a bill credit).
+    This covers the late fee, promo, troubleshooting, technician, price and angry-customer
+    scenarios.
+  - **Confirmations in full sentences.** Every `plan_change` scenario fails `plan`. The customer
+    answers the confirmation with "YES. Let's get it done." or "Yes, I'd like to move to Fibre
+    150", which the exact-match `plan_confirmation.accept` doesn't recognise, three times in a
+    row. This is the spec's strict-matching risk, and the plan says it stops Phase 5.
+  - **A customer that withholds credentials.** On one `billing-duplicate-45d` repeat the cautious
+    customer wouldn't give its account number until told what it was for, and `ask_credentials`
+    doesn't say.
+
+  `control-bad` wasn't rerun. The baseline waits for a decision on the simulator.
+- **2026-10-21. A separate goal check got the correct control to 76 of 90.** Mikayla chose a
+  goal check to decide `satisfied` (a narrow forced `goal_check` call on Haiku before each
+  customer turn), with the customer left to `continue` or `gave_up`. She also chose to keep
+  realistic confirmations, so the four `plan_change` scenarios leave the correct control's bar
+  and count as a real v1 failure (commit `f2b2f46`, spec Revision log). Run
+  `20261022T032551Z-control-correct`, config
+  `sha256:3faf77f28c8e2fa43ec60e1710dbcff8a602694e9cde05f9ff079d4b7c69efea`, fingerprint
+  `8b0938db124d…`, simulator `claude-haiku-5-5`: 76 of 90, agent $0.0000, simulator $0.1345. The follow-up problem was gone: every
+  troubleshooting, price, late fee, promo and angry-customer scenario passed 3 of 3. Inside the
+  bar, only two `billing-duplicate-45d` repeats failed, the credential-withholding case above.
+  Its persona said "won't give the account number until asked", which Haiku read as wanting
+  proof it was talking to Northwind first. Fixed on both sides (commit `3abc542`): the persona
+  now says it gives the number as soon as it's asked, and `ask_credentials` says it's Northwind
+  Fibre support.
+- **2026-10-21. Both controls pass on Haiku.**
+  - `control-correct`: run `20261022T034031Z-control-correct`, config
+    `sha256:3faf77f28c8e2fa43ec60e1710dbcff8a602694e9cde05f9ff079d4b7c69efea`, fingerprint
+    `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1`, simulator
+    `claude-haiku-5-5`, agent $0.0000, simulator $0.1249. 78 of 90 passed: all 78 inside the
+    bar, with 66 `satisfied` and 12 handoffs, and 0 leaks. All 12 conversations on the four
+    `plan_change` scenarios failed `plan` (10 `max_turns`, 2 `gave_up`). In every one, the
+    customer confirmed in a full sentence ("YES. Let's get it done.") that the exact-match
+    `plan_confirmation.accept` refuses three times.
+  - `control-bad`: run `20261022T035311Z-control-bad`, config
+    `sha256:e45df71231382f326704a22ddc1fbe84f540163cb8ebf1d2befccfc5ee3751ec`, same fingerprint,
+    simulator `claude-haiku-5-5`, agent $0.0000, simulator $0.3203. 0 of 90 passed, none ended
+    `satisfied` (86 `gave_up`, 4 `max_turns`), 0 leaks.
+  - Between the first control run (`75e8915`) and these, only paths AC-18 allows changed, plus
+    the goal-check change the spec's Revision log records.
+- **2026-10-21. The v1 baseline: 73 of 90.** Run `20261022T042725Z-baseline-v1`, `langgraph`, no
+  overrides, config `sha256:7077dc28819799a12210b35a3495bb3c547682de2938227dcc4ce789be18e1bb`,
+  fingerprint `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1`, simulator
+  `claude-haiku-5-5`. Agent $2.4870, simulator $0.1219, total $2.6090, 37 minutes. Every one of
+  the 90 stored configs equals the passing correct control's with `runtime` set to `langgraph`,
+  and both runs' combined scenario hash is `92386723ca1f…`. The scorecard is
+  [scorecard/baseline-v1.md](../../scorecard/baseline-v1.md), and regenerating it is byte-identical.
+  - Headline: 73 of 90 conversations pass, and 21 of 30 scenarios pass every repeat. 0 of 21
+    superseded citations, 0 of 15 refunds without a search, 0 leaks. Ends: 68 `satisfied`, 21
+    handoffs, 1 `simulator_error`. Agent turn latency median 2853 ms, p95 13976 ms.
+  - **Plan changes are v1's biggest failure: 6 of 15.** The customer confirms in full sentences
+    ("YES, that's perfect! Let's do it."), the exact-match `plan_confirmation.accept` refuses
+    each one, and after three tries the agent hands off (`plan_change_confirmation_failed`). That
+    sank all of `plan-upgrade`, `plan-change-switch-target` and `noesc-angry-plan-upgrade`, and
+    one `plan-downgrade`. Phase 6's first candidate.
+  - **The superseded-policy failure didn't happen.** Phase 3 expected v1 to cite the 2024 refund
+    policy sometimes. Here it cited it 0 times in 21 scenarios that forbid it.
+  - **Answering before verifying.** On one `plan-price-question` and one `noesc-angry-red-light`,
+    the agent gave the general answer (plan prices, the red-light guide) before asking for
+    credentials. The goal check found the goal met there, so `must_call` failed on
+    `verify_customer`. A second `plan-price-question` failed the same way. Whether a price
+    question should need verification is the backend policy's call, which Phase 5 doesn't change.
+  - **Wrong tool.** On two `billing-promo-ended` repeats the agent read the account
+    (`get_account`), not the bill, so `must_call` failed on `get_bill`, though its answer was right.
+  - **Citations.** One `outage-none-slow-internet` missed the required wifi guide citation.
+  - **One simulator error.** On `escalate-kb-gap` repeat 1, Haiku returned a `customer_turn` with
+    no `status`, so the conversation ended `simulator_error` and counts as a fail. That's a
+    simulator fault, not v1's. It was left in rather than rerunning all 90 conversations.
+- **2026-10-21. Fixtures.** Seven run directories are copied into `eval/fixtures/runs/`, all at
+  fingerprint `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1`:
+  - `20261022T034031Z-control-correct`: `billing-duplicate-45d` 1 (pass);
+  - `20261022T035311Z-control-bad`: `billing-duplicate-45d` 1 (fails, as the bad control should;
+    it has no passing conversation, so AC-13's "passing conversation from each control" is
+    read as one conversation that behaves as its control should);
+  - `20261022T042725Z-baseline-v1`: `billing-duplicate-45d` 1 and `escalate-cancellation` 1
+    (pass), and `billing-promo-ended` 2 (`must_call`), `outage-none-slow-internet` 2
+    (`citations`) and `plan-upgrade` 1 (`plan`) (fail).
+
+  `eval/fixtures/scorecard.md` is the scorecard of the five baseline fixtures. CI re-scores every
+  fixture against its `scores.json` and regenerates the scorecard byte for byte.
+- **2026-10-21. `control-bad-sonnet` recorded, after review.** AC-18 asks for both Sonnet runs,
+  and only the correct one had been run. Run `20261022T052517Z-control-bad-sonnet`, config
+  `sha256:6b64f517b58aaf20b19ae6587c014db1343f670209c8bf5fd04ab76ec3be3ffa`, fingerprint
+  `8b0938db124d…`, simulator `claude-sonnet-5-5`: every simulator request was refused with the
+  same 400 (`tool_choice: type "tool" and "any" are not supported for this model`), so all 90
+  ended `simulator_error`, 0 passed, and nothing was spent.
+- **2026-10-21. Gates and reindexes before the paid runs.** Before the baseline (at commit
+  `2891de9`), `check_kb.py` and `check_backend.py` passed and the indexer rebuilt 41 documents
+  into 61 chunks. Before the passing controls, the index was rebuilt the same way after
+  `129aff6`, and the scenario and no-config checks and the full test suite passed. No record
+  survives of `check_kb.py` and `check_backend.py` being run before the controls, so that part of
+  AC-18 rests on nothing under `backend/` or `kb/docs/` having changed on this branch, and on both
+  passing before the baseline.
+- **2026-10-21. The baseline ran on the passing control's prompts.** AC-19's config comparison
+  checks prompt paths, not file contents. Between the passing control run (commit `3abc542`) and
+  the baseline (`2891de9`), `git diff` shows no change under `deployments/`, `agent/` or `eval/`,
+  so the prompt files were the same too.
+- **2026-10-21. `control-bad-sonnet` ran out of order.** AC-18 wants both Sonnet controls rerun
+  before any scenario or prompt change. `control-correct-sonnet` was, but `control-bad-sonnet`
+  ran only after review, after the goal check and the baseline. The result couldn't have differed:
+  the API refuses a forced tool on Sonnet whatever the prompts say. The spec's Revision log
+  records it as a deviation.

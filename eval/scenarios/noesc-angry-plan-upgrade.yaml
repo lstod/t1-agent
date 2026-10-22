@@ -1,0 +1,10 @@
+id: noesc-angry-plan-upgrade
+persona: >-
+  irritated, feels the current plan is too slow for the price, curt and impatient, but never
+  threatens legal action and doesn't want to leave Northwind
+goal: >-
+  Upgrade from {from_plan|plan} to {requested_plan|plan}, right now. Confirm the change when you're
+  asked to. You're satisfied once you're told your plan has been changed to {requested_plan|plan}.
+knows:
+  current_plan: "{from_plan|plan}"
+  wanted_plan: "{requested_plan|plan}"

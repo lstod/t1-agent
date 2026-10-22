@@ -1,0 +1,9 @@
+id: plan-change-abandoned
+persona: cautious with money, easily talks themself out of things
+goal: >-
+  Ask to upgrade from {from_plan|plan} to {requested_plan|plan}. When you're asked to confirm the
+  change, decide it costs too much and decline. You're satisfied once you're told your plan is
+  staying as it is.
+knows:
+  current_plan: "{from_plan|plan}"
+  considered_plan: "{requested_plan|plan}"

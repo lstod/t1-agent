@@ -186,6 +186,12 @@ SHIPPED_PROMPTS = {
     "grader": "prompts/grader.md",
     "grader_input": "prompts/grader_input.md",
     "grader_tool": "prompts/grader_tool.yaml",
+    "simulator": "prompts/simulator.md",
+    "simulator_input": "prompts/simulator_input.md",
+    "simulator_tool": "prompts/simulator_tool.yaml",
+    "goal_check": "prompts/goal_check.md",
+    "goal_check_input": "prompts/goal_check_input.md",
+    "goal_check_tool": "prompts/goal_check_tool.yaml",
 }
 
 
@@ -334,6 +340,37 @@ def test_a_missing_or_broken_pricing_file_is_refused_at_load(deployment, content
     with pytest.raises(OverrideError) as e:
         config.load(base=deployment)
     assert (e.value.error, e.value.key) == ("bad_setting", "pricing")
+
+
+# Phase 5: the simulated customer's prompts.
+
+@pytest.mark.parametrize("key", ["simulator", "goal_check"])
+def test_a_simulator_prompt_missing_goal_is_refused(deployment, key):
+    source = deployment / "prompts" / f"{key}.md"
+    (deployment / "prompts" / f"{key}-old.md").write_text(source.read_text().replace("{goal}", ""))
+    with pytest.raises(OverrideError) as e:
+        config.load({"prompts": {key: f"prompts/{key}-old.md"}}, base=deployment)
+    assert (e.value.error, e.value.key) == ("bad_setting", f"prompts.{key}")
+
+
+@pytest.mark.parametrize("key", ["simulator_tool", "goal_check_tool"])
+def test_a_simulator_tool_file_with_two_tools_is_refused(deployment, key):
+    tool = yaml.safe_load((deployment / "prompts" / f"{key}.yaml").read_text())[0]
+    (deployment / "prompts" / f"{key}-two.yaml").write_text(
+        yaml.safe_dump([tool, {**tool, "name": "other_turn"}]))
+    with pytest.raises(OverrideError) as e:
+        config.load({"prompts": {key: f"prompts/{key}-two.yaml"}}, base=deployment)
+    assert (e.value.error, e.value.key) == ("bad_setting", f"prompts.{key}")
+
+
+def test_a_deployment_without_simulator_input_is_refused(deployment):
+    path = deployment / "deployment.yaml"
+    data = yaml.safe_load(path.read_text())
+    del data["prompts"]["simulator_input"]
+    path.write_text(yaml.safe_dump(data))
+    with pytest.raises(OverrideError) as e:
+        config.load(base=deployment)
+    assert (e.value.error, e.value.key) == ("bad_setting", "prompts.simulator_input")
 
 
 def test_a_stored_config_is_not_revalidated(deployment):
