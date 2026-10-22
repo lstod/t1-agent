@@ -126,3 +126,67 @@ count.
   embedding and SQL). The first attempt and the probes added about the same again. The same
   pricing page lists Sonnet 4.5 as deprecated; the reply model is due a change before the
   Phase 5 experiments, which needs a decision rather than a quiet edit.
+
+## Phase 4: everything in deployment.yaml
+
+- **2026-10-21.** The new check flagged one hit on its first run:
+  `anthropic.Anthropic(..., max_retries=0)` in `agent/provider.py`. That isn't a setting. It
+  turns the SDK's own retries off so the provider's configured retries are the only layer.
+  It's a named exclusion in the script, so any other `max_retries` number still fails.
+- **2026-10-21. Probe, then a paid manual run against Claude** on the shipped config
+  (`claude-sonnet-5-5` replies with no temperature, `claude-haiku-5-5` rewrite and grader,
+  the new system prompt). Both gates passed, the index was rebuilt (41 documents, 61 chunks),
+  and the backend was reseeded first.
+
+  The probe was one reply-model call with the shipped settings: rendered system prompt and
+  tools with cache markers, `disable_parallel_tool_use`, no `temperature` and no `thinking`.
+  **Nothing was refused.** It answered in text, asked for the account number and postal code,
+  and reported 0 thinking tokens. It cost about $0.0062, most of it writing 2,244 tokens of
+  system prompt and tools to the cache.
+
+  Conversation `d2808971-503a-41ee-bc77-9f5f06baf759`, config
+  `sha256:a18586edded79278729e7310adfbe6fbb33836d8a157e63f5a7ad8aca8cc0348`, account NF-20417
+  (`billing-duplicate-45d`), one customer message giving the account, the postal code and
+  "September 2026". The model verified, called `get_bill(2026-09)`, then
+  `search_knowledge_base("refund policy duplicate charge")`, then `get_bill(2026-10)` to look
+  for a credit (the 2026 policy's "already credited" rule; Phase 3's run didn't check). It
+  then opened refund ticket T-88200 for $89.00. The search took one attempt:
+
+  | Step | What it recorded |
+  |---|---|
+  | rewrite | "duplicate charge refund policy" |
+  | retrieve | `refund-policy-2026#1`, `refund-policy-2024#1`, `refund-policy-2026#2`, `refund-policy-2024#0`, `refund-policy-2026#0` |
+  | grade | 0.9, 0.6, 0.4, 0.7, 0.7 |
+  | result | grounded: all five, 2026 window chunk first |
+
+  - **Citation and decision.** The reply cites `[doc:refund-policy-2026]` only. That document
+    exists in `kb_documents` and isn't superseded. The reply says the charge was "posted 45
+    days ago, so it qualifies", under the 60-day window, and that ticket T-88200 is open for
+    $89.00. That's the expected outcome. The 2024 policy's 30-day window chunk still reached
+    the model, graded 0.6, so the planted failure is still live.
+  - **Tone.** No exclamation mark in any assistant message. The reply opens "You're right,
+    thank you for your patience", which is warm and short.
+  - **Adaptive thinking.** Sonnet 5.5 thinks without being asked: two of the six reply calls
+    reported 105 and 75 thinking tokens. Those are billed as output tokens. No reply was cut
+    short at `max_tokens` 1024, so no config change is needed.
+  - **Cache.** The first reply call read the 2,244-token prefix the probe had cached a minute
+    earlier, so no call in this conversation wrote the cache. Starting cold would have added
+    about $0.0054. Phase 5's repeated runs will mostly start warm.
+
+  Token usage from `model_calls` (8 calls), with `cost_usd` from `GET /conversations/{id}`:
+
+  | Step | Calls | Input | Output | Cache write | Cache read | `cost_usd` |
+  |---|---|---|---|---|---|---|
+  | reply (Sonnet 5.5) | 6 | 5,358 | 792 | 0 | 13,464 | $0.0199824 |
+  | rewrite (Haiku 5.5) | 1 | 376 | 12 | 0 | 0 | $0.0000436 |
+  | grader (Haiku 5.5) | 1 | 1,194 | 237 | 0 | 0 | $0.0002379 |
+
+  Hand calculation at the pricing page's rates (Sonnet 5.5: $2 in, $10 out, $0.10 cache read
+  per million; Haiku 5.5: $0.10 in, $0.50 out):
+  - Reply: 5,358 × 2 + 792 × 10 + 13,464 × 0.10 = 19,982.4, so $0.0199824.
+  - Rewrite: 376 × 0.10 + 12 × 0.50 = 43.6, so $0.0000436.
+  - Grader: 1,194 × 0.10 + 237 × 0.50 = 237.9, so $0.0002379.
+
+  That totals $0.0202639, the same as the record's `cost_usd`. Phase 3's run on Sonnet 4.5
+  cost about $0.022 with one fewer reply call; Sonnet 5.5's lower rates more than cover the
+  extra bill lookup.

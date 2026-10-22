@@ -34,7 +34,7 @@ from langgraph.graph.message import add_messages
 from langgraph.types import Command, interrupt
 
 from agent import config as agent_config
-from agent import db
+from agent import db, prompts
 from agent.tools import ToolResult, handoff, plan_change, retrieval, schemas
 from agent.tools import backend as backend_tools
 from agent.tools.backend import Backend, ToolContext
@@ -124,10 +124,12 @@ def build_graph(checkpointer, backend: Backend | None = None, now: Callable[[], 
     def route(state: State, config: RunnableConfig) -> dict:
         cid, cfg, store = conversation(config)
         model = cfg["models"]["reply"]
-        llm = ChatAnthropic(model=model["id"], max_tokens=model["max_tokens"], temperature=model["temperature"])
+        # Sonnet 5.5 refuses temperature, so it's passed only when the config sets one.
+        extra = {"temperature": model["temperature"]} if "temperature" in model else {}
+        llm = ChatAnthropic(model=model["id"], max_tokens=model["max_tokens"], **extra)
         parallel = False if model.get("disable_parallel_tool_use") else None
         bound = llm.bind_tools(schemas.anthropic_tools(cfg), parallel_tool_calls=parallel)
-        system = SystemMessage(content=[{"type": "text", "text": cfg.prompt("system"),
+        system = SystemMessage(content=[{"type": "text", "text": prompts.system_prompt(cfg),
                                          "cache_control": dict(schemas.CACHE_CONTROL)}])
         start = time.monotonic()
         ai = bound.invoke([system, *state.get("messages", [])])

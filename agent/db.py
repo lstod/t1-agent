@@ -17,6 +17,8 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
+from agent import config, provider
+
 APPLICATION_NAME = "t1-agent"
 MIGRATIONS = Path(__file__).parent / "migrations"
 
@@ -163,7 +165,9 @@ class Store:
         )
 
     def record(self, cid: str) -> dict | None:
-        """The full conversation as GET /conversations/{id} returns it."""
+        """The full conversation as GET /conversations/{id} returns it. Cost is worked out
+        here from the stored usage and today's pricing.yaml, so a corrected rate fixes old
+        records too; a model with no price gets null, and so does the total."""
         conv = self.conversation(cid)
         if conv is None:
             return None
@@ -176,6 +180,11 @@ class Store:
             "SELECT seq, step, model, usage, latency_ms FROM model_calls WHERE conversation_id = %s ORDER BY seq",
             (cid,))
         handoff = self._one("SELECT reason, summary, created_at FROM handoffs WHERE conversation_id = %s", (cid,))
+        pricing = provider.load_pricing(config.deployment_dir())
+        for call in model_calls:
+            usage = provider.Usage.from_stored(call["usage"])
+            call["cost_usd"] = usage.cost(call["model"], pricing) if provider.priced(pricing, call["model"]) else None
+        costs = [call["cost_usd"] for call in model_calls]
         return {
             "id": str(conv["id"]),
             "runtime": conv["runtime"],
@@ -187,6 +196,7 @@ class Store:
             "messages": [{**m, "created_at": m["created_at"].isoformat()} for m in messages],
             "tool_calls": tool_calls,
             "model_calls": model_calls,
+            "cost_usd": None if None in costs else sum(costs, 0.0),
             "handoff": {**handoff, "created_at": handoff["created_at"].isoformat()} if handoff else None,
         }
 

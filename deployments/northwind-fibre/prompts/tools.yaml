@@ -81,6 +81,6 @@
   input_schema:
     type: object
     properties:
-      reason: {type: string, description: "Why a human is needed"}
-      summary: {type: string, description: "What a human agent needs to know, including whether the customer is verified"}
+      reason: {type: string, description: "Why a human is needed. When an escalation rule applies, its reason word exactly as written."}
+      summary: {type: string, description: "The handoff summary described in your instructions."}
     required: [reason, summary]

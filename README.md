@@ -7,11 +7,13 @@ configuration. Built twice, on LangGraph and by hand, behind one interface.
 
 All data is synthetic.
 
-**Status:** Phases 1 and 2 are done. Phase 1: Postgres, the Go backend, the deterministic
+**Status:** Phases 1 to 4 are done. Phase 1: Postgres, the Go backend, the deterministic
 seed and the knowledge base. Phase 2: the agent API, the `AgentRuntime` interface and the
 LangGraph v1 runtime, with the plan-change confirmation, tested against a fake model in CI and
-run against Claude by hand ([evidence](docs/evidence/README.md)). The remaining phases are
-planned in [docs/build-plan.md](docs/build-plan.md).
+run against Claude by hand ([evidence](docs/evidence/README.md)). Phase 3: agentic RAG over
+the knowledge base. Phase 4: every prompt, model id and setting in `deployment.yaml`, with a
+CI check that keeps them out of the code. The remaining phases are planned in
+[docs/build-plan.md](docs/build-plan.md).
 
 ## Run it
 
@@ -21,6 +23,7 @@ Everything runs in Docker. Nothing needs to be installed on the host except Dock
 docker compose up -d --build db backend    # Postgres + Northwind backend on :8081
 docker compose run --rm checks             # backend gate
 docker compose run --rm --no-deps checks python scripts/check_kb.py   # knowledge base gate
+docker compose run --rm --no-deps checks python scripts/check_no_config_in_code.py   # no config in code
 docker compose run --rm gotest             # go vet + go test
 docker compose run --rm seed               # reseed northwind and print its fingerprint
 ```
@@ -63,7 +66,7 @@ curl -s $A/conversations/$C | jq                                # transcript, to
 |---|---|
 | `POST /conversations` | Optional `{"scenario", "overrides"}`. Overrides only with `AGENT_ALLOW_OVERRIDES=1`; prompt paths must stay inside the deployment's `prompts/`, and `plan_confirmation` can't be overridden |
 | `POST /conversations/{id}/messages` | Server-sent events: `tool_call`, `tool_result`, `message`, `handoff`, and one final `done` |
-| `GET /conversations/{id}` | Transcript, tool calls with arguments, results and latency, model calls with usage, handoff, config hash |
+| `GET /conversations/{id}` | Transcript, tool calls with arguments, results and latency, model calls with usage and `cost_usd`, total `cost_usd`, handoff, config hash |
 
 A plan change never happens on the model's say-so. `change_plan` reads the plan name and
 price back to the customer, and only a reply from the configured yes set
@@ -92,6 +95,30 @@ changed; re-run the indexer.
 The baseline is vector search with superseded documents included, so the 2024 refund policy
 can still reach the model. Phase 5 measures whether `exclude_superseded` or `hybrid` fixes it.
 
+### Configuration
+
+Everything the agent's behaviour depends on lives in `deployments/northwind-fibre/`:
+
+- `deployment.yaml`: the persona (name and tone), escalation rules, `max_turns`, one entry
+  per model step (`reply`, `rewrite`, `grader`, `simulator`, `judge`), `provider` timeouts
+  and retries, the "no relevant documents" text, the plan-change confirmation and
+  `retrieval`.
+- `prompts/`: the system prompt, rendered from `{persona_name}`, `{tone}`,
+  `{escalation_rules}` (from `escalation.md`) and `{handoff_summary}`; the tool definitions;
+  and the rewrite and grader prompts, message templates and grading tool.
+- `pricing.yaml`: USD per million tokens per model. `GET /conversations/{id}` prices each
+  model call from its recorded usage, so a corrected rate fixes old records too.
+
+The whole config is checked when a conversation starts: known keys with exact types, every
+model priced, and the system prompt's placeholders present. A bad value is refused with
+`bad_setting` and the dotted key. Unknown keys are kept and hashed, except under
+`retrieval`. The config hash covers the effective config and every prompt file it names.
+
+No step sets `temperature`. Sonnet 5.5 and Haiku 5.5 refuse it, and the installed SDK has no
+parameter for it. The rewrite and grader calls go through `agent/provider.py`, which has the
+only retry layer (the SDK's own retries are off). `scripts/check_no_config_in_code.py`
+fails CI if a model id, a setting number or long prompt-like text appears in the Python.
+
 ## Layout
 
 ```text
@@ -106,16 +133,18 @@ backend/        Go service (module github.com/lstod/t1-agent/backend)
 agent/          Python agent service
   app.py          FastAPI routes; know only the AgentRuntime interface
   runtime.py      AgentRuntime, Event, runtime factory
-  config.py       deployment.yaml loading, overrides, config hash
+  config.py       deployment.yaml loading, validation, overrides, config hash
+  prompts.py      system-prompt rendering
+  provider.py     model provider (Anthropic): retries, usage and cost
   db.py           agent schema, migrations, conversation records
   tools/          shared by every runtime: backend client, tool schemas, plan-change confirmation, handoff, retrieval
   langgraph/      v1 runtime: the graph and its PostgresSaver checkpointer
   tests/          pytest suite and the fake Anthropic Messages API
-deployments/northwind-fibre/  deployment.yaml and prompts/
+deployments/northwind-fibre/  deployment.yaml, pricing.yaml and prompts/
 db/init/        roles and schemas (agent role has no grant on northwind)
 kb/docs/        41 knowledge base documents with front matter
 kb/indexer.py   chunks, embeds and indexes kb/docs into the agent schema
-scripts/        check_backend.py, check_kb.py
+scripts/        check_backend.py, check_kb.py, check_no_config_in_code.py
 docs/           build plan, evidence log
 ```
 

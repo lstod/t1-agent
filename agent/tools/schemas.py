@@ -1,4 +1,5 @@
-"""Tool schemas, loaded from the deployment's tools.yaml so their descriptions are config."""
+"""Tool schemas, loaded from the deployment's tools.yaml (and grader_tool.yaml) so their
+descriptions are config."""
 
 from __future__ import annotations
 
@@ -11,8 +12,8 @@ from agent.config import Config
 CACHE_CONTROL = {"type": "ephemeral"}
 
 
-def load(cfg: Config) -> list[dict]:
-    tools = yaml.safe_load(cfg.prompt("tools"))
+def load(cfg: Config, key: str = "tools") -> list[dict]:
+    tools = yaml.safe_load(cfg.prompt(key))
     return [{"name": t["name"], "description": t["description"], "input_schema": t["input_schema"]} for t in tools]
 
 

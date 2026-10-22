@@ -74,7 +74,7 @@ def test_model_request_shape(agent, fake, upgrade):
     assert len(fake.requests) == 3
     for req in fake.requests:
         body = req["body"]
-        assert body["model"] == "claude-sonnet-4-5-20250929"
+        assert body["model"] == "claude-sonnet-5-5"
         assert isinstance(body["system"], list)
         assert body["system"][-1]["cache_control"] == {"type": "ephemeral"}
         assert body["tools"][-1]["cache_control"] == {"type": "ephemeral"}
@@ -251,7 +251,7 @@ def test_get_returns_the_full_record(agent, fake, upgrade):
     agent.send(cid, "yes")
     rec = agent.get(cid)
     assert set(rec) == {"id", "runtime", "status", "scenario", "run_id", "config_hash", "config", "messages",
-                        "tool_calls", "model_calls", "handoff"}
+                        "tool_calls", "model_calls", "cost_usd", "handoff"}
     assert rec["runtime"] == "langgraph" and rec["scenario"] == "plan-upgrade" and rec["run_id"] is None
     assert rec["config_hash"].startswith("sha256:") and rec["config"]["runtime"] == "langgraph"
     assert [m["seq"] for m in rec["messages"]] == list(range(1, len(rec["messages"]) + 1))

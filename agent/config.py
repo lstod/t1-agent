@@ -2,8 +2,13 @@
 
 The hash covers the effective config and the bytes of every prompt file it names, so editing
 a prompt changes the hash. Prompt paths can only point inside the deployment's prompts/
-folder, the plan-change confirmation settings can't be overridden, and the retrieval
-settings are checked with exact types and bounds.
+folder, and the plan-change confirmation settings can't be overridden.
+
+load() validates the whole config before a conversation starts: known keys with exact types
+and bounds, every model priced, the placeholders the system prompt needs. Unknown keys are
+kept and hashed, except under `retrieval`, where one would claim a setting nothing reads.
+from_stored() doesn't validate, so a later edit to pricing.yaml or a prompt never breaks a
+conversation that's already open.
 """
 
 from __future__ import annotations
@@ -18,8 +23,15 @@ from typing import Any
 
 import yaml
 
+from agent import prompts, provider
+
 DEPLOYMENTS = Path(__file__).resolve().parent.parent / "deployments"
 LOCKED_KEYS = ("plan_confirmation",)
+MODEL_STEPS = ("reply", "rewrite", "grader", "simulator", "judge")
+REQUIRED_PROMPTS = ("system", "escalation", "handoff_summary", "tools", "plan_confirmation",
+                    "plan_confirmation_retry", "plan_confirmation_expired", "rewrite", "rewrite_input",
+                    "grader", "grader_input", "grader_tool")
+PLACEHOLDERS = {"system": prompts.SYSTEM_PLACEHOLDERS, "escalation": prompts.ESCALATION_PLACEHOLDERS}
 
 
 class OverrideError(Exception):
@@ -125,6 +137,99 @@ def validate_retrieval(data: dict) -> None:
             raise OverrideError("bad_setting", f"retrieval.{key}")
 
 
+def _text(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _texts(value: Any) -> bool:
+    return isinstance(value, list) and bool(value) and all(_text(v) for v in value)
+
+
+def _accept(value: Any) -> bool:
+    # A bare YAML yes/no key loads as True/False, which this refuses.
+    return (isinstance(value, dict) and set(value) == {"yes", "no"}
+            and all(isinstance(v, list) and v and all(isinstance(s, str) for s in v) for v in value.values()))
+
+
+SETTING_RULES: dict[str, Any] = {
+    "name": _text,
+    "runtime": _text,
+    "persona.name": _text,
+    "persona.tone": _text,
+    "escalation.always": _texts,
+    "escalation.after_failed_verifications": lambda v: _integer(v, 1, 10),
+    "max_turns": lambda v: _integer(v, 1, 100),
+    "provider.timeout_s": lambda v: _number(v, 0, 600) and v > 0,
+    "provider.max_attempts": lambda v: _integer(v, 1, 10),
+    "provider.backoff_s": lambda v: _number(v, 0, 60),
+    "provider.backoff_max_s": lambda v: _number(v, 0, 60),
+    "messages.no_results": _text,
+    "plan_confirmation.accept": _accept,
+    "plan_confirmation.max_unrecognised": lambda v: _integer(v, 1, 10),
+}
+
+_MISSING = object()
+
+
+def _at(data: dict, dotted: str) -> Any:
+    node: Any = data
+    for part in dotted.split("."):
+        if not isinstance(node, dict) or part not in node:
+            return _MISSING
+        node = node[part]
+    return node
+
+
+def validate_settings(data: dict) -> None:
+    for key, ok in SETTING_RULES.items():
+        if not ok(_at(data, key)):
+            raise OverrideError("bad_setting", key)
+
+
+def validate_models(data: dict, pricing: dict) -> None:
+    """Every step priced and bounded. A temperature on a provider step is refused when the
+    SDK can't send it, rather than dropped; the reply step's goes to ChatAnthropic as is."""
+    models = data.get("models")
+    if not isinstance(models, dict):
+        raise OverrideError("bad_setting", "models")
+    for step in MODEL_STEPS:
+        model = models.get(step)
+        key = f"models.{step}"
+        if not isinstance(model, dict):
+            raise OverrideError("bad_setting", key)
+        if not (_text(model.get("id")) and provider.priced(pricing, model["id"])):
+            raise OverrideError("bad_setting", f"{key}.id")
+        if not _integer(model.get("max_tokens"), 1, 8192):
+            raise OverrideError("bad_setting", f"{key}.max_tokens")
+        if "temperature" in model and not (
+                _number(model["temperature"], 0, 1) and (step == "reply" or provider.accepts_temperature())):
+            raise OverrideError("bad_setting", f"{key}.temperature")
+        if step == "reply" and not isinstance(model.get("disable_parallel_tool_use", False), bool):
+            raise OverrideError("bad_setting", f"{key}.disable_parallel_tool_use")
+
+
+def validate_prompts(data: dict, base: Path) -> None:
+    prompts_ = data.get("prompts")
+    if not isinstance(prompts_, dict):
+        raise OverrideError("bad_prompt_path", "prompts")
+    for key, raw in prompts_.items():
+        resolve_prompt(base, key, raw)
+    for key in REQUIRED_PROMPTS:
+        if key not in prompts_:
+            raise OverrideError("bad_setting", f"prompts.{key}")
+    for key, names in PLACEHOLDERS.items():
+        text = resolve_prompt(base, key, prompts_[key]).read_text()
+        if any("{" + name + "}" not in text for name in names):
+            raise OverrideError("bad_setting", f"prompts.{key}")
+
+
+def validate(data: dict, base: Path) -> None:
+    validate_settings(data)
+    validate_models(data, provider.load_pricing(base))
+    validate_retrieval(data)
+    validate_prompts(data, base)
+
+
 def locked_key(overrides: dict, path: str = "") -> str | None:
     """The first override key that touches the plan-change confirmation: the
     plan_confirmation section, or a prompt whose key starts with plan_confirmation."""
@@ -144,7 +249,7 @@ def load(overrides: dict | None = None, base: Path | None = None) -> Config:
         if key := locked_key(overrides):
             raise OverrideError("override_not_allowed", key)
         data = deep_merge(data, overrides)
-    validate_retrieval(data)
+    validate(data, base)
     return build(data, base)
 
 

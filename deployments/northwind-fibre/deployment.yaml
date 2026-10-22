@@ -1,28 +1,44 @@
-# Phase 2 reads what the agent needs to hold a plan-change conversation; Phase 3 adds
-# retrieval. Phase 4 moves the remaining prompt text, model ids and numbers in here.
+# Everything the agent's behaviour depends on: prompt text lives in the files under prompts:,
+# and every model id and number is here. agent/config.py validates it when a conversation
+# starts; scripts/check_no_config_in_code.py keeps it out of the Python.
 name: northwind-fibre
 runtime: langgraph
+persona:
+  name: Nora
+  tone: warm, brief, no exclamation marks
+escalation:
+  # Rendered into the system prompt; the model decides, and the tool layer doesn't count.
+  always: [cancellation, legal_threat, bereavement]
+  after_failed_verifications: 2
+max_turns: 14                  # read by Phase 5's harness; nothing enforces it in Phase 4
+# No step sets temperature: Sonnet 5.5 and Haiku 5.5 refuse it, and the SDK has no parameter for it.
 models:
-  reply:
-    id: claude-sonnet-4-5-20250929
-    max_tokens: 1024
-    temperature: 0
-    disable_parallel_tool_use: true
-  # Haiku 5.5 refuses temperature ("deprecated for this model"), so these set none.
-  rewrite:
-    id: claude-haiku-5-5
-    max_tokens: 128
-  grader:
-    id: claude-haiku-5-5
-    max_tokens: 512
+  reply:     {id: claude-sonnet-5-5, max_tokens: 1024, disable_parallel_tool_use: true}
+  rewrite:   {id: claude-haiku-5-5, max_tokens: 128}
+  grader:    {id: claude-haiku-5-5, max_tokens: 512}
+  simulator: {id: claude-haiku-5-5, max_tokens: 512}
+  judge:     {id: claude-sonnet-5-5, max_tokens: 1024}
+# The rewrite and grader calls; the reply call keeps ChatAnthropic's own limits.
+provider:
+  timeout_s: 30                # per request
+  max_attempts: 3              # first try plus two retries, as the SDK did
+  backoff_s: 0.5
+  backoff_max_s: 8
+messages:
+  no_results: no relevant documents
 prompts:
   system: prompts/system.md
+  escalation: prompts/escalation.md
+  handoff_summary: prompts/handoff_summary.md
   tools: prompts/tools.yaml
   plan_confirmation: prompts/plan_confirmation.md
   plan_confirmation_retry: prompts/plan_confirmation_retry.md
   plan_confirmation_expired: prompts/plan_confirmation_expired.md
   rewrite: prompts/rewrite.md
+  rewrite_input: prompts/rewrite_input.md
   grader: prompts/grader.md
+  grader_input: prompts/grader_input.md
+  grader_tool: prompts/grader_tool.yaml
 # Not overridable per conversation: these settings carry the plan-change policy.
 plan_confirmation:
   accept:

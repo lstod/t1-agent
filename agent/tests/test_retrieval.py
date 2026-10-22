@@ -7,8 +7,9 @@ import ast
 from pathlib import Path
 
 import pytest
+import yaml
 
-from agent import config, db
+from agent import config, db, provider
 from agent.tests.fake_anthropic import error, text, tool
 from agent.tools import retrieval
 from agent.tools.retrieval import Chunk
@@ -112,9 +113,9 @@ def test_index_problems(conn, cfg, change, expected):
 def sdk(fake, monkeypatch):
     monkeypatch.setenv("ANTHROPIC_BASE_URL", fake.url)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
-    retrieval.client.cache_clear()
+    provider.provider_for.cache_clear()
     yield fake
-    retrieval.client.cache_clear()
+    provider.provider_for.cache_clear()
 
 
 def chunks_of(n: int) -> list[Chunk]:
@@ -129,11 +130,15 @@ def test_rewrite_request(sdk, cfg):
     assert (out.step, out.model) == ("rewrite", "claude-haiku-5-5") and out.tokens == 120
     body = sdk.requests[0]["body"]
     assert body["model"] == "claude-haiku-5-5" and body["max_tokens"] == 128 and "temperature" not in body
-    assert body["system"] == cfg.prompt("rewrite")
+    assert body["system"] == [{"type": "text", "text": cfg.prompt("rewrite")}]
     content = body["messages"][0]["content"]
     for part in ("Customer: I was charged twice", "Assistant: Let me check.", "refund for duplicate charge",
                  "Section: policy", "- refund policy"):
         assert part in content
+    assert content == (cfg.prompt("rewrite_input").rstrip("\n")
+                       .replace("{conversation}", "Customer: I was charged twice\nAssistant: Let me check.")
+                       .replace("{query}", "refund for duplicate charge").replace("{section}", "policy")
+                       .replace("{tried}", "- refund policy"))
     assert "tools" not in body and "cache_control" not in str(body)
 
 
@@ -148,12 +153,16 @@ def test_grade_request_and_scores(sdk, cfg):
     out = retrieval.grade("refund for duplicate charge", chunks_of(3), cfg)
     assert out.scores == [0.1, 0.9, 0.0] and out.model == "claude-haiku-5-5"
     body = sdk.requests[0]["body"]
-    assert body["model"] == "claude-haiku-5-5" and body["system"] == cfg.prompt("grader")
+    assert body["model"] == "claude-haiku-5-5" and body["system"] == [{"type": "text", "text": cfg.prompt("grader")}]
     assert body["tool_choice"] == {"type": "tool", "name": "record_grades"}
-    assert [t["name"] for t in body["tools"]] == ["record_grades"]
+    assert body["tools"] == yaml.safe_load(cfg.prompt("grader_tool"))
+    assert "temperature" not in body and "cache_control" not in str(body)
     content = body["messages"][0]["content"]
     assert "Question: refund for duplicate charge" in content
     assert "[1] Title 1\ntext 1" in content and "[3] Title 3\ntext 3" in content
+    passages = "\n\n".join(f"[{i}] Title {i}\ntext {i}" for i in (1, 2, 3))
+    assert content == (cfg.prompt("grader_input").rstrip("\n").replace("{query}", "refund for duplicate charge")
+                       .replace("{passages}", passages))
 
 
 def test_a_top_k_override_changes_what_the_grader_sees(sdk, conn):
@@ -191,7 +200,7 @@ def test_model_errors_after_the_sdk_retries(sdk, cfg):
     sdk.script(error(500, times=3))
     with pytest.raises(retrieval.ModelError):
         retrieval.rewrite([], "q", None, [], cfg)
-    assert len(sdk.requests) == 3
+    assert len(sdk.requests) == cfg["provider"]["max_attempts"] == 3
 
 
 # Decisions
@@ -233,3 +242,18 @@ def test_retrieval_imports_no_agent_framework():
     modules |= {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module}
     assert not any(m.split(".")[0] in ("langgraph", "langchain", "langchain_core", "langchain_anthropic")
                    for m in modules)
+    assert "anthropic" not in {m.split(".")[0] for m in modules}
+
+
+@pytest.mark.parametrize("module", ["provider", "prompts", "config"])
+def test_shared_modules_import_no_agent_framework(module):
+    tree = ast.parse((Path(retrieval.__file__).parents[1] / f"{module}.py").read_text())
+    modules = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+    modules |= {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module}
+    assert not any(m.split(".")[0] in ("langgraph", "langchain", "langchain_core", "langchain_anthropic")
+                   for m in modules)
+
+
+def test_an_overridden_no_results_message_is_the_exhausted_result():
+    cfg = config.load({"messages": {"no_results": "nothing found"}})
+    assert retrieval.tool_result([attempt([0.1] * 3)] * 3, cfg)["message"] == "nothing found"

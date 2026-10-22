@@ -1,0 +1,5 @@
+# USD per million tokens, from docs.anthropic.com/en/docs/about-claude/pricing on 2026-10-21.
+# cache_write is the 5-minute rate. Haiku 5.5 rates are for prompts up to 100,000 tokens.
+claude-sonnet-5-5:          {input: 2.00, output: 10.00, cache_write: 2.50,  cache_read: 0.10}
+claude-haiku-5-5:           {input: 0.10, output: 0.50,  cache_write: 0.125, cache_read: 0.01}
+claude-sonnet-4-5-20250929: {input: 3.00, output: 15.00, cache_write: 3.75,  cache_read: 0.30}
