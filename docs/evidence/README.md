@@ -420,3 +420,18 @@ count.
   "Sorry about the confusion… YES, please move me to Fibre 150") or end with a question ("I'm
   replying YES, I want the Fibre 1000 plan… Is it switched over now?"), so `first_word` refuses
   them, as specified. Stopped at the T15 gate and taken to Liam.
+- **2026-10-22. Liam's two decisions.** First, `first_word` now looks at every sentence: the
+  first sentence a listed reply leads decides, and a `?` refuses a yes only when it comes
+  before the end of that sentence (option a, `eb3f7d2`). This touches `agent/`, so
+  `plan-change-before` reruns on the new code. Second, the judge gets its own `max_tokens`
+  (2048) in `judge.yaml` and is asked again once when its verdicts are unusable (option b,
+  `ae44f9c`). The `max_tokens` override is applied in `eval/rubric/judge.py` rather than
+  `agent/provider.py`, so neither the agent's config hash nor `code_sha256` changes.
+- **2026-10-22. Judge validation, fourth run: passed.** Judge
+  `sha256:cfb1b63665f82249e02e1becd472d1ff0d7e9fff7198c81f7ac88703d66fac3d`, at `ae44f9c`: 24
+  transcripts and 43 defect copies, 67 model calls (so no request needed asking again), $0.7312,
+  no parse errors. `grounded` 17 of 20 and 15 of 15, `handoff_summary` 8 of 9 and 8 of 9,
+  `tone` 24 of 24 and 19 of 19. Every dimension clears 0.8 on both. The judge disagrees with
+  Liam's labels on four `grounded` fails (it passed them) and on `escalate-bereavement-1`'s
+  handoff (it wants the customer named). `report.md` and `result.json` are committed. Across
+  four runs, the judge validation calls cost $2.89.
