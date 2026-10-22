@@ -449,3 +449,12 @@ count.
   `gave_up` and 4 `max_turns`, none `satisfied`. With the 88 of 90 above, the control gate
   (AC-19 as revised) is met. An earlier `control-bad` run on `bb83acb` was stopped partway when
   the rule changed and doesn't count.
+- **2026-10-22. `plan-change-before` rerun: 76 of 90.** Approved by Liam because the rule
+  change moved `code_sha256`. Run `20261022T172328Z-plan-change-before`, config
+  `sha256:470efa32…` (`match: exact`, committed at `3c0df33`), code
+  `sha256:dc3f726f…`, the same code as the controls. Agent $2.4678, simulator $0.1290, total
+  $2.5968. 14 failures: `plan-downgrade` 3, `billing-duplicate-55d`, `plan-change-switch-target`
+  and `trouble-red-light-ax3000-pro` 2 each, and one each in `billing-promo-ended`,
+  `noesc-angry-plan-upgrade`, `outage-resolved-still-down`, `plan-price-question` and
+  `plan-upgrade`. This run replaces the 74 of 90 run as the comparison's before arm, since
+  `compare` takes the latest run of each experiment.
