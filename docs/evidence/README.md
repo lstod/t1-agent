@@ -458,3 +458,16 @@ count.
   `noesc-angry-plan-upgrade`, `outage-resolved-still-down`, `plan-price-question` and
   `plan-upgrade`. This run replaces the 74 of 90 run as the comparison's before arm, since
   `compare` takes the latest run of each experiment.
+- **2026-10-22. `plan-change-after`: 87 of 90.** Run `20261022T180253Z-plan-change-after`,
+  config `sha256:ccc61fb0…` (`match: first_word`, committed at `ae8e6fb`), the same code as
+  the before arm. Agent $2.3755, simulator $0.0965, total $2.4720. Three failures:
+  `plan-change-switch-target` 3 (`plan`), `plan-price-question` 1 (`must_call`) and
+  `trouble-slow-wifi-ax3000-pro` 1 (`citations`). In the `plan` failure, the customer agreed to
+  Fibre 1000 six times, but always after filler inside the same sentence ("Oh, yes, sorry, um,
+  YES.", "Plain yes, there we go.", "So to be clear: YES"). Each round of three ended
+  `no_clear_answer` with `changed: false`, so no plan was changed without a yes.
+- **2026-10-22. Plan-change scorecard: picked `plan-change-after`.** `scorecard/plan-change.md`
+  and `.png`. `confirmation_failures` 11 to 4 of 13 (real difference 4), `passes` 76 to 87 of
+  90, `over_escalation` 6 to 1 of 78, `fails:plan` 7 to 1 of 90. Every metric moved past its
+  real difference in the better direction, so the hypothesis stands. `match: first_word` stays
+  in `deployment.yaml`, and `plan-change-after` is the before arm for experiments 2 to 4.
