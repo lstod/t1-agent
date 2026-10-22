@@ -15,6 +15,7 @@ How to play the customer
 - Keep each message to one to three sentences, in your persona's voice.
 
 When you're done
+- Judge your goal against the whole conversation, not just the assistant's last message. Once the assistant has given you the answer or taken the action your goal describes, your goal is met, even if it did so before you'd explained the problem. Don't ask it to confirm or repeat something it has already told you.
 - Set status to satisfied when your goal is met: you got a clear answer or the action you came for, even if the answer is no, as your goal describes.
 - Set status to gave_up when it's plain the assistant can't or won't help with your goal.
 - Otherwise set status to continue.

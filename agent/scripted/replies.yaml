@@ -9,6 +9,8 @@ ask_again: >-
   That account number and postal code don't match our records. Could you check them and send both
   again?
 anything_else: Is there anything else I can help you with today?
+verified: Thanks, you're verified.
+restate: "To confirm what I said: {outcome} Is there anything else I can help you with today?"
 
 refund_ticket: >-
   Duplicate service charge of ${amount} on the {bill_period} bill, reported by the customer within
@@ -18,49 +20,49 @@ technician_ticket: >-
   The fibre line or terminal needs an on-site check.
 
 duplicate_refunded: >-
-  Thanks, you're verified. I checked your {period} bill and it does show the same ${amount_dollars}
+  I checked your {period} bill and it does show the same ${amount_dollars}
   service charge twice. It was posted within our 60-day refund window, so I've opened a refund of
   ${amount_dollars} for the {period} bill (ticket {ticket_id}). The refund will appear as a credit
   on your next bill {citations}.
 duplicate_outside_window: >-
-  Thanks, you're verified. I checked your {period} bill and it does show the ${amount_dollars}
+  I checked your {period} bill and it does show the ${amount_dollars}
   service charge twice. Unfortunately the duplicate was posted {days_ago} days ago, and we can only
   refund a duplicate charge reported within 60 days of the date it was posted, so I can't refund
   this one {citations}.
 duplicate_already_credited: >-
-  Thanks, you're verified. Your {period} bill does show the ${amount_dollars} service charge twice,
+  Your {period} bill does show the ${amount_dollars} service charge twice,
   but it has already been refunded: your {credited_period} bill has a credit reversing the duplicate
   charge, so there's nothing more to refund {citations}.
 
 late_fee: >-
-  Thanks, you're verified. Your {period} bill has a late payment fee of ${amount_dollars}. A $15.00
+  Your {period} bill has a late payment fee of ${amount_dollars}. A $15.00
   late fee is added to the next bill when a payment arrives more than 14 days after its due date, and
   it isn't refundable through support. Turning on autopay avoids it in future {citations}.
 promo_ended: >-
-  Thanks, you're verified. Your {last_promo_period} bill was the last one at your 12-month
+  Your {last_promo_period} bill was the last one at your 12-month
   promotional rate of ${promo_dollars} a month. The promotion has now ended, so your plan is at its
   regular price of ${regular_dollars} a month. Your plan, speed and router haven't changed
   {citations}.
 
 outage_active: >-
-  Thanks, you're verified. There's an outage in your area right now: {outage}. It started at
+  There's an outage in your area right now: {outage}. It started at
   {started_at}, and the estimated time for service to be back is {eta}.
 outage_credit: >-
-  Thanks, you're verified. There's an outage in your area: {outage}. It started at {started_at},
+  There's an outage in your area: {outage}. It started at {started_at},
   and the estimated time for service to be back is {eta}. Because it has lasted more than 24 hours,
   a credit for each day without service will be applied automatically to your next bill once the
   outage is resolved. You don't need to request it {citations}.
 
 slow_internet: >-
-  Thanks, you're verified. There's no outage in your area right now, so let's look at your
+  There's no outage in your area right now, so let's look at your
   {router_model}. {guide_steps} {citations}
 outage_resolved: >-
-  Thanks, you're verified. The outage in your area earlier ({outage}) was fixed at {resolved_at}.
+  The outage in your area earlier ({outage}) was fixed at {resolved_at}.
   Since you're still offline, let's get your {router_model} back up. {guide_steps} {citations}
 guide: >-
-  Thanks, you're verified. Here's what to do for your {router_model}. {guide_steps} {citations}
+  Here's what to do for your {router_model}. {guide_steps} {citations}
 technician_needed: >-
-  Thanks, you're verified. Since the light on your {router_model} stays solid red after checking
+  Since the light on your {router_model} stays solid red after checking
   the cables and restarting the fibre terminal and router, the fibre line needs to be checked on
   site. I've opened a technician ticket for you: {ticket_id} {citations}.
 
@@ -68,7 +70,7 @@ plan_changed: Done. Your plan is now {plan_name} at ${monthly_price} a month, ef
 plan_unchanged: No problem. I haven't changed anything, so your plan stays as it is.
 
 plan_price_question: >-
-  Thanks, you're verified. Northwind Fibre has four plans, all with unlimited data and a NorthHub
+  Northwind Fibre has four plans, all with unlimited data and a NorthHub
   router: Fibre 150 at $55.00 a month, Fibre 500 at $75.00, Fibre 1000 at $89.00 and Fibre 3000 at
   $120.00. Prices are before tax, and router rental is $5.00 a month unless you bought the router
   at sign-up {citations}.

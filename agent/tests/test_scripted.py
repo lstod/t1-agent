@@ -151,6 +151,20 @@ def test_a_full_sentence_confirmation_is_asked_again_then_passes(agent_overrides
     assert [st["match"] for st in change["steps"] if st["step"] == "reply"] == ["unrecognised", "yes"]
 
 
+def test_a_later_message_gets_the_outcome_restated(agent_overrides):
+    reseed()
+    plant, _ = oracle("billing-duplicate-29d")
+    first = script(plant)[0]
+    record, turns = drive(agent_overrides, "scripted_correct", "billing-duplicate-29d",
+                          [first, "Can you confirm the refund is really happening?"])
+    outcome = turns[0].of("message")[-1]["text"]
+    assert outcome.startswith("Thanks, you're verified. ")
+    [again] = turns[1].of("message")
+    assert again["kind"] == "reply" and outcome.removeprefix("Thanks, you're verified. ") in again["text"]
+    assert turns[1].of("tool_call") == []
+    assert len(record["tool_calls"]) == len(turns[0].of("tool_call"))
+
+
 def test_tool_call_ids_are_scripted(agent_overrides):
     reseed()
     plant, _ = oracle("billing-late-fee")

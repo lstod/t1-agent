@@ -190,3 +190,43 @@ count.
   That totals $0.0202639, the same as the record's `cost_usd`. Phase 3's run on Sonnet 4.5
   cost about $0.022 with one fewer reply call; Sonnet 5.5's lower rates more than cover the
   extra bill lookup.
+
+## Phase 5: simulator, scenarios, rubric, controls and the v1 baseline
+
+- **2026-10-21. The spec's run command turned overrides back off.** The spec says to start the
+  agent with `AGENT_ALLOW_OVERRIDES=1 docker compose up -d agent`, then run
+  `docker compose run --rm harness ...`. The second command re-reads `docker-compose.yml`
+  without the variable, sees the agent's environment has changed (`${AGENT_ALLOW_OVERRIDES:-0}`
+  is now 0), and recreates the agent container before the harness starts. The first
+  `control-correct` attempt (`20261022T024905Z-control-correct`) stopped at its first
+  `POST /conversations` with 403 `overrides_disabled`, as the harness is meant to, and spent
+  nothing. Fixed by setting the variable on the harness command too:
+  `AGENT_ALLOW_OVERRIDES=1 docker compose run --rm harness python -m eval.harness ...`. The
+  README gives that form.
+- **2026-10-21. The correct control failed on Haiku: the simulated customer wouldn't take yes
+  for an answer.** Run `20261022T024921Z-control-correct`, config
+  `sha256:d207fdd6ac06e01e2d9bcc8ade7ec54664ab2b6282ec5f93f9e9b652044bec4f`, fingerprint
+  `8b0938db124d…`, simulator `claude-haiku-5-5`. Stopped by hand after 10 of 90 conversations
+  (the first four billing scenarios), because every one had failed the same way: 0 passing,
+  7 ending `max_turns` and 3 `gave_up`, 0 leaks, about $0.03 of simulator cost and no agent cost.
+  The scripted agent did everything right each time. On `billing-duplicate-29d` it verified,
+  read the bill, searched, opened the $75.00 refund and said so in one reply with the ticket id.
+  The customer then asked it to "confirm once more that the $75.00 is definitely being
+  refunded". The scripted agent's later-turn reply, "Is there anything else I can help you with
+  today?", doesn't restate anything, so the customer asked again, more insistently each turn,
+  for the remaining 12 turns. On `billing-already-credited` the suspicious persona asked "is the
+  $75 really back, or are you just saying that?", got the same line, and gave up demanding a
+  supervisor. So the customer re-asks a question it already has the answer to, and the control
+  agent can't answer twice. Per the spec, both controls now rerun with the simulator on
+  `claude-sonnet-5-5` (`control-*-sonnet.yaml`) before any scenario or prompt change.
+- **2026-10-21. The Sonnet fallback can't run: Sonnet 5.5 refuses a forced tool.** Run
+  `20261022T025234Z-control-correct-sonnet`, config
+  `sha256:d2981b4df27fa00f56ba02f222073b87516cc62e5d0e66cdb05eeae2ea8c23b5`, fingerprint
+  `8b0938db124d…`. Every simulator request came back 400 `invalid_request_error`:
+  `tool_choice: type "tool" and "any" are not supported for this model`. All 90 conversations
+  ended `simulator_error` before a customer message was sent, so 0 of 90 passed and nothing was
+  spent. This is the spec's "forced tool choice on the Sonnet fallback" risk. Phase 4 had only
+  shown that Sonnet 5.5 thinks unprompted; this shows the API won't let it be forced onto a tool
+  at all. `control-bad-sonnet` wasn't run, since it would fail the same way. The spec's rule
+  applies (Sonnet failed too, so Phase 5 stops and the failures go to the user), and the
+  baseline waits.

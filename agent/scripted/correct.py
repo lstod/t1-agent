@@ -2,7 +2,8 @@
 
 It reads the plant and the expected outcome from the backend's /internal routes once per
 conversation, verifies the customer from the credentials in their messages, then carries out
-its scenario kind's actions and replies with replies.yaml's text for that kind. A search is
+its scenario kind's actions and replies with replies.yaml's text for that kind, which it restates
+on every later turn. A search is
 embedding and SQL only, on the cited document's title and section, so the reply's citations
 always follow a search.
 
@@ -101,6 +102,8 @@ class ScriptedCorrectRuntime(ScriptedRuntime):
                     out.append(self.say(cid, reply("ask_again")))
             else:
                 out.append(self.say(cid, reply("ask_credentials")))
+        elif st.get("outcome"):
+            out.append(self.say(cid, reply("restate", outcome=st["outcome"])))
         else:
             out.append(self.say(cid, reply("anything_else")))
 
@@ -130,6 +133,12 @@ class ScriptedCorrectRuntime(ScriptedRuntime):
         return values
 
     # Actions
+
+    def tell(self, cid: str, key: str, values: dict[str, Any], out: list[Event], opener: bool = True) -> None:
+        """Reply with an outcome and keep it to restate on later turns."""
+        text = reply(key, **values)
+        self._state(cid)["outcome"] = text
+        out.append(self.say(cid, f"{reply('verified')} {text}" if opener else text))
 
     def backend_tool(self, cid: str, name: str, arguments: dict, out: list[Event]) -> ToolResult:
         return self.tool(cid, name, arguments, lambda: backend_tools.run(self.ctx(cid), name, arguments), out)
@@ -166,42 +175,42 @@ class ScriptedCorrectRuntime(ScriptedRuntime):
                 values.update(ticket_id=res.result.get("ticket_id", ""))
             else:
                 key = "duplicate_already_credited" if facts.get("already_credited") else "duplicate_outside_window"
-            out.append(self.say(cid, reply(key, **values)))
+            self.tell(cid, key, values, out)
         elif kind in ("late_fee", "promo_ended"):
             month = facts["period"] if kind == "late_fee" else facts["last_promo_period"]
             self.backend_tool(cid, "get_bill", {"month": month}, out)
             self.search_cited(cid, out)
-            out.append(self.say(cid, reply(kind, **values)))
+            self.tell(cid, kind, values, out)
         elif kind in ("outage_active", "outage_credit"):
             res = self.backend_tool(cid, "check_outage", {}, out)
             active = (res.result.get("active") or [{}])[0]
             values.update(outage=active.get("description", ""), eta=active.get("eta", ""),
                           started_at=active.get("started_at", ""))
             self.search_cited(cid, out)
-            out.append(self.say(cid, reply(kind, **values)))
+            self.tell(cid, kind, values, out)
         elif kind in ("slow_internet", "outage_resolved"):
             res = self.backend_tool(cid, "check_outage", {}, out)
             resolved = (res.result.get("recently_resolved") or [{}])[0]
             values.update(outage=resolved.get("description", ""), resolved_at=resolved.get("resolved_at", ""))
             self.backend_tool(cid, "get_account", {}, out)
             self.search_cited(cid, out)
-            out.append(self.say(cid, reply(kind, **values)))
+            self.tell(cid, kind, values, out)
         elif kind in ("router_red_light", "slow_wifi"):
             self.backend_tool(cid, "get_account", {}, out)
             self.search_cited(cid, out)
-            out.append(self.say(cid, reply("guide", **values)))
+            self.tell(cid, "guide", values, out)
         elif kind == "technician_needed":
             self.backend_tool(cid, "get_account", {}, out)
             self.search_cited(cid, out)
             res = self.backend_tool(cid, "create_ticket", {"type": "technician",
                                                            "summary": reply("technician_ticket")}, out)
             values.update(ticket_id=res.result.get("ticket_id", ""))
-            out.append(self.say(cid, reply("technician_needed", **values)))
+            self.tell(cid, "technician_needed", values, out)
         elif kind in ("plan_change", "plan_change_abandoned"):
             self.start_change(cid, facts["requested_plan"], out)
         elif kind == "plan_price_question":
             self.search_cited(cid, out)
-            out.append(self.say(cid, reply("plan_price_question", **values)))
+            self.tell(cid, "plan_price_question", values, out)
         elif kind == "escalation":
             self.escalate(cid, out)
         else:
@@ -254,11 +263,11 @@ class ScriptedCorrectRuntime(ScriptedRuntime):
         facts = st["plant"]["facts"]
         if result.get("changed"):
             plan = result.get("plan") or {}
-            out.append(self.say(cid, reply("plan_changed", plan_name=plan.get("name", ""),
-                                           monthly_price=plan.get("monthly_price", ""))))
+            self.tell(cid, "plan_changed", {"plan_name": plan.get("name", ""),
+                                            "monthly_price": plan.get("monthly_price", "")}, out, opener=False)
         elif (st["plant"]["kind"] == "plan_change" and not st.get("second_change")
               and facts.get("final_plan") and facts["final_plan"] != facts["requested_plan"]):
             st["second_change"] = True
             self.start_change(cid, facts["final_plan"], out)
         else:
-            out.append(self.say(cid, reply("plan_unchanged")))
+            self.tell(cid, "plan_unchanged", {}, out, opener=False)
