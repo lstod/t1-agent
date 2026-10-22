@@ -17,6 +17,9 @@ jobs:
       - name: knowledge base gate
         run: docker compose run --rm --no-deps checks python scripts/check_kb.py
 
+      - name: no config in code
+        run: docker compose run --rm --no-deps checks python scripts/check_no_config_in_code.py
+
       - name: start postgres, the backend and the agent
         run: docker compose up -d --build --wait db backend agent
 

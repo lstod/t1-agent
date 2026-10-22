@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
+from agent import prompts
 from agent.config import Config
 from agent.tools.backend import Backend, backend_error
 
@@ -64,7 +65,7 @@ def match(text: str, cfg: Config) -> str:
 
 def render(cfg: Config, template: str, pending: dict) -> str:
     values = {"plan_name": pending["plan_name"], "monthly_price": pending["monthly_price"]}
-    return re.sub(r"\{(plan_name|monthly_price)\}", lambda m: str(values[m.group(1)]), cfg.prompt(template).strip())
+    return prompts.render(cfg.prompt(template).strip(), values)
 
 
 def prepare(backend: Backend, token: str | None, plan_id: str, cfg: Config, now: datetime,

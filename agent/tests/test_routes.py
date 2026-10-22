@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from agent import config, runtime
+from agent import config, db, runtime
 from agent.app import app
 from agent.runtime import Event
 from agent.tests.conftest import parse_sse, query
@@ -80,8 +80,17 @@ def test_overrides_when_enabled(client, monkeypatch):
     cid = resp.json()["id"]
     stored = query("SELECT config, config_hash FROM conversations WHERE id = %s", (cid,))[0]
     assert stored["config"]["models"]["reply"]["max_tokens"] == 10
-    assert stored["config"]["models"]["reply"]["id"] == "claude-sonnet-4-5-20250929"
+    assert stored["config"]["models"]["reply"]["id"] == "claude-sonnet-5-5"
     assert stored["config_hash"] == resp.json()["config_hash"] != config.load().hash
+
+
+def test_unknown_override_keys_are_stored(client, monkeypatch):
+    monkeypatch.setenv("AGENT_ALLOW_OVERRIDES", "1")
+    resp = client.post("/conversations", json={"overrides": {"notes": "exp2 variant b"}})
+    assert resp.status_code == 201
+    stored = query("SELECT config, config_hash FROM conversations WHERE id = %s", (resp.json()["id"],))[0]
+    assert stored["config"]["notes"] == "exp2 variant b"
+    assert stored["config_hash"] != config.load().hash
 
 
 @pytest.mark.parametrize("overrides,status,expected", [
@@ -94,6 +103,11 @@ def test_overrides_when_enabled(client, monkeypatch):
     ({"runtime": "nope"}, 400, {"error": "unknown_runtime"}),
     *[({"retrieval": override}, 400, {"error": "bad_setting", "key": f"retrieval.{key}"})
       for override, key in BAD_RETRIEVAL],
+    ({"models": {"reply": {"id": "claude-unknown-1"}}}, 400, {"error": "bad_setting", "key": "models.reply.id"}),
+    ({"models": {"rewrite": {"temperature": 0.2}}}, 400,
+     {"error": "bad_setting", "key": "models.rewrite.temperature"}),
+    ({"max_turns": True}, 400, {"error": "bad_setting", "key": "max_turns"}),
+    ({"prompts": {"system": "prompts/missing.md"}}, 400, {"error": "bad_prompt_path", "key": "prompts.system"}),
 ])
 def test_bad_overrides_create_nothing(client, monkeypatch, overrides, status, expected):
     monkeypatch.setenv("AGENT_ALLOW_OVERRIDES", "1")
@@ -125,7 +139,7 @@ def test_get_shape_and_errors(client, monkeypatch):
     cid = stub_conversation(client, monkeypatch)
     rec = client.get(f"/conversations/{cid}").json()
     assert set(rec) == {"id", "runtime", "status", "scenario", "run_id", "config_hash", "config", "messages",
-                        "tool_calls", "model_calls", "handoff"}
+                        "tool_calls", "model_calls", "cost_usd", "handoff"}
     assert rec["runtime"] == STUB and rec["scenario"] == "plan-upgrade" and rec["handoff"] is None
     assert "backend_session" not in rec
     for bad in (str(uuid.uuid4()), "not-a-uuid"):
@@ -133,6 +147,30 @@ def test_get_shape_and_errors(client, monkeypatch):
         assert resp.status_code == 404 and resp.json() == {"error": "unknown_conversation"}
         resp = client.post(f"/conversations/{bad}/messages", json={"text": "hi"})
         assert resp.status_code == 404
+
+
+def test_record_cost_from_stored_usage(client, monkeypatch):
+    cid = stub_conversation(client, monkeypatch)
+    store = db.store()
+    store.add_model_call(cid, "rewrite", "claude-haiku-5-5", {"input_tokens": 100, "output_tokens": 20}, 5)
+    store.add_model_call(cid, "reply", "claude-sonnet-5-5",
+                         {"input_tokens": 1500, "output_tokens": 50, "input_token_details": {"cache_read": 1000}}, 5)
+    rec = client.get(f"/conversations/{cid}").json()
+    # Sonnet 5.5: 500 uncached input × $2 + 50 output × $10 + 1000 cache reads × $0.10, per million.
+    assert [c["cost_usd"] for c in rec["model_calls"]] == pytest.approx([0.00002, 0.0016])
+    assert rec["cost_usd"] == pytest.approx(0.00162)
+
+
+def test_record_with_an_unpriced_model_reports_null_cost(client, monkeypatch):
+    cid = stub_conversation(client, monkeypatch)
+    store = db.store()
+    store.add_model_call(cid, "rewrite", "claude-haiku-5-5", {"input_tokens": 100, "output_tokens": 20}, 5)
+    store.add_model_call(cid, "reply", "claude-unknown-1", {"input_tokens": 100, "output_tokens": 20}, 5)
+    resp = client.get(f"/conversations/{cid}")
+    assert resp.status_code == 200
+    rec = resp.json()
+    assert [c["cost_usd"] for c in rec["model_calls"]] == [pytest.approx(0.00002), None]
+    assert rec["cost_usd"] is None
 
 
 def test_closed_conversation_refuses_messages(client, monkeypatch):

@@ -16,7 +16,7 @@ from agent.tests.conftest import ROOT, planted, query, reseed
 from agent.tests.fake_anthropic import error, text, tool
 
 SEARCH = "search_knowledge_base"
-REPLY_MODEL = "claude-sonnet-4-5-20250929"
+REPLY_MODEL = "claude-sonnet-5-5"
 HAIKU = "claude-haiku-5-5"
 TOP_K = 5
 
@@ -75,7 +75,7 @@ def test_grounded_search(agent, fake):
 
     [rw], [gr] = rewrites(fake), graders(fake)
     assert rw["model"] == gr["model"] == HAIKU
-    assert rw["system"] == (ROOT / "deployments/northwind-fibre/prompts/rewrite.md").read_text()
+    assert rw["system"] == [{"type": "text", "text": (ROOT / "deployments/northwind-fibre/prompts/rewrite.md").read_text()}]
     assert "Customer: I was charged twice for September." in rw["messages"][0]["content"]
     assert "Section: policy" in rw["messages"][0]["content"]
     content = gr["messages"][0]["content"]

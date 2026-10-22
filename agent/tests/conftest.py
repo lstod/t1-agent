@@ -34,8 +34,9 @@ CANARY_KEY = "canary-" + secrets.token_hex(16)
 class AgentProcess:
     """The agent app in a subprocess, with its output captured to a file."""
 
-    def __init__(self, fake: FakeAnthropic):
-        self.url = f"http://127.0.0.1:{AGENT_PORT}"
+    def __init__(self, fake: FakeAnthropic, port: int = AGENT_PORT, allow_overrides: bool = False):
+        self.port = port
+        self.url = f"http://127.0.0.1:{port}"
         self.log_path = Path(tempfile.mkstemp(prefix="agent-", suffix=".log")[1])
         self.env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_URL",)}
         self.env.update({
@@ -43,7 +44,7 @@ class AgentProcess:
             "ANTHROPIC_API_KEY": CANARY_KEY,
             "ANTHROPIC_LOG": "debug",
             "LOG_LEVEL": "DEBUG",
-            "AGENT_ALLOW_OVERRIDES": "0",
+            "AGENT_ALLOW_OVERRIDES": "1" if allow_overrides else "0",
             # Any attempt to reach Hugging Face fails: the embedding model must come from the image.
             "HF_HUB_OFFLINE": "1",
             "HF_ENDPOINT": "http://127.0.0.1:9",
@@ -53,7 +54,7 @@ class AgentProcess:
     def start(self) -> None:
         log = self.log_path.open("ab")
         self.proc = subprocess.Popen(
-            [sys.executable, "-m", "uvicorn", "agent.app:app", "--host", "127.0.0.1", "--port", str(AGENT_PORT)],
+            [sys.executable, "-m", "uvicorn", "agent.app:app", "--host", "127.0.0.1", "--port", str(self.port)],
             cwd=ROOT, env=self.env, stdout=log, stderr=subprocess.STDOUT)
         deadline = time.monotonic() + 30
         while time.monotonic() < deadline:
@@ -197,6 +198,20 @@ def agent_process(fake_server):
 @pytest.fixture
 def agent(agent_process, fake) -> AgentClient:
     return AgentClient(agent_process.url)
+
+
+@pytest.fixture(scope="module")
+def agent_overrides_process(fake_server):
+    """A second agent, on its own port, that accepts per-conversation overrides."""
+    proc = AgentProcess(fake_server, port=AGENT_PORT + 1, allow_overrides=True)
+    proc.start()
+    yield proc
+    proc.stop()
+
+
+@pytest.fixture
+def agent_overrides(agent_overrides_process, fake) -> AgentClient:
+    return AgentClient(agent_overrides_process.url)
 
 
 @pytest.fixture

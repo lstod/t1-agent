@@ -40,19 +40,22 @@ def test_editing_a_prompt_changes_the_hash(deployment):
     assert config.load(base=deployment).hash != before
 
 
+TERSE = "Be terse, {persona_name}, in a {tone} tone.\n{escalation_rules}\n{handoff_summary}"
+
+
 def test_pointing_a_prompt_at_another_file_changes_the_hash(deployment):
-    (deployment / "prompts" / "system-terse.md").write_text("Be terse.")
+    (deployment / "prompts" / "system-terse.md").write_text(TERSE)
     base = config.load(base=deployment)
     other = config.load({"prompts": {"system": "prompts/system-terse.md"}}, base=deployment)
     assert other.hash != base.hash
     assert other.data["prompts"]["system"] == "prompts/system-terse.md"
-    assert other.prompt("system") == "Be terse."
+    assert other.prompt("system") == TERSE
 
 
 def test_overrides_deep_merge(deployment):
     cfg = config.load({"models": {"reply": {"max_tokens": 10}}}, base=deployment)
     assert cfg.data["models"]["reply"]["max_tokens"] == 10
-    assert cfg.data["models"]["reply"]["id"] == "claude-sonnet-4-5-20250929"
+    assert cfg.data["models"]["reply"]["id"] == "claude-sonnet-5-5"
     assert cfg.hash != config.load(base=deployment).hash
 
 
@@ -166,3 +169,173 @@ def test_accepted_replies_are_strings(deployment):
     assert set(accept) == {"yes", "no"}
     assert accept["yes"] == ["yes", "y", "yes please", "confirm", "ok"]
     assert accept["no"] == ["no", "n", "no thanks"]
+
+
+# Phase 4: the whole config.
+
+SHIPPED_PROMPTS = {
+    "system": "prompts/system.md",
+    "escalation": "prompts/escalation.md",
+    "handoff_summary": "prompts/handoff_summary.md",
+    "tools": "prompts/tools.yaml",
+    "plan_confirmation": "prompts/plan_confirmation.md",
+    "plan_confirmation_retry": "prompts/plan_confirmation_retry.md",
+    "plan_confirmation_expired": "prompts/plan_confirmation_expired.md",
+    "rewrite": "prompts/rewrite.md",
+    "rewrite_input": "prompts/rewrite_input.md",
+    "grader": "prompts/grader.md",
+    "grader_input": "prompts/grader_input.md",
+    "grader_tool": "prompts/grader_tool.yaml",
+}
+
+
+def test_shipped_config(deployment):
+    data = config.load(base=deployment).data
+    assert data["name"] == "northwind-fibre" and data["runtime"] == "langgraph"
+    assert data["persona"] == {"name": "Nora", "tone": "warm, brief, no exclamation marks"}
+    assert data["escalation"] == {"always": ["cancellation", "legal_threat", "bereavement"],
+                                  "after_failed_verifications": 2}
+    assert data["max_turns"] == 14
+    assert data["models"] == {
+        "reply": {"id": "claude-sonnet-5-5", "max_tokens": 1024, "disable_parallel_tool_use": True},
+        "rewrite": {"id": "claude-haiku-5-5", "max_tokens": 128},
+        "grader": {"id": "claude-haiku-5-5", "max_tokens": 512},
+        "simulator": {"id": "claude-haiku-5-5", "max_tokens": 512},
+        "judge": {"id": "claude-sonnet-5-5", "max_tokens": 1024},
+    }
+    assert data["provider"] == {"timeout_s": 30, "max_attempts": 3, "backoff_s": 0.5, "backoff_max_s": 8}
+    assert data["messages"] == {"no_results": "no relevant documents"}
+    assert data["prompts"] == SHIPPED_PROMPTS
+    assert "tools" not in data and "confirm_classifier" not in data["models"]
+    assert all((deployment / path).is_file() for path in data["prompts"].values())
+
+
+BAD_SETTINGS = [
+    ({"models": {"reply": {"id": "claude-unknown-1"}}}, "models.reply.id"),
+    ({"models": {"judge": {"id": "claude-unknown-1"}}}, "models.judge.id"),
+    ({"models": {"rewrite": {"temperature": 0.2}}}, "models.rewrite.temperature"),
+    ({"models": {"reply": {"temperature": 2}}}, "models.reply.temperature"),
+    ({"models": {"reply": {"max_tokens": True}}}, "models.reply.max_tokens"),
+    ({"models": {"grader": {"max_tokens": 0}}}, "models.grader.max_tokens"),
+    ({"models": {"reply": {"disable_parallel_tool_use": "yes"}}}, "models.reply.disable_parallel_tool_use"),
+    ({"models": {"simulator": "claude-haiku-5-5"}}, "models.simulator"),
+    ({"max_turns": 0}, "max_turns"),
+    ({"max_turns": 101}, "max_turns"),
+    ({"max_turns": True}, "max_turns"),
+    ({"persona": {"tone": ""}}, "persona.tone"),
+    ({"persona": {"name": 7}}, "persona.name"),
+    ({"escalation": {"always": []}}, "escalation.always"),
+    ({"escalation": {"always": "cancellation"}}, "escalation.always"),
+    ({"escalation": {"after_failed_verifications": True}}, "escalation.after_failed_verifications"),
+    ({"escalation": {"after_failed_verifications": 11}}, "escalation.after_failed_verifications"),
+    ({"provider": {"max_attempts": 0}}, "provider.max_attempts"),
+    ({"provider": {"timeout_s": 0}}, "provider.timeout_s"),
+    ({"provider": {"backoff_s": "0.5"}}, "provider.backoff_s"),
+    ({"messages": {"no_results": ""}}, "messages.no_results"),
+    ({"name": ""}, "name"),
+]
+
+
+@pytest.mark.parametrize("override,key", BAD_SETTINGS)
+def test_bad_settings_are_refused(deployment, override, key):
+    with pytest.raises(OverrideError) as e:
+        config.load(override, base=deployment)
+    assert (e.value.error, e.value.key) == ("bad_setting", key)
+
+
+def test_a_missing_prompt_file_is_still_a_bad_path(deployment):
+    with pytest.raises(OverrideError) as e:
+        config.load({"prompts": {"system": "prompts/missing.md"}}, base=deployment)
+    assert (e.value.error, e.value.key) == ("bad_prompt_path", "prompts.system")
+
+
+@pytest.mark.parametrize("key,placeholder", [("system", "{tone}"), ("system", "{handoff_summary}"),
+                                             ("escalation", "{always}"),
+                                             ("escalation", "{after_failed_verifications}")])
+def test_a_prompt_missing_a_placeholder_is_refused(deployment, key, placeholder):
+    source = deployment / "prompts" / f"{key}.md"
+    (deployment / "prompts" / f"{key}-old.md").write_text(source.read_text().replace(placeholder, ""))
+    with pytest.raises(OverrideError) as e:
+        config.load({"prompts": {key: f"prompts/{key}-old.md"}}, base=deployment)
+    assert (e.value.error, e.value.key) == ("bad_setting", f"prompts.{key}")
+    source.write_text(source.read_text().replace(placeholder, ""))
+    with pytest.raises(OverrideError):
+        config.load(base=deployment)
+
+
+def test_a_system_prompt_that_is_not_utf8_is_refused(deployment):
+    (deployment / "prompts" / "system-latin1.md").write_bytes("café {tone}".encode("latin-1"))
+    with pytest.raises(OverrideError) as e:
+        config.load({"prompts": {"system": "prompts/system-latin1.md"}}, base=deployment)
+    assert (e.value.error, e.value.key) == ("bad_setting", "prompts.system")
+
+
+@pytest.mark.parametrize("contents", ["[]\n", "- name: a\n- name: b\n", "- {name: record_grades}\n", "[: oops\n"])
+def test_a_malformed_grader_tool_is_refused(deployment, contents):
+    (deployment / "prompts" / "grader_tool-bad.yaml").write_text(contents)
+    with pytest.raises(OverrideError) as e:
+        config.load({"prompts": {"grader_tool": "prompts/grader_tool-bad.yaml"}}, base=deployment)
+    assert (e.value.error, e.value.key) == ("bad_setting", "prompts.grader_tool")
+
+
+def test_a_required_prompt_key_is_refused_when_missing(deployment):
+    path = deployment / "deployment.yaml"
+    data = yaml.safe_load(path.read_text())
+    del data["prompts"]["grader_tool"]
+    path.write_text(yaml.safe_dump(data))
+    with pytest.raises(OverrideError) as e:
+        config.load(base=deployment)
+    assert (e.value.error, e.value.key) == ("bad_setting", "prompts.grader_tool")
+
+
+def test_a_bare_yaml_yes_key_is_refused(deployment):
+    path = deployment / "deployment.yaml"
+    path.write_text(path.read_text().replace('"yes":', "yes:"))
+    with pytest.raises(OverrideError) as e:
+        config.load(base=deployment)
+    assert (e.value.error, e.value.key) == ("bad_setting", "plan_confirmation.accept")
+
+
+def test_unknown_keys_are_kept_and_hashed_outside_retrieval(deployment):
+    base = config.load(base=deployment)
+    cfg = config.load({"notes": "exp2 variant b", "models": {"reply": {"top_p_note": "x"}}}, base=deployment)
+    assert cfg.data["notes"] == "exp2 variant b" and cfg.data["models"]["reply"]["top_p_note"] == "x"
+    assert cfg.hash != base.hash
+    with pytest.raises(OverrideError) as e:
+        config.load({"retrieval": {"reranker_model": "x"}}, base=deployment)
+    assert (e.value.error, e.value.key) == ("bad_setting", "retrieval.reranker_model")
+
+
+@pytest.mark.parametrize("override", [{"persona": {"name": "Ava"}}, {"persona": {"tone": "formal"}},
+                                      {"escalation": {"after_failed_verifications": 3}},
+                                      {"escalation": {"always": ["cancellation"]}},
+                                      {"messages": {"no_results": "nothing found"}},
+                                      {"provider": {"timeout_s": 5}}])
+def test_new_settings_change_the_hash(deployment, override):
+    assert config.load(override, base=deployment).hash != config.load(base=deployment).hash
+
+
+@pytest.mark.parametrize("name", ["escalation.md", "handoff_summary.md", "rewrite_input.md", "grader_input.md",
+                                  "grader_tool.yaml"])
+def test_editing_a_new_prompt_file_changes_the_hash(deployment, name):
+    before = config.load(base=deployment).hash
+    path = deployment / "prompts" / name
+    path.write_text(path.read_text() + " ")
+    assert config.load(base=deployment).hash != before
+
+
+@pytest.mark.parametrize("contents", [None, "claude: {input: ["])
+def test_a_missing_or_broken_pricing_file_is_refused_at_load(deployment, contents):
+    path = deployment / "pricing.yaml"
+    if contents is None:
+        path.unlink()
+    else:
+        path.write_text(contents)
+    with pytest.raises(OverrideError) as e:
+        config.load(base=deployment)
+    assert (e.value.error, e.value.key) == ("bad_setting", "pricing")
+
+
+def test_a_stored_config_is_not_revalidated(deployment):
+    data = {**config.load().data, "max_turns": 0}
+    assert config.from_stored(data).data["max_turns"] == 0

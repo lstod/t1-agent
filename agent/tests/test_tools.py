@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 
 import httpx
@@ -54,6 +55,28 @@ def test_tool_names_come_from_tools_yaml():
     tools_ = schemas.anthropic_tools(config.load())
     assert tools_[-1]["cache_control"] == {"type": "ephemeral"}
     assert all("cache_control" not in t for t in tools_[:-1])
+
+
+# tools.yaml on main before Phase 4, keyed by tool name, as canonical JSON.
+PHASE_3_TOOLS_SHA256 = "9c72fdb375006565d0e7aebccb30689804f18c13d73be93afb561732f05f6f30"
+PHASE_3_TRANSFER = {
+    "reason": {"type": "string", "description": "Why a human is needed"},
+    "summary": {"type": "string",
+                "description": "What a human agent needs to know, including whether the customer is verified"},
+}
+
+
+def test_only_the_handoff_descriptions_changed_in_phase_4():
+    tools_ = {t["name"]: t for t in schemas.load(config.load())}
+    props = tools_["transfer_to_human"]["input_schema"]["properties"]
+    assert props["reason"]["description"] == \
+        "Why a human is needed. When an escalation rule applies, its reason word exactly as written."
+    assert props["summary"]["description"] == "The handoff summary described in your instructions."
+    restored = json.loads(json.dumps(tools_))
+    restored["transfer_to_human"]["input_schema"]["properties"] = PHASE_3_TRANSFER
+    assert set(props) == set(PHASE_3_TRANSFER)
+    assert restored["transfer_to_human"]["input_schema"]["required"] == ["reason", "summary"]
+    assert hashlib.sha256(json.dumps(restored, sort_keys=True).encode()).hexdigest() == PHASE_3_TOOLS_SHA256
 
 
 def test_verify_stores_the_token_and_returns_none_of_it():

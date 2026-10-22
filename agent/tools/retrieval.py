@@ -3,8 +3,9 @@
 Each search_knowledge_base attempt rewrites the query (rewrite model), searches the index, and
 grades the chunks in one call (grader model). Attempts repeat until a chunk clears
 relevance_threshold or max_retries is spent. v1 runs the attempts as graph nodes; v2 will
-loop over the same functions inside its tool. Nothing here imports an agent framework, and
-the model calls go through the anthropic SDK, which honours ANTHROPIC_BASE_URL.
+loop over the same functions inside its tool. Nothing here imports an agent framework. The
+model calls go through agent.provider, and their prompts, message templates and the grader's
+tool come from the deployment's prompt files.
 """
 
 from __future__ import annotations
@@ -12,43 +13,21 @@ from __future__ import annotations
 import time
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
-from functools import lru_cache
-from typing import Any, Iterator, Literal
+from typing import Iterator, Literal
 
-import anthropic
 import psycopg
 
-from agent import db
+from agent import db, prompts
 from agent.config import Config
-from agent.tools import ToolResult
+from agent.provider import APIError, Reply, provider_for
+from agent.tools import ToolResult, schemas
 from kb import indexer
 
-NO_RESULTS = "no relevant documents"
-# Per request, before the SDK's two retries. The SDK default (600 s) could hold a turn for half an hour.
-MODEL_TIMEOUT_S = 30.0
 SECTIONS = ("policy", "troubleshooting", "faq")
-GRADE_TOOL = {
-    "name": "record_grades",
-    "description": "Record one relevance score from 0 to 1 for every numbered passage.",
-    "input_schema": {
-        "type": "object",
-        "properties": {
-            "scores": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {"chunk": {"type": "integer"}, "score": {"type": "number"}},
-                    "required": ["chunk", "score"],
-                },
-            },
-        },
-        "required": ["scores"],
-    },
-}
 
 
 class ModelError(Exception):
-    """A rewrite or grader call failed after the SDK's retries."""
+    """A rewrite or grader call failed after the provider's retries."""
 
 
 @dataclass(frozen=True)
@@ -157,35 +136,43 @@ def search(query: str, section: str | None, cfg: Config, conn: psycopg.Connectio
 
 # Model calls
 
-@lru_cache(maxsize=1)
-def client() -> anthropic.Anthropic:
-    return anthropic.Anthropic(timeout=MODEL_TIMEOUT_S)
-
-
-def call(step: str, cfg: Config, system: str, content: str, **extra) -> tuple[Any, ModelOutput]:
+def call(step: str, cfg: Config, system: str, content: str, **extra) -> tuple[Reply, ModelOutput]:
     model = cfg["models"][step]
     start = time.monotonic()
     try:
-        resp = client().messages.create(model=model["id"], max_tokens=model["max_tokens"], system=system,
-                                        messages=[{"role": "user", "content": content}], **extra)
-    except anthropic.APIError as e:
+        reply = provider_for(cfg).converse(model=model["id"], max_tokens=model["max_tokens"],
+                                           system=[{"type": "text", "text": system}],
+                                           messages=[{"role": "user", "content": content}],
+                                           temperature=model.get("temperature"), **extra)
+    except APIError as e:
         raise ModelError(f"{step}: {type(e).__name__}") from e
     latency = int((time.monotonic() - start) * 1000)
-    return resp, ModelOutput(step, model["id"], resp.usage.model_dump(), latency)
+    return reply, ModelOutput(step, model["id"], reply.raw_usage, latency)
+
+
+def message(cfg: Config, key: str, values: dict[str, str]) -> str:
+    return prompts.render(cfg.prompt(key).rstrip("\n"), values)
 
 
 def rewrite(conversation: list[dict], query: str, section: str | None, previous: list[str], cfg: Config) -> ModelOutput:
     lines = [f"{'Customer' if m['role'] == 'customer' else 'Assistant'}: {m['text']}" for m in conversation]
-    tried = "\n".join(f"- {q}" for q in previous) or "(none)"
-    content = (f"Conversation:\n{chr(10).join(lines) or '(empty)'}\n\n"
-               f"Assistant's query: {query}\nSection: {section or 'any'}\nQueries already tried:\n{tried}")
-    resp, out = call("rewrite", cfg, cfg.prompt("rewrite"), content)
-    text = " ".join("".join(b.text for b in resp.content if b.type == "text").split())
+    content = message(cfg, "rewrite_input", {
+        "conversation": "\n".join(lines) or "(empty)",
+        "query": query,
+        "section": section or "any",
+        "tried": "\n".join(f"- {q}" for q in previous) or "(none)",
+    })
+    reply, out = call("rewrite", cfg, cfg.prompt("rewrite"), content)
+    text = " ".join(reply.text.split())
     return ModelOutput(**{**asdict(out), "text": text or query})
 
 
-def parse_scores(resp: Any, n: int) -> list[float] | None:
-    calls = [b for b in resp.content if b.type == "tool_use" and b.name == GRADE_TOOL["name"]]
+def grader_tool(cfg: Config) -> dict:
+    return schemas.load(cfg, "grader_tool")[0]
+
+
+def parse_scores(reply: Reply, n: int, tool_name: str) -> list[float] | None:
+    calls = [u for u in reply.tool_uses if u.name == tool_name]
     if len(calls) != 1 or not isinstance(calls[0].input, dict):
         return None
     entries = calls[0].input.get("scores")
@@ -206,10 +193,10 @@ def grade(query: str, chunks: list[Chunk], cfg: Config) -> ModelOutput | None:
     if not chunks:
         return None
     passages = "\n\n".join(f"[{i}] {c.title}\n{c.text}" for i, c in enumerate(chunks, start=1))
-    content = f"Question: {query}\n\nPassages:\n\n{passages}"
-    resp, out = call("grader", cfg, cfg.prompt("grader"), content, tools=[GRADE_TOOL],
-                     tool_choice={"type": "tool", "name": GRADE_TOOL["name"]})
-    return ModelOutput(**{**asdict(out), "scores": parse_scores(resp, len(chunks))})
+    content = message(cfg, "grader_input", {"query": query, "passages": passages})
+    tool = grader_tool(cfg)
+    reply, out = call("grader", cfg, cfg.prompt("grader"), content, tools=[tool], force_tool=tool["name"])
+    return ModelOutput(**{**asdict(out), "scores": parse_scores(reply, len(chunks), tool["name"])})
 
 
 # The loop's decisions and step records. An attempt is {"query", "chunks": [Chunk as dict],
@@ -248,7 +235,7 @@ def tool_result(attempts: list[dict], cfg: Config) -> dict:
         best = sorted(passing(attempts[-1], cfg), key=lambda sc: (-sc[0], sc[1]["rank"]))
         return {"results": [{"doc_id": c["doc_id"], "title": c["title"], "text": c["text"]} for _, c in best],
                 "attempts": len(attempts)}
-    return {"results": [], "attempts": len(attempts), "message": NO_RESULTS}
+    return {"results": [], "attempts": len(attempts), "message": cfg["messages"]["no_results"]}
 
 
 def result_step(attempts: list[dict], cfg: Config) -> dict:
