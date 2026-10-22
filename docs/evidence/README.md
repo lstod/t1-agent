@@ -471,3 +471,21 @@ count.
   90, `over_escalation` 6 to 1 of 78, `fails:plan` 7 to 1 of 90. Every metric moved past its
   real difference in the better direction, so the hypothesis stands. `match: first_word` stays
   in `deployment.yaml`, and `plan-change-after` is the before arm for experiments 2 to 4.
+- **2026-10-22. Experiments 2 to 4 pre-registered with `tie: current`.** `e429fd9`, before any
+  variant run. `plan-change-after` is at or near the limit on each planned primary
+  (over-escalation 1 of 78, needed-tool-missing 1 of 90, passes 87 of 90), so Liam chose
+  `tie: current` for all three and moved experiment 3's primary to `extra_tool_calls` (67 of
+  90). Experiments 2 and 4 are expected to pick no winner.
+- **2026-10-22. `exp2-when-not`: 81 of 90.** Run `20261022T184807Z-exp2-when-not`, agent
+  $2.4447, simulator $0.0965, total $2.5412. Nine failures, all ending `satisfied`: five on
+  `outcome,must_call` (`billing-promo-ended` 1 and 3, `trouble-red-light-ax3000-pro` 1 and 3,
+  `plan-price-question` 2) and four on `citations`.
+- **2026-10-22. Experiments 2 to 4 pre-registered with `tie: current`.** `e429fd9`, before any
+  variant run. `plan-change-after` is at or near the limit on each planned primary
+  (over-escalation 1 of 78, needed-tool-missing 1 of 90, passes 87 of 90), so Liam chose
+  `tie: current` for all three and moved experiment 3's primary to `extra_tool_calls` (67 of
+  90). Experiments 2 and 4 are expected to pick no winner.
+- **2026-10-22. `exp2-when-not`: 81 of 90.** Run `20261022T184807Z-exp2-when-not`, agent
+  $2.4447, simulator $0.0965, total $2.5412. Nine failures, all ending `satisfied`: five on
+  `outcome,must_call` (`billing-promo-ended` 1 and 3, `trouble-red-light-ax3000-pro` 1 and 3,
+  `plan-price-question` 2) and four on `citations`.
