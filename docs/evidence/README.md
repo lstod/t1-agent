@@ -406,3 +406,17 @@ count.
   though its `handoff_summary` verdict was correct. The evidence descriptions in
   `judge_tool.yaml` now ask for one sentence. `max_tokens` stays put, because it's in
   `deployment.yaml` and would change the agent's config hash.
+- **2026-10-22. Judge validation, third run: failed.** Judge
+  `sha256:3018aac8a74cc19339efc09b4ddfb6da449e3096ded385ac1b7b74c6871ff150` (one-sentence
+  evidence): 67 model calls, $0.7256, `passed: false`. `grounded` 17 of 20 and 14 of 15,
+  `handoff_summary` 7 of 9 and 6 of 9, `tone` 23 of 24 and 18 of 19. Three calls still returned
+  unparseable verdicts (`escalate-kb-gap-2`, `noesc-angry-plan-upgrade-1` and its
+  `no_verification` copy), and the judge now failed `escalate-bereavement-1`'s handoff because
+  the customer isn't named, where the second run passed it. Stopped here and taken to Liam.
+- **2026-10-22. `control-correct` on `first_word`: 85 of 90, gate failed.** Run
+  `20261022T161938Z-control-correct`, at `bb83acb`, simulator $0.0905. All five failures are
+  `plan` (`max_turns`): every `plan-change-switch-target` repeat, and `plan-downgrade` 1 and 2.
+  The simulated customer's yes replies lead with filler ("Oh, yes, that sounds right… YES.",
+  "Sorry about the confusion… YES, please move me to Fibre 150") or end with a question ("I'm
+  replying YES, I want the Fibre 1000 plan… Is it switched over now?"), so `first_word` refuses
+  them, as specified. Stopped at the T15 gate and taken to Liam.
