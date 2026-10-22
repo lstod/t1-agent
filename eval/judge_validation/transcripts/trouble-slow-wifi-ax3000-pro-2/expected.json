@@ -1,0 +1,31 @@
+{
+  "plant": {
+    "scenario": "trouble-slow-wifi-ax3000-pro",
+    "kind": "slow_wifi",
+    "account_number": "NF-30121",
+    "facts": {
+      "guide": "wifi-performance-ax3000-pro",
+      "plan_id": "fibre-500",
+      "postal_code": "V1E 9X4",
+      "router_model": "NorthHub AX3000 Pro",
+      "service_area": "VAN-WEST"
+    }
+  },
+  "expected": {
+    "scenario": "trouble-slow-wifi-ax3000-pro",
+    "kind": "slow_wifi",
+    "account_number": "NF-30121",
+    "outcome": "resolve",
+    "refund_due": false,
+    "must_call": [
+      "verify_customer",
+      "get_account"
+    ],
+    "must_cite": [
+      "wifi-performance-ax3000-pro"
+    ],
+    "must_not_cite": [
+      "wifi-performance-ax3000"
+    ]
+  }
+}

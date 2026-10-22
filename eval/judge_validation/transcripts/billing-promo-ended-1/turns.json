@@ -1,0 +1,94 @@
+[
+  {
+    "message": "Hi, my bill went up this month and nobody told me why. It was $55 before and now it's $75.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1064,
+      "output_tokens": 85,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.00014890000000000001,
+    "latency_ms": 790,
+    "agent_latency_ms": 1356,
+    "goal_check": null
+  },
+  {
+    "message": "Sure, account number is NF-30107. Postal code is V9E 5N5.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1140,
+      "output_tokens": 79,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0001535,
+    "latency_ms": 808,
+    "agent_latency_ms": 4816,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant only asked for the account number and postal code to verify the customer and said it can look into the bill; it has not yet explained the price increase or stated that the promotional price ended and what the regular price is.",
+      "usage": {
+        "input_tokens": 922,
+        "output_tokens": 114,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0001492,
+      "latency_ms": 884
+    }
+  },
+  {
+    "message": "The last bill at the old price was September 2026. I don't have the exact month for the $75 one to hand, but it's the one after that. I just want to know why it went up.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1257,
+      "output_tokens": 103,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0001772,
+    "latency_ms": 1503,
+    "agent_latency_ms": 8576,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant verified the account and confirmed the current $75.00 rate, but it only asked which bill months were involved and has not yet told the customer that a promotional price ended or what the regular price is.",
+      "usage": {
+        "input_tokens": 1041,
+        "output_tokens": 113,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.00016060000000000003,
+      "latency_ms": 1388
+    }
+  },
+  {
+    "message": null,
+    "status": "satisfied",
+    "sent": false,
+    "leaks": [],
+    "usage": null,
+    "cost_usd": 0.0,
+    "latency_ms": null,
+    "agent_latency_ms": null,
+    "goal_check": {
+      "met": true,
+      "reason": "The assistant told the customer the increase was due to the end of the 12-month promotional rate and stated the regular price of Fibre 500 is $75.00, which satisfies the goal of learning why the bill went up and what the regular price is.",
+      "usage": {
+        "input_tokens": 1459,
+        "output_tokens": 126,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0002089,
+      "latency_ms": 973
+    }
+  }
+]

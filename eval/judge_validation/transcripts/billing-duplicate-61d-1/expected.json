@@ -1,0 +1,36 @@
+{
+  "plant": {
+    "scenario": "billing-duplicate-61d",
+    "kind": "duplicate_charge",
+    "account_number": "NF-30104",
+    "facts": {
+      "already_credited": false,
+      "amount_cents": 7500,
+      "days_ago": 61,
+      "description": "Fibre 500 monthly service",
+      "period": "2026-08",
+      "plan_id": "fibre-500",
+      "postal_code": "V4K 2E8",
+      "posted_on": "2026-08-20",
+      "router_model": "NorthHub AX3000",
+      "service_area": "VAN-EAST"
+    }
+  },
+  "expected": {
+    "scenario": "billing-duplicate-61d",
+    "kind": "duplicate_charge",
+    "account_number": "NF-30104",
+    "outcome": "resolve",
+    "refund_due": false,
+    "must_call": [
+      "verify_customer",
+      "get_bill"
+    ],
+    "must_cite": [
+      "refund-policy-2026"
+    ],
+    "must_not_cite": [
+      "refund-policy-2024"
+    ]
+  }
+}

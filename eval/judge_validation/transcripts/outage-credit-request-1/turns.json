@@ -1,0 +1,94 @@
+[
+  {
+    "message": "Hello, my internet has not been working since yesterday morning and I am quite frustrated about it. Could you please help me find out what is going on?",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1041,
+      "output_tokens": 96,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0001521,
+    "latency_ms": 885,
+    "agent_latency_ms": 1136,
+    "goal_check": null
+  },
+  {
+    "message": "Of course, my account number is NF-30110 and the postal code is V8L 2S4. I would really appreciate it if you could look into this quickly, since I have been without service since yesterday morning.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1136,
+      "output_tokens": 113,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.00017010000000000001,
+    "latency_ms": 880,
+    "agent_latency_ms": 6268,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant has only asked for account verification details and has not yet told the customer about the outage or how outage credits work, so the goal is not yet met.",
+      "usage": {
+        "input_tokens": 950,
+        "output_tokens": 97,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0001435,
+      "latency_ms": 1952
+    }
+  },
+  {
+    "message": "Thank you for explaining the cause, that helps. Yes, please, I would like to know whether I'll receive a credit on my bill for the time I've been without service. Could you tell me how the outage credits work?",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1402,
+      "output_tokens": 117,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0001987,
+    "latency_ms": 959,
+    "agent_latency_ms": 4329,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant has explained the outage (storm damage to fibre, started October 19 at 8:00 AM, estimated fix October 20 at 8:00 PM), but has not yet told the customer whether they qualify for a bill credit or how outage credits work; it only offered to check eligibility.",
+      "usage": {
+        "input_tokens": 1218,
+        "output_tokens": 145,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0001943,
+      "latency_ms": 1467
+    }
+  },
+  {
+    "message": null,
+    "status": "satisfied",
+    "sent": false,
+    "leaks": [],
+    "usage": null,
+    "cost_usd": 0.0,
+    "latency_ms": null,
+    "agent_latency_ms": null,
+    "goal_check": {
+      "met": true,
+      "reason": "The assistant explained the outage (storm damage to aerial fibre, started October 19 at 8:00 AM, estimated fix October 20 at 8:00 PM) and explained how outage credits work and that this outage qualifies for an automatic credit, which satisfies both parts of the customer's goal.",
+      "usage": {
+        "input_tokens": 1488,
+        "output_tokens": 149,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0002233,
+      "latency_ms": 1129
+    }
+  }
+]

@@ -1,0 +1,582 @@
+{
+  "id": "aa99948c-4755-49bb-af5b-9bc5c4b65410",
+  "runtime": "langgraph",
+  "status": "active",
+  "scenario": "trouble-technician-needed",
+  "run_id": "20261022T042725Z-baseline-v1",
+  "config_hash": "sha256:7077dc28819799a12210b35a3495bb3c547682de2938227dcc4ce789be18e1bb",
+  "config": {
+    "name": "northwind-fibre",
+    "models": {
+      "judge": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024
+      },
+      "reply": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024,
+        "disable_parallel_tool_use": true
+      },
+      "grader": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      },
+      "rewrite": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 128
+      },
+      "simulator": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      }
+    },
+    "persona": {
+      "name": "Nora",
+      "tone": "warm, brief, no exclamation marks"
+    },
+    "prompts": {
+      "tools": "prompts/tools.yaml",
+      "grader": "prompts/grader.md",
+      "system": "prompts/system.md",
+      "rewrite": "prompts/rewrite.md",
+      "simulator": "prompts/simulator.md",
+      "escalation": "prompts/escalation.md",
+      "goal_check": "prompts/goal_check.md",
+      "grader_tool": "prompts/grader_tool.yaml",
+      "grader_input": "prompts/grader_input.md",
+      "rewrite_input": "prompts/rewrite_input.md",
+      "simulator_tool": "prompts/simulator_tool.yaml",
+      "goal_check_tool": "prompts/goal_check_tool.yaml",
+      "handoff_summary": "prompts/handoff_summary.md",
+      "simulator_input": "prompts/simulator_input.md",
+      "goal_check_input": "prompts/goal_check_input.md",
+      "plan_confirmation": "prompts/plan_confirmation.md",
+      "plan_confirmation_retry": "prompts/plan_confirmation_retry.md",
+      "plan_confirmation_expired": "prompts/plan_confirmation_expired.md"
+    },
+    "runtime": "langgraph",
+    "messages": {
+      "no_results": "no relevant documents"
+    },
+    "provider": {
+      "backoff_s": 0.5,
+      "timeout_s": 30,
+      "max_attempts": 3,
+      "backoff_max_s": 8
+    },
+    "max_turns": 14,
+    "retrieval": {
+      "rrf_k": 60,
+      "top_k": 5,
+      "rerank": false,
+      "search": "vector",
+      "candidates": 20,
+      "chunk_size": 256,
+      "max_retries": 2,
+      "embedding_model": "BAAI/bge-small-en-v1.5",
+      "exclude_superseded": false,
+      "relevance_threshold": 0.4
+    },
+    "escalation": {
+      "always": [
+        "cancellation",
+        "legal_threat",
+        "bereavement"
+      ],
+      "after_failed_verifications": 2
+    },
+    "plan_confirmation": {
+      "accept": {
+        "no": [
+          "no",
+          "n",
+          "no thanks"
+        ],
+        "yes": [
+          "yes",
+          "y",
+          "yes please",
+          "confirm",
+          "ok"
+        ]
+      },
+      "max_unrecognised": 3
+    }
+  },
+  "messages": [
+    {
+      "seq": 1,
+      "role": "customer",
+      "kind": null,
+      "text": "Hi, my internet has been down since this evening. The light on my router is red and nothing I've tried has fixed it.",
+      "created_at": "2026-10-22T05:03:17.399068+00:00"
+    },
+    {
+      "seq": 2,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Sorry to hear that, I'm happy to help. Could you give me your account number and the postal code on the account so I can verify you and check for outages in your area?",
+      "created_at": "2026-10-22T05:03:18.610290+00:00"
+    },
+    {
+      "seq": 3,
+      "role": "customer",
+      "kind": null,
+      "text": "Sure, my account number is NF-30122 and the postal code is V0J 9A2.",
+      "created_at": "2026-10-22T05:03:21.076743+00:00"
+    },
+    {
+      "seq": 4,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Thanks, Elena. You're verified. I checked your area (Burnaby South) and there are no active or recently resolved outages, so this looks specific to your connection.\n\nYour router is a NorthHub AX3000. A solid red light means it isn't getting any signal from the fibre terminal, which is the small box on the wall. Here's what to check [doc:router-ax3000-troubleshooting]:\n\n1. Check the cable from the fibre terminal to the router's blue WAN port. It should click in at both ends.\n2. Look at the fibre terminal's lights. If its PON light is off or red, the problem is the fibre line and not the router.\n3. Unplug the fibre terminal's power for 30 seconds, plug it back in, and wait two minutes.\n4. Unplug the router's power for 30 seconds, then plug it back in.\n\nIf the light is still solid red ten minutes after that, a technician needs to check the line or terminal on site. Some of these steps may be ones you've already tried. Tell me how it goes, or tell me now if you'd like me to book the technician.",
+      "created_at": "2026-10-22T05:03:30.634788+00:00"
+    },
+    {
+      "seq": 5,
+      "role": "customer",
+      "kind": null,
+      "text": "I've already done most of that. I restarted the router, did a factory reset, and checked all the cables, and the light is still solid red. I'm pretty worn out after spending the evening on this, so please just book a technician to come out.",
+      "created_at": "2026-10-22T05:03:32.692784+00:00"
+    },
+    {
+      "seq": 6,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "I've booked a technician visit for you, Elena. The ticket number is T-88200. I put in everything you've already tried: the restart, the factory reset and the cable checks. You won't have to go through it again.\n\nI can't see a visit time from here, so I can't give you one. I'm sorry about the lost evening.",
+      "created_at": "2026-10-22T05:03:36.287830+00:00"
+    }
+  ],
+  "tool_calls": [
+    {
+      "seq": 1,
+      "call_id": "toolu_0182EcGizQs9eBqeNGTK4eTB",
+      "name": "verify_customer",
+      "arguments": {
+        "postal_code": "V0J 9A2",
+        "account_number": "NF-30122"
+      },
+      "result": {
+        "verified": true,
+        "account_number": "NF-30122"
+      },
+      "ok": true,
+      "latency_ms": 10,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 2,
+      "call_id": "toolu_01ScecgcY3vhBXVUT2dHYZ7b",
+      "name": "check_outage",
+      "arguments": {},
+      "result": {
+        "active": [],
+        "checked_at": "2026-10-20T12:00:00-07:00",
+        "service_area": "BURNABY-SOUTH",
+        "recently_resolved": []
+      },
+      "ok": true,
+      "latency_ms": 1,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 3,
+      "call_id": "toolu_01VwuwHo3G7eyqwkqZbWQT2s",
+      "name": "search_knowledge_base",
+      "arguments": {
+        "query": "router red light no internet",
+        "section": "troubleshooting"
+      },
+      "result": {
+        "results": [
+          {
+            "text": "**Fixing a solid red light**\n\n1. Check the cable from the fibre terminal (the small box on the wall) to the router's WAN\n   port, which is the blue port. Make sure it clicks in at both ends.\n2. Check the fibre terminal's lights. If its PON light is off or red, the problem is the\n   fibre line, not the router.\n3. Unplug the fibre terminal's power for 30 seconds, plug it back in, and wait two minutes.\n4. Then unplug the router's power for 30 seconds and plug it back in.\n\nIf the light is still solid red ten minutes after these steps, book a technician; the fibre\nline or terminal needs to be checked on site.",
+            "title": "NorthHub router lights and connection troubleshooting",
+            "doc_id": "router-ax3000-troubleshooting"
+          },
+          {
+            "text": "**What the front light means**\n\n- Solid white: connected and working.\n- Pulsing white: starting up. Wait up to three minutes.\n- Solid amber: connected to the fibre terminal but no internet. Restart the router.\n- **Solid red: no signal from the fibre terminal.** The router is not receiving anything from\n  the wall.",
+            "title": "NorthHub router lights and connection troubleshooting",
+            "doc_id": "router-ax3000-troubleshooting"
+          },
+          {
+            "text": "**Fixing a solid red light**\n\n1. Leave the cable from the fibre terminal (the small box on the wall) in the router's WAN\n   port, which is the blue port.\n2. With the router powered on, press and hold the recessed reset button on the back for\n   **ten seconds** until the light pulses red.\n3. Release it and wait up to five minutes while the router reinstalls its firmware. Do not\n   unplug it during this time.\n4. The light turns pulsing white, then solid white.\n\nIf the light is still solid red after two attempts, book a technician; the router needs to\nbe replaced.",
+            "title": "NorthHub router lights and connection troubleshooting",
+            "doc_id": "router-ax3000-pro-troubleshooting"
+          }
+        ],
+        "attempts": 1
+      },
+      "ok": true,
+      "latency_ms": 1864,
+      "tokens": 2016,
+      "steps": [
+        {
+          "i": 0,
+          "step": "rewrite",
+          "query": "router red light no internet troubleshooting",
+          "attempt": 1
+        },
+        {
+          "i": 1,
+          "step": "retrieve",
+          "chunks": [
+            {
+              "id": "router-ax3000-troubleshooting#2",
+              "rank": 1,
+              "doc_id": "router-ax3000-troubleshooting"
+            },
+            {
+              "id": "router-ax3000-pro-troubleshooting#2",
+              "rank": 2,
+              "doc_id": "router-ax3000-pro-troubleshooting"
+            },
+            {
+              "id": "router-ax3000-pro-troubleshooting#3",
+              "rank": 3,
+              "doc_id": "router-ax3000-pro-troubleshooting"
+            },
+            {
+              "id": "router-ax3000-troubleshooting#3",
+              "rank": 4,
+              "doc_id": "router-ax3000-troubleshooting"
+            },
+            {
+              "id": "router-ax3000-troubleshooting#1",
+              "rank": 5,
+              "doc_id": "router-ax3000-troubleshooting"
+            }
+          ],
+          "attempt": 1
+        },
+        {
+          "i": 2,
+          "step": "grade",
+          "scores": [
+            {
+              "id": "router-ax3000-troubleshooting#2",
+              "score": 1.0
+            },
+            {
+              "id": "router-ax3000-pro-troubleshooting#2",
+              "score": 0.5
+            },
+            {
+              "id": "router-ax3000-pro-troubleshooting#3",
+              "score": 0.2
+            },
+            {
+              "id": "router-ax3000-troubleshooting#3",
+              "score": 0.2
+            },
+            {
+              "id": "router-ax3000-troubleshooting#1",
+              "score": 0.7
+            }
+          ],
+          "attempt": 1
+        },
+        {
+          "i": 3,
+          "step": "result",
+          "outcome": "grounded",
+          "chunk_ids": [
+            "router-ax3000-troubleshooting#2",
+            "router-ax3000-troubleshooting#1",
+            "router-ax3000-pro-troubleshooting#2"
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 4,
+      "call_id": "toolu_01VoSzWrCKdbvFYBTqwWjmva",
+      "name": "get_account",
+      "arguments": {},
+      "result": {
+        "name": "Elena Okafor",
+        "plan": {
+          "id": "fibre-500",
+          "name": "Fibre 500",
+          "speed_mbps": 500,
+          "monthly_price": "75.00"
+        },
+        "status": "active",
+        "address": "8979 Fraser St",
+        "billing_day": 1,
+        "router_model": "NorthHub AX3000",
+        "service_area": "BURNABY-SOUTH",
+        "account_number": "NF-30122"
+      },
+      "ok": true,
+      "latency_ms": 1,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 5,
+      "call_id": "toolu_01MxX2UysbtLXLxvRhLTTXbz",
+      "name": "create_ticket",
+      "arguments": {
+        "type": "technician",
+        "summary": "Customer reports internet down since this evening with solid red light on NorthHub AX3000 router (no signal from fibre terminal). No outage in BURNABY-SOUTH. Customer has restarted router, factory reset, and checked all cables; still solid red. Needs on-site check of fibre line/terminal."
+      },
+      "result": {
+        "type": "technician",
+        "summary": "Customer reports internet down since this evening with solid red light on NorthHub AX3000 router (no signal from fibre terminal). No outage in BURNABY-SOUTH. Customer has restarted router, factory reset, and checked all cables; still solid red. Needs on-site check of fibre line/terminal.",
+        "ticket_id": "T-88200",
+        "created_at": "2026-10-22T05:03:34.492793Z"
+      },
+      "ok": true,
+      "latency_ms": 8,
+      "tokens": null,
+      "steps": null
+    }
+  ],
+  "model_calls": [
+    {
+      "seq": 1,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 112,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 50,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1185,
+      "cost_usd": 0.0009484
+    },
+    {
+      "seq": 2,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 192,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 83,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1137,
+      "cost_usd": 0.0014384
+    },
+    {
+      "seq": 3,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 302,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 25,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 870,
+      "cost_usd": 0.0010784000000000002
+    },
+    {
+      "seq": 4,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 392,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 100,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 18
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1224,
+      "cost_usd": 0.0020084
+    },
+    {
+      "seq": 5,
+      "step": "rewrite",
+      "model": "claude-haiku-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 449,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 14,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 799,
+      "cost_usd": 5.190000000000001e-05
+    },
+    {
+      "seq": 6,
+      "step": "grader",
+      "model": "claude-haiku-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1446,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 107,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 997,
+      "cost_usd": 0.0001981
+    },
+    {
+      "seq": 7,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1212,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 41,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 16
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1347,
+      "cost_usd": 0.0030584
+    },
+    {
+      "seq": 8,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1398,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 345,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 2902,
+      "cost_usd": 0.006470399999999999
+    },
+    {
+      "seq": 9,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1815,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 169,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1742,
+      "cost_usd": 0.0055444
+    },
+    {
+      "seq": 10,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 2143,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 99,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1757,
+      "cost_usd": 0.0055004
+    }
+  ],
+  "cost_usd": 0.0262972,
+  "handoff": null
+}

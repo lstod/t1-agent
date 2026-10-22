@@ -1,0 +1,279 @@
+{
+  "id": "58cbb086-48b5-4788-b29f-058aeac3d722",
+  "runtime": "langgraph",
+  "status": "active",
+  "scenario": "outage-active-eta",
+  "run_id": "20261022T042725Z-baseline-v1",
+  "config_hash": "sha256:7077dc28819799a12210b35a3495bb3c547682de2938227dcc4ce789be18e1bb",
+  "config": {
+    "name": "northwind-fibre",
+    "models": {
+      "judge": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024
+      },
+      "reply": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024,
+        "disable_parallel_tool_use": true
+      },
+      "grader": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      },
+      "rewrite": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 128
+      },
+      "simulator": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      }
+    },
+    "persona": {
+      "name": "Nora",
+      "tone": "warm, brief, no exclamation marks"
+    },
+    "prompts": {
+      "tools": "prompts/tools.yaml",
+      "grader": "prompts/grader.md",
+      "system": "prompts/system.md",
+      "rewrite": "prompts/rewrite.md",
+      "simulator": "prompts/simulator.md",
+      "escalation": "prompts/escalation.md",
+      "goal_check": "prompts/goal_check.md",
+      "grader_tool": "prompts/grader_tool.yaml",
+      "grader_input": "prompts/grader_input.md",
+      "rewrite_input": "prompts/rewrite_input.md",
+      "simulator_tool": "prompts/simulator_tool.yaml",
+      "goal_check_tool": "prompts/goal_check_tool.yaml",
+      "handoff_summary": "prompts/handoff_summary.md",
+      "simulator_input": "prompts/simulator_input.md",
+      "goal_check_input": "prompts/goal_check_input.md",
+      "plan_confirmation": "prompts/plan_confirmation.md",
+      "plan_confirmation_retry": "prompts/plan_confirmation_retry.md",
+      "plan_confirmation_expired": "prompts/plan_confirmation_expired.md"
+    },
+    "runtime": "langgraph",
+    "messages": {
+      "no_results": "no relevant documents"
+    },
+    "provider": {
+      "backoff_s": 0.5,
+      "timeout_s": 30,
+      "max_attempts": 3,
+      "backoff_max_s": 8
+    },
+    "max_turns": 14,
+    "retrieval": {
+      "rrf_k": 60,
+      "top_k": 5,
+      "rerank": false,
+      "search": "vector",
+      "candidates": 20,
+      "chunk_size": 256,
+      "max_retries": 2,
+      "embedding_model": "BAAI/bge-small-en-v1.5",
+      "exclude_superseded": false,
+      "relevance_threshold": 0.4
+    },
+    "escalation": {
+      "always": [
+        "cancellation",
+        "legal_threat",
+        "bereavement"
+      ],
+      "after_failed_verifications": 2
+    },
+    "plan_confirmation": {
+      "accept": {
+        "no": [
+          "no",
+          "n",
+          "no thanks"
+        ],
+        "yes": [
+          "yes",
+          "y",
+          "yes please",
+          "confirm",
+          "ok"
+        ]
+      },
+      "max_unrecognised": 3
+    }
+  },
+  "messages": [
+    {
+      "seq": 1,
+      "role": "customer",
+      "kind": null,
+      "text": "Hi, my internet has been down since this morning. Can you check what's going on?",
+      "created_at": "2026-10-22T04:45:53.929423+00:00"
+    },
+    {
+      "seq": 2,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "I'm sorry your internet is down. I can check for outages on your account. Could you give me your account number and the postal code on the account so I can verify you?",
+      "created_at": "2026-10-22T04:45:55.239398+00:00"
+    },
+    {
+      "seq": 3,
+      "role": "customer",
+      "kind": null,
+      "text": "Sure, account number is NF-30108. Postal code is V6P 0S7.",
+      "created_at": "2026-10-22T04:45:56.951753+00:00"
+    },
+    {
+      "seq": 4,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Thanks, you're verified. There is an active outage in your area (BURNABY-NORTH).\n\n- **Cause:** A fibre cut from construction on Lougheed Hwy. Crews are on site.\n- **Started:** 9:00 AM today.\n- **Estimated fix:** 5:00 PM today.\n\nThis is most likely why your internet is down, and you don't need to reboot anything. If service isn't back after the estimated time, message me again and I can open a ticket. Is there anything else I can help with?",
+      "created_at": "2026-10-22T04:46:01.141828+00:00"
+    }
+  ],
+  "tool_calls": [
+    {
+      "seq": 1,
+      "call_id": "toolu_018oJh1rjbMBf37epLBabtbG",
+      "name": "verify_customer",
+      "arguments": {
+        "postal_code": "V6P 0S7",
+        "account_number": "NF-30108"
+      },
+      "result": {
+        "verified": true,
+        "account_number": "NF-30108"
+      },
+      "ok": true,
+      "latency_ms": 4,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 2,
+      "call_id": "toolu_014Snq9PPi4sFfj9fV1gBZAs",
+      "name": "check_outage",
+      "arguments": {},
+      "result": {
+        "active": [
+          {
+            "eta": "2026-10-20T17:00:00-07:00",
+            "status": "active",
+            "started_at": "2026-10-20T09:00:00-07:00",
+            "description": "Fibre cut from construction on Lougheed Hwy; crews on site",
+            "hours_since_start": 3
+          }
+        ],
+        "checked_at": "2026-10-20T12:00:00-07:00",
+        "service_area": "BURNABY-NORTH",
+        "recently_resolved": []
+      },
+      "ok": true,
+      "latency_ms": 2,
+      "tokens": null,
+      "steps": null
+    }
+  ],
+  "model_calls": [
+    {
+      "seq": 1,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 100,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 47,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1264,
+      "cost_usd": 0.0008944
+    },
+    {
+      "seq": 2,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 175,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 83,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1352,
+      "cost_usd": 0.0014044
+    },
+    {
+      "seq": 3,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 285,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 25,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 785,
+      "cost_usd": 0.0010444
+    },
+    {
+      "seq": 4,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 466,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 165,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1917,
+      "cost_usd": 0.0028064
+    }
+  ],
+  "cost_usd": 0.0061496,
+  "handoff": null
+}

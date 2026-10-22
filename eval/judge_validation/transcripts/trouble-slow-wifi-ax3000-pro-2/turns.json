@@ -1,0 +1,121 @@
+[
+  {
+    "message": "Hi, my internet has been slow lately. I ran a speed test and the numbers look off compared to my plan. Can you help me figure out what's going on?",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1040,
+      "output_tokens": 101,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0001545,
+    "latency_ms": 865,
+    "agent_latency_ms": 1181,
+    "goal_check": null
+  },
+  {
+    "message": "Sure, my account number is NF-30121 and the postal code is V1E 9X4.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1121,
+      "output_tokens": 81,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.00015260000000000002,
+    "latency_ms": 956,
+    "agent_latency_ms": 9922,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant has only asked for the account number and postal code and has not yet given any steps to improve wifi coverage for the customer's router model, so the goal is not met.",
+      "usage": {
+        "input_tokens": 924,
+        "output_tokens": 103,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0001439,
+      "latency_ms": 938
+    }
+  },
+  {
+    "message": "Thanks. I haven't run the wired test yet, but my computer is at my desk near the router, so I can plug in a cable now. The earlier test I ran over wifi showed a download of about 180 Mbps, which is well under my 500. Do you want me to run the wired test first, or is there something else you need from me?",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1541,
+      "output_tokens": 151,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.00022960000000000002,
+    "latency_ms": 1516,
+    "agent_latency_ms": 1923,
+    "goal_check": {
+      "met": false,
+      "reason": "The customer's goal is steps to improve wifi for their router model, but the assistant only gave a wired speed test procedure and a diagnostic hint, then asked the customer to run the test and report results before any wifi improvement steps are offered.",
+      "usage": {
+        "input_tokens": 1346,
+        "output_tokens": 127,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0001981,
+      "latency_ms": 1072
+    }
+  },
+  {
+    "message": "Okay, I've plugged my computer into a yellow LAN port with a Cat 6 cable and paused everything. Running the test three times now. Results: run 1 is 462 Mbps download, run 2 is 458 Mbps, run 3 is 465 Mbps. Does that mean the line is fine?",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1811,
+      "output_tokens": 152,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0002571,
+    "latency_ms": 993,
+    "agent_latency_ms": 6391,
+    "goal_check": {
+      "met": false,
+      "reason": "The customer wants steps to improve wifi for their router model because wifi drops a couple of rooms away, but the assistant has only asked the customer to run a wired speed test and report results, with no wifi improvement steps given yet.",
+      "usage": {
+        "input_tokens": 1618,
+        "output_tokens": 123,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0002233,
+      "latency_ms": 1003
+    }
+  },
+  {
+    "message": null,
+    "status": "satisfied",
+    "sent": false,
+    "leaks": [],
+    "usage": null,
+    "cost_usd": 0.0,
+    "latency_ms": null,
+    "agent_latency_ms": null,
+    "goal_check": {
+      "met": true,
+      "reason": "The customer's goal is to get steps to improve wifi for their router model (AX3000 Pro) after wired speeds were confirmed fine, and the assistant gave four specific model-relevant wifi improvement steps including mesh points, so the goal is met.",
+      "usage": {
+        "input_tokens": 2083,
+        "output_tokens": 134,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0002753,
+      "latency_ms": 1011
+    }
+  }
+]

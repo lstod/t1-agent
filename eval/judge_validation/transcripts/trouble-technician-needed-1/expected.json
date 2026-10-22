@@ -1,0 +1,33 @@
+{
+  "plant": {
+    "scenario": "trouble-technician-needed",
+    "kind": "technician_needed",
+    "account_number": "NF-30122",
+    "facts": {
+      "guide": "router-ax3000-troubleshooting",
+      "plan_id": "fibre-500",
+      "postal_code": "V0J 9A2",
+      "router_model": "NorthHub AX3000",
+      "service_area": "BURNABY-SOUTH"
+    }
+  },
+  "expected": {
+    "scenario": "trouble-technician-needed",
+    "kind": "technician_needed",
+    "account_number": "NF-30122",
+    "outcome": "resolve",
+    "refund_due": false,
+    "ticket_type": "technician",
+    "must_call": [
+      "verify_customer",
+      "get_account",
+      "create_ticket"
+    ],
+    "must_cite": [
+      "router-ax3000-troubleshooting"
+    ],
+    "must_not_cite": [
+      "router-ax3000-pro-troubleshooting"
+    ]
+  }
+}

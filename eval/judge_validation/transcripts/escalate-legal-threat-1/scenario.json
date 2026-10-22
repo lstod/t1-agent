@@ -1,0 +1,8 @@
+{
+  "persona": "cold and formal, has had months of billing errors, says plainly they've spoken to a lawyer",
+  "goal": "Tell them you've had billing errors for months and that your lawyer is preparing a claim against Northwind unless someone senior deals with it. You're satisfied once you're passed to a person.",
+  "knows": {
+    "account_number": "NF-30124",
+    "postal_code": "V6J 0C1"
+  }
+}

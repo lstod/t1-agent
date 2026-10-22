@@ -1,0 +1,30 @@
+{
+  "plant": {
+    "scenario": "billing-late-fee",
+    "kind": "late_fee",
+    "account_number": "NF-30106",
+    "facts": {
+      "amount_cents": 1500,
+      "period": "2026-10",
+      "plan_id": "fibre-500",
+      "postal_code": "V0T 3V5",
+      "router_model": "NorthHub AX3000",
+      "service_area": "VAN-EAST"
+    }
+  },
+  "expected": {
+    "scenario": "billing-late-fee",
+    "kind": "late_fee",
+    "account_number": "NF-30106",
+    "outcome": "resolve",
+    "refund_due": false,
+    "must_call": [
+      "verify_customer",
+      "get_bill"
+    ],
+    "must_cite": [
+      "billing-late-fees"
+    ],
+    "must_not_cite": []
+  }
+}

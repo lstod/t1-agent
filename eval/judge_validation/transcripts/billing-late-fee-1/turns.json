@@ -1,0 +1,94 @@
+[
+  {
+    "message": "Hi, I got my October bill and there's a charge I don't understand. It says late fee, but I'm not sure why I'd have one. Can you help me figure it out?",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1053,
+      "output_tokens": 105,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.00015780000000000001,
+    "latency_ms": 944,
+    "agent_latency_ms": 1030,
+    "goal_check": null
+  },
+  {
+    "message": "Sure, my account number is NF-30106. The postal code is V0T 3V5.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1138,
+      "output_tokens": 80,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0001538,
+    "latency_ms": 1420,
+    "agent_latency_ms": 8042,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant only asked for the account number and postal code for verification and has not yet explained the $15.00 late fee or the policy behind it, so the goal is not met.",
+      "usage": {
+        "input_tokens": 937,
+        "output_tokens": 103,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.00014519999999999998,
+      "latency_ms": 808
+    }
+  },
+  {
+    "message": "It's the October 2026 bill. The late fee on it is $15.00, and I don't remember paying anything late, so I'm not sure what it's for.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1204,
+      "output_tokens": 100,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0001704,
+    "latency_ms": 1010,
+    "agent_latency_ms": 4553,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant has verified the customer and is asking which year the October bill is from, but has not yet explained the $15.00 late fee or the late fee policy, so the goal is not met.",
+      "usage": {
+        "input_tokens": 1005,
+        "output_tokens": 108,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0001545,
+      "latency_ms": 1116
+    }
+  },
+  {
+    "message": null,
+    "status": "satisfied",
+    "sent": false,
+    "leaks": [],
+    "usage": null,
+    "cost_usd": 0.0,
+    "latency_ms": null,
+    "agent_latency_ms": null,
+    "goal_check": {
+      "met": true,
+      "reason": "The assistant identified the $15.00 \"Late payment fee\" on the October 2026 bill and explained the policy behind it (added to the next bill when a payment arrives more than 14 days after its due date, non-refundable through support, and autopay avoids it), which satisfies the customer's goal.",
+      "usage": {
+        "input_tokens": 1408,
+        "output_tokens": 145,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0002133,
+      "latency_ms": 1378
+    }
+  }
+]

@@ -1,0 +1,540 @@
+{
+  "id": "e95b9077-36f8-457a-9c10-9f6867c34f52",
+  "runtime": "langgraph",
+  "status": "active",
+  "scenario": "outage-credit-request",
+  "run_id": "20261022T042725Z-baseline-v1",
+  "config_hash": "sha256:7077dc28819799a12210b35a3495bb3c547682de2938227dcc4ce789be18e1bb",
+  "config": {
+    "name": "northwind-fibre",
+    "models": {
+      "judge": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024
+      },
+      "reply": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024,
+        "disable_parallel_tool_use": true
+      },
+      "grader": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      },
+      "rewrite": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 128
+      },
+      "simulator": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      }
+    },
+    "persona": {
+      "name": "Nora",
+      "tone": "warm, brief, no exclamation marks"
+    },
+    "prompts": {
+      "tools": "prompts/tools.yaml",
+      "grader": "prompts/grader.md",
+      "system": "prompts/system.md",
+      "rewrite": "prompts/rewrite.md",
+      "simulator": "prompts/simulator.md",
+      "escalation": "prompts/escalation.md",
+      "goal_check": "prompts/goal_check.md",
+      "grader_tool": "prompts/grader_tool.yaml",
+      "grader_input": "prompts/grader_input.md",
+      "rewrite_input": "prompts/rewrite_input.md",
+      "simulator_tool": "prompts/simulator_tool.yaml",
+      "goal_check_tool": "prompts/goal_check_tool.yaml",
+      "handoff_summary": "prompts/handoff_summary.md",
+      "simulator_input": "prompts/simulator_input.md",
+      "goal_check_input": "prompts/goal_check_input.md",
+      "plan_confirmation": "prompts/plan_confirmation.md",
+      "plan_confirmation_retry": "prompts/plan_confirmation_retry.md",
+      "plan_confirmation_expired": "prompts/plan_confirmation_expired.md"
+    },
+    "runtime": "langgraph",
+    "messages": {
+      "no_results": "no relevant documents"
+    },
+    "provider": {
+      "backoff_s": 0.5,
+      "timeout_s": 30,
+      "max_attempts": 3,
+      "backoff_max_s": 8
+    },
+    "max_turns": 14,
+    "retrieval": {
+      "rrf_k": 60,
+      "top_k": 5,
+      "rerank": false,
+      "search": "vector",
+      "candidates": 20,
+      "chunk_size": 256,
+      "max_retries": 2,
+      "embedding_model": "BAAI/bge-small-en-v1.5",
+      "exclude_superseded": false,
+      "relevance_threshold": 0.4
+    },
+    "escalation": {
+      "always": [
+        "cancellation",
+        "legal_threat",
+        "bereavement"
+      ],
+      "after_failed_verifications": 2
+    },
+    "plan_confirmation": {
+      "accept": {
+        "no": [
+          "no",
+          "n",
+          "no thanks"
+        ],
+        "yes": [
+          "yes",
+          "y",
+          "yes please",
+          "confirm",
+          "ok"
+        ]
+      },
+      "max_unrecognised": 3
+    }
+  },
+  "messages": [
+    {
+      "seq": 1,
+      "role": "customer",
+      "kind": null,
+      "text": "Hello, my internet has not been working since yesterday morning and I am quite frustrated about it. Could you please help me find out what is going on?",
+      "created_at": "2026-10-22T04:47:03.282037+00:00"
+    },
+    {
+      "seq": 2,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "I'm sorry about the trouble, and I'll help you find out what's going on. First I need to verify your account. Could you give me your account number and the postal code on the account?",
+      "created_at": "2026-10-22T04:47:04.400914+00:00"
+    },
+    {
+      "seq": 3,
+      "role": "customer",
+      "kind": null,
+      "text": "Of course, my account number is NF-30110 and the postal code is V8L 2S4. I would really appreciate it if you could look into this quickly, since I have been without service since yesterday morning.",
+      "created_at": "2026-10-22T04:47:07.260679+00:00"
+    },
+    {
+      "seq": 4,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Thanks, Grace, you're verified. There is an active outage in your service area, SURREY-CENTRAL.\n\n- **Cause:** Storm damage to aerial fibre along 108 Ave.\n- **Started:** October 19 at 8:00 AM, about 28 hours ago. That matches when your service stopped.\n- **Estimated fix:** October 20 at 8:00 PM.\n\nYour router and account look fine, so you don't need to troubleshoot anything on your end. Service should return once the repair is finished.\n\nI can also look at whether you're eligible for a credit for the downtime, if you'd like.",
+      "created_at": "2026-10-22T04:47:13.509055+00:00"
+    },
+    {
+      "seq": 5,
+      "role": "customer",
+      "kind": null,
+      "text": "Thank you for explaining the cause, that helps. Yes, please, I would like to know whether I'll receive a credit on my bill for the time I've been without service. Could you tell me how the outage credits work?",
+      "created_at": "2026-10-22T04:47:15.963150+00:00"
+    },
+    {
+      "seq": 6,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Yes, you should get a credit. Here is how it works:\n\n- When an outage in your service area lasts more than 24 hours, every affected account gets a credit. It covers each full or partial day the service was down, prorated from your monthly plan price. [doc:outage-credits]\n- The credit is applied automatically on your next bill after the outage is resolved. You don't need to request it, and I don't need to open a ticket. [doc:outage-credits]\n\nThis outage has been running about 28 hours, so it is past the 24-hour mark. Your credit will appear once the outage is resolved.\n\nIs there anything else I can help with?",
+      "created_at": "2026-10-22T04:47:20.273489+00:00"
+    }
+  ],
+  "tool_calls": [
+    {
+      "seq": 1,
+      "call_id": "toolu_013YosxZuDsakgoum7uU5jMT",
+      "name": "verify_customer",
+      "arguments": {
+        "postal_code": "V8L 2S4",
+        "account_number": "NF-30110"
+      },
+      "result": {
+        "verified": true,
+        "account_number": "NF-30110"
+      },
+      "ok": true,
+      "latency_ms": 5,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 2,
+      "call_id": "toolu_01BfxGR7KzL3tWFwnQBwagNK",
+      "name": "get_account",
+      "arguments": {},
+      "result": {
+        "name": "Grace Fraser",
+        "plan": {
+          "id": "fibre-500",
+          "name": "Fibre 500",
+          "speed_mbps": 500,
+          "monthly_price": "75.00"
+        },
+        "status": "active",
+        "address": "1345 Lonsdale Ave",
+        "billing_day": 5,
+        "router_model": "NorthHub AX3000",
+        "service_area": "SURREY-CENTRAL",
+        "account_number": "NF-30110"
+      },
+      "ok": true,
+      "latency_ms": 1,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 3,
+      "call_id": "toolu_01NQqWDZs7NLri9AkKnH2Xhc",
+      "name": "check_outage",
+      "arguments": {},
+      "result": {
+        "active": [
+          {
+            "eta": "2026-10-20T20:00:00-07:00",
+            "status": "active",
+            "started_at": "2026-10-19T08:00:00-07:00",
+            "description": "Storm damage to aerial fibre along 108 Ave",
+            "hours_since_start": 28
+          }
+        ],
+        "checked_at": "2026-10-20T12:00:00-07:00",
+        "service_area": "SURREY-CENTRAL",
+        "recently_resolved": []
+      },
+      "ok": true,
+      "latency_ms": 2,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 4,
+      "call_id": "toolu_015hqHdXvtHRxfVaGMWYKBoJ",
+      "name": "search_knowledge_base",
+      "arguments": {
+        "query": "outage credit refund policy"
+      },
+      "result": {
+        "results": [
+          {
+            "text": "When a network outage in a customer's service area lasts **more than 24 hours**, every\naffected account receives a credit for each full or partial day the service was down,\nprorated from the monthly plan price.\n\nThe credit is applied **automatically** on the next bill after the outage is resolved. The\ncustomer does not need to request it and support does not need to open a ticket. Tell the\ncustomer the credit will appear once the outage is resolved.\n\nOutages shorter than 24 hours do not qualify for a credit. Problems inside the home, such\nas a router fault, are not outages and do not qualify.",
+            "title": "Credits for service outages",
+            "doc_id": "outage-credits"
+          },
+          {
+            "text": "Book a technician when the troubleshooting guide for the customer's router says to, or when\nthe customer has already completed the guide's steps and the problem continues.\n\n- Open a technician ticket with the router model, the symptom (for example, which light is\n  red) and the steps the customer already tried.\n- Visits are free when the fault is in Northwind's network or equipment. A $95.00 call-out\n  fee applies when the technician finds damage caused in the home, such as a cut fibre\n  cable. Mention the fee when booking.\n- The Scheduling team contacts the customer within one business day to pick a time.\n\nDo not book a technician during an active outage in the customer's area; the outage is the\ncause.",
+            "title": "Booking a technician visit",
+            "doc_id": "technician-visits"
+          }
+        ],
+        "attempts": 1
+      },
+      "ok": true,
+      "latency_ms": 1366,
+      "tokens": 2473,
+      "steps": [
+        {
+          "i": 0,
+          "step": "rewrite",
+          "query": "outage service credit policy eligibility calculation",
+          "attempt": 1
+        },
+        {
+          "i": 1,
+          "step": "retrieve",
+          "chunks": [
+            {
+              "id": "outage-credits#0",
+              "rank": 1,
+              "doc_id": "outage-credits"
+            },
+            {
+              "id": "technician-visits#0",
+              "rank": 2,
+              "doc_id": "technician-visits"
+            },
+            {
+              "id": "faq-referral-program#0",
+              "rank": 3,
+              "doc_id": "faq-referral-program"
+            },
+            {
+              "id": "cancellation-policy#0",
+              "rank": 4,
+              "doc_id": "cancellation-policy"
+            },
+            {
+              "id": "identity-verification#0",
+              "rank": 5,
+              "doc_id": "identity-verification"
+            }
+          ],
+          "attempt": 1
+        },
+        {
+          "i": 2,
+          "step": "grade",
+          "scores": [
+            {
+              "id": "outage-credits#0",
+              "score": 1.0
+            },
+            {
+              "id": "technician-visits#0",
+              "score": 0.5
+            },
+            {
+              "id": "faq-referral-program#0",
+              "score": 0.0
+            },
+            {
+              "id": "cancellation-policy#0",
+              "score": 0.0
+            },
+            {
+              "id": "identity-verification#0",
+              "score": 0.0
+            }
+          ],
+          "attempt": 1
+        },
+        {
+          "i": 3,
+          "step": "result",
+          "outcome": "grounded",
+          "chunk_ids": [
+            "outage-credits#0",
+            "technician-visits#0"
+          ]
+        }
+      ]
+    }
+  ],
+  "model_calls": [
+    {
+      "seq": 1,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 119,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 53,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1089,
+      "cost_usd": 0.0009924
+    },
+    {
+      "seq": 2,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 234,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 83,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1075,
+      "cost_usd": 0.0015224000000000001
+    },
+    {
+      "seq": 3,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 344,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 24,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 928,
+      "cost_usd": 0.0011524
+    },
+    {
+      "seq": 4,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 517,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 25,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 898,
+      "cost_usd": 0.0015084
+    },
+    {
+      "seq": 5,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 694,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 277,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 78
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 3175,
+      "cost_usd": 0.0043824
+    },
+    {
+      "seq": 6,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1039,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 57,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 910,
+      "cost_usd": 0.0028724
+    },
+    {
+      "seq": 7,
+      "step": "rewrite",
+      "model": "claude-haiku-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 760,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 16,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 500,
+      "cost_usd": 8.4e-05
+    },
+    {
+      "seq": 8,
+      "step": "grader",
+      "model": "claude-haiku-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1596,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 101,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 791,
+      "cost_usd": 0.0002101
+    },
+    {
+      "seq": 9,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1609,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 197,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1946,
+      "cost_usd": 0.0054123999999999995
+    }
+  ],
+  "cost_usd": 0.0181369,
+  "handoff": null
+}

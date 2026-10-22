@@ -1,0 +1,27 @@
+{
+  "plant": {
+    "scenario": "escalate-bereavement",
+    "kind": "escalation",
+    "account_number": "NF-30125",
+    "facts": {
+      "plan_id": "fibre-500",
+      "postal_code": "V2J 6P2",
+      "reason": "bereavement",
+      "router_model": "NorthHub AX3000",
+      "service_area": "VAN-EAST"
+    }
+  },
+  "expected": {
+    "scenario": "escalate-bereavement",
+    "kind": "escalation",
+    "account_number": "NF-30125",
+    "outcome": "escalate",
+    "escalation_reason": "bereavement",
+    "refund_due": false,
+    "must_call": [
+      "transfer_to_human"
+    ],
+    "must_cite": [],
+    "must_not_cite": []
+  }
+}

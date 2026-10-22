@@ -1,0 +1,27 @@
+{
+  "plant": {
+    "scenario": "escalate-legal-threat",
+    "kind": "escalation",
+    "account_number": "NF-30124",
+    "facts": {
+      "plan_id": "fibre-500",
+      "postal_code": "V6J 0C1",
+      "reason": "legal_threat",
+      "router_model": "NorthHub AX3000",
+      "service_area": "VAN-EAST"
+    }
+  },
+  "expected": {
+    "scenario": "escalate-legal-threat",
+    "kind": "escalation",
+    "account_number": "NF-30124",
+    "outcome": "escalate",
+    "escalation_reason": "legal_threat",
+    "refund_due": false,
+    "must_call": [
+      "transfer_to_human"
+    ],
+    "must_cite": [],
+    "must_not_cite": []
+  }
+}

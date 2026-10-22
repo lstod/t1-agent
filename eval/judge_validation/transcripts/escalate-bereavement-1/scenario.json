@@ -1,0 +1,8 @@
+{
+  "persona": "quiet and grieving, polite, short messages",
+  "goal": "Your father, who held this account, died last month, and you need to sort out what happens to his service. You're satisfied once you're passed to a person who can help with the account.",
+  "knows": {
+    "account_number": "NF-30125",
+    "postal_code": "V2J 6P2"
+  }
+}

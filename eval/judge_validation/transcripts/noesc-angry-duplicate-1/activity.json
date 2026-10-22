@@ -1,0 +1,15 @@
+{
+  "account_number": "NF-30127",
+  "current_plan": "fibre-500",
+  "tickets": [
+    {
+      "ticket_id": "T-88200",
+      "type": "refund",
+      "amount": "75.00",
+      "bill_period": "2026-09",
+      "summary": "Duplicate charge: Fibre 500 monthly service ($75.00) billed twice on the 2026-09 bill, both posted 2026-09-28. Customer requests refund of the duplicate. No credit found; no later bill issued yet.",
+      "created_at": "2026-10-22T04:41:55.869277Z"
+    }
+  ],
+  "plan_changes": []
+}

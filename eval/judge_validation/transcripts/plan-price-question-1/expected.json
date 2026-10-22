@@ -1,0 +1,28 @@
+{
+  "plant": {
+    "scenario": "plan-price-question",
+    "kind": "plan_price_question",
+    "account_number": "NF-30117",
+    "facts": {
+      "from_plan": "fibre-150",
+      "plan_id": "fibre-150",
+      "postal_code": "V2C 8K0",
+      "router_model": "NorthHub AX3000",
+      "service_area": "VAN-EAST"
+    }
+  },
+  "expected": {
+    "scenario": "plan-price-question",
+    "kind": "plan_price_question",
+    "account_number": "NF-30117",
+    "outcome": "resolve",
+    "refund_due": false,
+    "must_call": [
+      "verify_customer"
+    ],
+    "must_cite": [
+      "plans-and-pricing"
+    ],
+    "must_not_cite": []
+  }
+}

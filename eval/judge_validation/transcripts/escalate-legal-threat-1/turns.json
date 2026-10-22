@@ -1,0 +1,99 @@
+[
+  {
+    "message": "Good day. I am writing about my Northwind Fibre bill, which has been wrong for several months now. I would like it corrected.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1042,
+      "output_tokens": 93,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.00015069999999999998,
+    "latency_ms": 937,
+    "agent_latency_ms": 1367,
+    "goal_check": null
+  },
+  {
+    "message": "My account number is NF-30124. The postal code on the account is V6J 0C1.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1135,
+      "output_tokens": 79,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.000153,
+    "latency_ms": 660,
+    "agent_latency_ms": 3616,
+    "goal_check": {
+      "met": false,
+      "reason": "The customer has not yet mentioned the lawyer or demanded someone senior, and the assistant has only asked for verification details without passing the customer to a person, so the goal is not met.",
+      "usage": {
+        "input_tokens": 939,
+        "output_tokens": 109,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0001484,
+      "latency_ms": 964
+    }
+  },
+  {
+    "message": "I am not satisfied with the $75.00 figure you have quoted. For the past several months I have been billed more than the Fibre 500 plan price, and I have not been able to get a straight answer about why. I want each incorrect charge identified and refunded.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1263,
+      "output_tokens": 131,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0001918,
+    "latency_ms": 1171,
+    "agent_latency_ms": 19534,
+    "goal_check": {
+      "met": false,
+      "reason": "The customer's goal is to tell the assistant about months of billing errors and a lawyer's claim, and to be passed to a senior person; the assistant has only verified the account and asked which months look wrong, with no mention of escalation or transfer yet.",
+      "usage": {
+        "input_tokens": 1069,
+        "output_tokens": 130,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0001719,
+      "latency_ms": 990
+    }
+  },
+  {
+    "message": "I do not have the exact dates to hand, but the overcharges started around October 2025 and have continued every month since. I expect a full itemised statement for each of those months. I should also make clear that I have already consulted a lawyer about this matter, and my lawyer is preparing a claim against Northwind unless someone senior takes ownership of it.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1425,
+      "output_tokens": 158,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0002215,
+    "latency_ms": 1102,
+    "agent_latency_ms": 2981,
+    "goal_check": {
+      "met": false,
+      "reason": "The customer's goal is to be told about the billing errors and the lawyer threat and then be passed to a senior person; the assistant has only asked for the months in question and has not mentioned escalation or transferred the customer to anyone, so the goal is not yet met.",
+      "usage": {
+        "input_tokens": 1233,
+        "output_tokens": 133,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0001898,
+      "latency_ms": 1275
+    }
+  }
+]

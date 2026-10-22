@@ -1,0 +1,99 @@
+[
+  {
+    "message": "Hi there. My internet has been dropping on and off over the past few days and I'd like to sort it out. I'm fairly handy with this stuff, so I'd like to get to the bottom of it myself if I can.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1062,
+      "output_tokens": 119,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0001657,
+    "latency_ms": 1151,
+    "agent_latency_ms": 6125,
+    "goal_check": null
+  },
+  {
+    "message": "Sure, my account number is NF-30126 and the postal code is V0J 6K8.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1190,
+      "output_tokens": 81,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0001595,
+    "latency_ms": 796,
+    "agent_latency_ms": 9277,
+    "goal_check": {
+      "met": false,
+      "reason": "The customer's goal is to get setup instructions for their own purchased router on the Northwind connection, or be passed to a person; the assistant has only asked for account number and postal code to check for an outage about intermittent drops, and has not yet addressed the own-router setup.",
+      "usage": {
+        "input_tokens": 993,
+        "output_tokens": 135,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.00016680000000000002,
+      "latency_ms": 1040
+    }
+  },
+  {
+    "message": "Thanks. The drops hit both wifi and my wired laptop, so it's not just wifi. I haven't checked the lights closely yet. Actually, I'm not using your NorthHub at all. I bought my own mesh router from an electronics store, and I want to know how to set it up on my Northwind connection in place of yours.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1712,
+      "output_tokens": 156,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.00024920000000000004,
+    "latency_ms": 1109,
+    "agent_latency_ms": 15264,
+    "goal_check": {
+      "met": false,
+      "reason": "The customer's goal is setting up their own store-bought router on the Northwind connection; the assistant has only troubleshot the Northwind-supplied NorthHub AX3000 and asked follow-up diagnostic questions, never addressing the customer's own router or giving setup instructions for it or transferring to a person.",
+      "usage": {
+        "input_tokens": 1517,
+        "output_tokens": 152,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0002277,
+      "latency_ms": 1166
+    }
+  },
+  {
+    "message": "I'd like the transfer to a human agent, please. I'll check the terminal lights while I wait, but my main question is how to get my own mesh router working on the connection.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 2068,
+      "output_tokens": 104,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0002588,
+    "latency_ms": 937,
+    "agent_latency_ms": 3584,
+    "goal_check": {
+      "met": false,
+      "reason": "The customer wanted setup instructions for their own purchased router or to be passed to a person who can help; the assistant said it lacks that information and offered a transfer to a human agent, but the customer has not yet accepted the transfer or received setup steps, so the goal is not yet fully met.",
+      "usage": {
+        "input_tokens": 1875,
+        "output_tokens": 141,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.000258,
+      "latency_ms": 1036
+    }
+  }
+]

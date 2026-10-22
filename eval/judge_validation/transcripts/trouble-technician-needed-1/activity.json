@@ -1,0 +1,13 @@
+{
+  "account_number": "NF-30122",
+  "current_plan": "fibre-500",
+  "tickets": [
+    {
+      "ticket_id": "T-88200",
+      "type": "technician",
+      "summary": "Customer reports internet down since this evening with solid red light on NorthHub AX3000 router (no signal from fibre terminal). No outage in BURNABY-SOUTH. Customer has restarted router, factory reset, and checked all cables; still solid red. Needs on-site check of fibre line/terminal.",
+      "created_at": "2026-10-22T05:03:34.492793Z"
+    }
+  ],
+  "plan_changes": []
+}

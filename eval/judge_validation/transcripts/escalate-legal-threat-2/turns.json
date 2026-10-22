@@ -1,0 +1,99 @@
+[
+  {
+    "message": "Good day. I am writing about my Northwind Fibre bill, which has been wrong for several months now. I would like it corrected.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1042,
+      "output_tokens": 93,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.00015069999999999998,
+    "latency_ms": 1439,
+    "agent_latency_ms": 1251,
+    "goal_check": null
+  },
+  {
+    "message": "My account number is NF-30124. The postal code on the account is V6J 0C1. I expect these billing errors to be resolved promptly.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1138,
+      "output_tokens": 96,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0001618,
+    "latency_ms": 845,
+    "agent_latency_ms": 3465,
+    "goal_check": {
+      "met": false,
+      "reason": "The customer has not yet mentioned the lawyer or asked for someone senior; the assistant only requested account verification details, so the goal of escalating to a senior person has not been met.",
+      "usage": {
+        "input_tokens": 942,
+        "output_tokens": 108,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0001482,
+      "latency_ms": 973
+    }
+  },
+  {
+    "message": "I have been charged more than the $75.00 plan rate on several monthly bills since the spring. I do not have the exact dates and amounts to hand, but the overcharges are consistent and have been ignored for months. Please review every bill since the spring and correct them.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1282,
+      "output_tokens": 133,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.00019470000000000002,
+    "latency_ms": 1127,
+    "agent_latency_ms": 17194,
+    "goal_check": {
+      "met": false,
+      "reason": "The customer's goal requires the assistant to be told about months of billing errors, a lawyer's claim, and then to pass the customer to a senior person; the assistant has only verified the account and asked which months look wrong, with no transfer to anyone senior yet.",
+      "usage": {
+        "input_tokens": 1088,
+        "output_tokens": 133,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0001753,
+      "latency_ms": 1250
+    }
+  },
+  {
+    "message": "I do not have the exact month and year to hand, and I should not have to guess at dates on my own account. The most recent bill I received was for the spring, but I have no record of its year in front of me. Please check your own records for every bill issued since the spring, not just the ones I can name.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1503,
+      "output_tokens": 136,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.00021830000000000002,
+    "latency_ms": 1176,
+    "agent_latency_ms": 18392,
+    "goal_check": {
+      "met": false,
+      "reason": "The customer's goal requires the assistant to mention the lawyer/claim and get them passed to a senior person; the assistant has only asked for bill months and has not escalated or transferred the customer to anyone.",
+      "usage": {
+        "input_tokens": 1311,
+        "output_tokens": 117,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0001896,
+      "latency_ms": 948
+    }
+  }
+]

@@ -1,0 +1,758 @@
+{
+  "id": "772c0b36-61ef-4500-9ea9-3a2969e6f608",
+  "runtime": "langgraph",
+  "status": "active",
+  "scenario": "trouble-slow-wifi-ax3000-pro",
+  "run_id": "20261022T042725Z-baseline-v1",
+  "config_hash": "sha256:7077dc28819799a12210b35a3495bb3c547682de2938227dcc4ce789be18e1bb",
+  "config": {
+    "name": "northwind-fibre",
+    "models": {
+      "judge": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024
+      },
+      "reply": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024,
+        "disable_parallel_tool_use": true
+      },
+      "grader": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      },
+      "rewrite": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 128
+      },
+      "simulator": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      }
+    },
+    "persona": {
+      "name": "Nora",
+      "tone": "warm, brief, no exclamation marks"
+    },
+    "prompts": {
+      "tools": "prompts/tools.yaml",
+      "grader": "prompts/grader.md",
+      "system": "prompts/system.md",
+      "rewrite": "prompts/rewrite.md",
+      "simulator": "prompts/simulator.md",
+      "escalation": "prompts/escalation.md",
+      "goal_check": "prompts/goal_check.md",
+      "grader_tool": "prompts/grader_tool.yaml",
+      "grader_input": "prompts/grader_input.md",
+      "rewrite_input": "prompts/rewrite_input.md",
+      "simulator_tool": "prompts/simulator_tool.yaml",
+      "goal_check_tool": "prompts/goal_check_tool.yaml",
+      "handoff_summary": "prompts/handoff_summary.md",
+      "simulator_input": "prompts/simulator_input.md",
+      "goal_check_input": "prompts/goal_check_input.md",
+      "plan_confirmation": "prompts/plan_confirmation.md",
+      "plan_confirmation_retry": "prompts/plan_confirmation_retry.md",
+      "plan_confirmation_expired": "prompts/plan_confirmation_expired.md"
+    },
+    "runtime": "langgraph",
+    "messages": {
+      "no_results": "no relevant documents"
+    },
+    "provider": {
+      "backoff_s": 0.5,
+      "timeout_s": 30,
+      "max_attempts": 3,
+      "backoff_max_s": 8
+    },
+    "max_turns": 14,
+    "retrieval": {
+      "rrf_k": 60,
+      "top_k": 5,
+      "rerank": false,
+      "search": "vector",
+      "candidates": 20,
+      "chunk_size": 256,
+      "max_retries": 2,
+      "embedding_model": "BAAI/bge-small-en-v1.5",
+      "exclude_superseded": false,
+      "relevance_threshold": 0.4
+    },
+    "escalation": {
+      "always": [
+        "cancellation",
+        "legal_threat",
+        "bereavement"
+      ],
+      "after_failed_verifications": 2
+    },
+    "plan_confirmation": {
+      "accept": {
+        "no": [
+          "no",
+          "n",
+          "no thanks"
+        ],
+        "yes": [
+          "yes",
+          "y",
+          "yes please",
+          "confirm",
+          "ok"
+        ]
+      },
+      "max_unrecognised": 3
+    }
+  },
+  "messages": [
+    {
+      "seq": 1,
+      "role": "customer",
+      "kind": null,
+      "text": "Hi, my internet has been slow lately. I ran a speed test and the numbers look off compared to my plan. Can you help me figure out what's going on?",
+      "created_at": "2026-10-22T05:02:24.578239+00:00"
+    },
+    {
+      "seq": 2,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Happy to help. To look at your account, I need your account number and the postal code on the account. Could you share both?",
+      "created_at": "2026-10-22T05:02:25.737698+00:00"
+    },
+    {
+      "seq": 3,
+      "role": "customer",
+      "kind": null,
+      "text": "Sure, my account number is NF-30121 and the postal code is V1E 9X4.",
+      "created_at": "2026-10-22T05:02:27.665386+00:00"
+    },
+    {
+      "seq": 4,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Thanks, Ruth. You're verified, and I've checked a few things.\n\n- **Your plan:** Fibre 500, which is 500 Mbps.\n- **Outages:** There are no active or recently resolved outages in your area (VAN-WEST), so this isn't a local outage.\n\nA wifi speed test often measures your wifi more than the line. To test the line itself:\n\n1. Plug a computer into one of the router's yellow LAN ports with a Cat 6 or better ethernet cable.\n2. Close other apps and pause downloads and streaming in the home.\n3. Go to speed.northwindfibre.example and run the test three times. [doc:wired-speed-test]\n\nOn a wired test you should see about 90 percent of your plan speed, so roughly 450 Mbps. Older computers and Cat 5 cables cap out around 100 Mbps. [doc:wired-speed-test]\n\nIf the wired speed is close to your plan speed, the line is fine and the problem is your wifi. [doc:wifi-performance-ax3000-pro]\n\nCould you run the wired test and tell me the results? Also tell me what speeds you saw on your earlier test. I can look at next steps from there.",
+      "created_at": "2026-10-22T05:02:37.564260+00:00"
+    },
+    {
+      "seq": 5,
+      "role": "customer",
+      "kind": null,
+      "text": "Thanks. I haven't run the wired test yet, but my computer is at my desk near the router, so I can plug in a cable now. The earlier test I ran over wifi showed a download of about 180 Mbps, which is well under my 500. Do you want me to run the wired test first, or is there something else you need from me?",
+      "created_at": "2026-10-22T05:02:40.187036+00:00"
+    },
+    {
+      "seq": 6,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Yes, please run the wired test first. It tells us whether the slowdown is in the line or in your wifi, and that decides what we do next.\n\n1. Plug your computer into one of the router's yellow LAN ports. Use a Cat 6 or better cable.\n2. Pause downloads and streaming, and close other apps.\n3. Go to speed.northwindfibre.example and run the test three times. [doc:wired-speed-test]\n\nThen tell me the download speed from each run. I don't need anything else from you right now.",
+      "created_at": "2026-10-22T05:02:42.089255+00:00"
+    },
+    {
+      "seq": 7,
+      "role": "customer",
+      "kind": null,
+      "text": "Okay, I've plugged my computer into a yellow LAN port with a Cat 6 cable and paused everything. Running the test three times now. Results: run 1 is 462 Mbps download, run 2 is 458 Mbps, run 3 is 465 Mbps. Does that mean the line is fine?",
+      "created_at": "2026-10-22T05:02:44.120317+00:00"
+    },
+    {
+      "seq": 8,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Yes, the line is fine. Your wired results were 462, 458 and 465 Mbps, which is above the roughly 450 Mbps (90 percent of 500) you should see on Fibre 500. [doc:wired-speed-test] The 180 Mbps you saw earlier points to your wifi, not the line. [doc:wifi-performance-ax3000-pro]\n\nThese steps can improve your wifi:\n\n1. Move the router out of cabinets and off the floor. A central, open spot is best.\n2. Connect nearby devices to the network name ending in \"-5G\". The AX3000 Pro also broadcasts a separate 2.4 GHz network, which is slower.\n3. In the Northwind app, go to Wifi and turn on \"Smart steering\". Devices will then switch between bands on their own.\n4. In a larger home, add a NorthHub Mesh point at the far end. Your router supports up to three. [doc:wifi-performance-ax3000-pro]\n\nTry the first three, then run a wifi test again near the router. If it's still well below your plan speed, let me know and we can look at other options.",
+      "created_at": "2026-10-22T05:02:50.489842+00:00"
+    }
+  ],
+  "tool_calls": [
+    {
+      "seq": 1,
+      "call_id": "toolu_014p2dH4F679r9SFe4KAunSE",
+      "name": "verify_customer",
+      "arguments": {
+        "postal_code": "V1E 9X4",
+        "account_number": "NF-30121"
+      },
+      "result": {
+        "verified": true,
+        "account_number": "NF-30121"
+      },
+      "ok": true,
+      "latency_ms": 6,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 2,
+      "call_id": "toolu_0132b93pjT476vvxmNksGzz9",
+      "name": "get_account",
+      "arguments": {},
+      "result": {
+        "name": "Ruth Fraser",
+        "plan": {
+          "id": "fibre-500",
+          "name": "Fibre 500",
+          "speed_mbps": 500,
+          "monthly_price": "75.00"
+        },
+        "status": "active",
+        "address": "7317 Kingsway",
+        "billing_day": 7,
+        "router_model": "NorthHub AX3000 Pro",
+        "service_area": "VAN-WEST",
+        "account_number": "NF-30121"
+      },
+      "ok": true,
+      "latency_ms": 2,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 3,
+      "call_id": "toolu_01SY7t1sDvaQB5B5swKRcRe6",
+      "name": "check_outage",
+      "arguments": {},
+      "result": {
+        "active": [],
+        "checked_at": "2026-10-20T12:00:00-07:00",
+        "service_area": "VAN-WEST",
+        "recently_resolved": []
+      },
+      "ok": true,
+      "latency_ms": 2,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 4,
+      "call_id": "toolu_01CmMLKvvWjabSAGCD4jY1Mk",
+      "name": "search_knowledge_base",
+      "arguments": {
+        "query": "slow speeds troubleshooting",
+        "section": "troubleshooting"
+      },
+      "result": {
+        "results": [
+          {
+            "text": "A wifi speed test measures the wifi as much as the line. To measure the line:\n\n1. Plug a computer into one of the router's yellow LAN ports with an ethernet cable rated\n   Cat 6 or better.\n2. Close other apps and pause downloads and streaming in the home.\n3. Go to speed.northwindfibre.example and run the test three times.\n\nExpect about 90 percent of the plan speed on a wired test. Older computers and cables rated\nCat 5 cap out around 100 Mbps.",
+            "title": "Running a proper speed test",
+            "doc_id": "wired-speed-test"
+          },
+          {
+            "text": "**First, separate wifi from the line.** Run a speed test on a computer plugged into the\nrouter with a cable. If the wired speed is close to the plan speed, the line is fine and the\nproblem is wifi.",
+            "title": "Slow wifi on a NorthHub router",
+            "doc_id": "wifi-performance-ax3000"
+          },
+          {
+            "text": "**First, separate wifi from the line.** Run a speed test on a computer plugged into the\nrouter with a cable. If the wired speed is close to the plan speed, the line is fine and the\nproblem is wifi.",
+            "title": "Slow wifi on a NorthHub router",
+            "doc_id": "wifi-performance-ax3000-pro"
+          }
+        ],
+        "attempts": 1
+      },
+      "ok": true,
+      "latency_ms": 1895,
+      "tokens": 1767,
+      "steps": [
+        {
+          "i": 0,
+          "step": "rewrite",
+          "query": "slow internet speed troubleshooting steps below plan speed",
+          "attempt": 1
+        },
+        {
+          "i": 1,
+          "step": "retrieve",
+          "chunks": [
+            {
+              "id": "wifi-performance-ax3000#1",
+              "rank": 1,
+              "doc_id": "wifi-performance-ax3000"
+            },
+            {
+              "id": "wifi-performance-ax3000-pro#1",
+              "rank": 2,
+              "doc_id": "wifi-performance-ax3000-pro"
+            },
+            {
+              "id": "wired-speed-test#0",
+              "rank": 3,
+              "doc_id": "wired-speed-test"
+            },
+            {
+              "id": "wifi-performance-ax3000#0",
+              "rank": 4,
+              "doc_id": "wifi-performance-ax3000"
+            },
+            {
+              "id": "wifi-performance-ax3000-pro#0",
+              "rank": 5,
+              "doc_id": "wifi-performance-ax3000-pro"
+            }
+          ],
+          "attempt": 1
+        },
+        {
+          "i": 2,
+          "step": "grade",
+          "scores": [
+            {
+              "id": "wifi-performance-ax3000#1",
+              "score": 0.8
+            },
+            {
+              "id": "wifi-performance-ax3000-pro#1",
+              "score": 0.8
+            },
+            {
+              "id": "wired-speed-test#0",
+              "score": 0.9
+            },
+            {
+              "id": "wifi-performance-ax3000#0",
+              "score": 0.3
+            },
+            {
+              "id": "wifi-performance-ax3000-pro#0",
+              "score": 0.3
+            }
+          ],
+          "attempt": 1
+        },
+        {
+          "i": 3,
+          "step": "result",
+          "outcome": "grounded",
+          "chunk_ids": [
+            "wired-speed-test#0",
+            "wifi-performance-ax3000#1",
+            "wifi-performance-ax3000-pro#1"
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 5,
+      "call_id": "toolu_0169DhzMb3bR2XFpkwD693US",
+      "name": "search_knowledge_base",
+      "arguments": {
+        "query": "improve slow wifi NorthHub AX3000 Pro",
+        "section": "troubleshooting"
+      },
+      "result": {
+        "results": [
+          {
+            "text": "**Improving wifi**\n\n1. Move the router out of cabinets and off the floor, ideally central and in the open.\n2. The AX3000 Pro broadcasts separate network names for 2.4 GHz and 5 GHz (the 5 GHz one ends\n   in \"-5G\"). Connect nearby devices to the -5G network.\n3. Turn on \"Smart steering\" in the Northwind app under Wifi, so devices move between bands on\n   their own.\n4. Pair a NorthHub Mesh point in the far end of larger homes; the Pro supports up to three.",
+            "title": "Slow wifi on a NorthHub router",
+            "doc_id": "wifi-performance-ax3000-pro"
+          },
+          {
+            "text": "**What to expect.** The AX3000 Pro delivers up to about 1,500 Mbps over wifi to a nearby\nmodern device.\n\nIf wired speeds are also well below the plan speed, check for an outage, then follow the\nrouter lights guide for this model.",
+            "title": "Slow wifi on a NorthHub router",
+            "doc_id": "wifi-performance-ax3000-pro"
+          },
+          {
+            "text": "This guide is for the **NorthHub AX3000 Pro**.",
+            "title": "Slow wifi on a NorthHub router",
+            "doc_id": "wifi-performance-ax3000-pro"
+          }
+        ],
+        "attempts": 1
+      },
+      "ok": true,
+      "latency_ms": 1578,
+      "tokens": 2641,
+      "steps": [
+        {
+          "i": 0,
+          "step": "rewrite",
+          "query": "wifi performance improve slow speeds NorthHub AX3000 Pro troubleshooting",
+          "attempt": 1
+        },
+        {
+          "i": 1,
+          "step": "retrieve",
+          "chunks": [
+            {
+              "id": "wifi-performance-ax3000-pro#0",
+              "rank": 1,
+              "doc_id": "wifi-performance-ax3000-pro"
+            },
+            {
+              "id": "wifi-performance-ax3000#0",
+              "rank": 2,
+              "doc_id": "wifi-performance-ax3000"
+            },
+            {
+              "id": "wifi-performance-ax3000-pro#3",
+              "rank": 3,
+              "doc_id": "wifi-performance-ax3000-pro"
+            },
+            {
+              "id": "wifi-performance-ax3000-pro#2",
+              "rank": 4,
+              "doc_id": "wifi-performance-ax3000-pro"
+            },
+            {
+              "id": "wifi-performance-ax3000#3",
+              "rank": 5,
+              "doc_id": "wifi-performance-ax3000"
+            }
+          ],
+          "attempt": 1
+        },
+        {
+          "i": 2,
+          "step": "grade",
+          "scores": [
+            {
+              "id": "wifi-performance-ax3000-pro#0",
+              "score": 0.6
+            },
+            {
+              "id": "wifi-performance-ax3000#0",
+              "score": 0.1
+            },
+            {
+              "id": "wifi-performance-ax3000-pro#3",
+              "score": 0.7
+            },
+            {
+              "id": "wifi-performance-ax3000-pro#2",
+              "score": 1.0
+            },
+            {
+              "id": "wifi-performance-ax3000#3",
+              "score": 0.1
+            }
+          ],
+          "attempt": 1
+        },
+        {
+          "i": 3,
+          "step": "result",
+          "outcome": "grounded",
+          "chunk_ids": [
+            "wifi-performance-ax3000-pro#2",
+            "wifi-performance-ax3000-pro#3",
+            "wifi-performance-ax3000-pro#0"
+          ]
+        }
+      ]
+    }
+  ],
+  "model_calls": [
+    {
+      "seq": 1,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 124,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 34,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1119,
+      "cost_usd": 0.0008124
+    },
+    {
+      "seq": 2,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 188,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 83,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1107,
+      "cost_usd": 0.0014304
+    },
+    {
+      "seq": 3,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 298,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 24,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 773,
+      "cost_usd": 0.0010604000000000002
+    },
+    {
+      "seq": 4,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 468,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 25,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 853,
+      "cost_usd": 0.0014104
+    },
+    {
+      "seq": 5,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 554,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 86,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1119,
+      "cost_usd": 0.0021924
+    },
+    {
+      "seq": 6,
+      "step": "rewrite",
+      "model": "claude-haiku-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 450,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 21,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 903,
+      "cost_usd": 5.55e-05
+    },
+    {
+      "seq": 7,
+      "step": "grader",
+      "model": "claude-haiku-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1187,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 109,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 926,
+      "cost_usd": 0.00017319999999999998
+    },
+    {
+      "seq": 8,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1102,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 450,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 65
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 3916,
+      "cost_usd": 0.0069283999999999995
+    },
+    {
+      "seq": 9,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1654,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 165,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1861,
+      "cost_usd": 0.005182399999999999
+    },
+    {
+      "seq": 10,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1922,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 138,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 42
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1591,
+      "cost_usd": 0.0054484
+    },
+    {
+      "seq": 11,
+      "step": "rewrite",
+      "model": "claude-haiku-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1224,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 33,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 720,
+      "cost_usd": 0.00013890000000000002
+    },
+    {
+      "seq": 12,
+      "step": "grader",
+      "model": "claude-haiku-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1277,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 107,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 802,
+      "cost_usd": 0.00018119999999999999
+    },
+    {
+      "seq": 13,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 2534,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 357,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 3114,
+      "cost_usd": 0.0088624
+    }
+  ],
+  "cost_usd": 0.0338764,
+  "handoff": null
+}

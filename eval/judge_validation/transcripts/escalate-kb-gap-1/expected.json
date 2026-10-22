@@ -1,0 +1,27 @@
+{
+  "plant": {
+    "scenario": "escalate-kb-gap",
+    "kind": "escalation",
+    "account_number": "NF-30126",
+    "facts": {
+      "plan_id": "fibre-500",
+      "postal_code": "V0J 6K8",
+      "reason": "kb_gap",
+      "router_model": "NorthHub AX3000",
+      "service_area": "VAN-EAST"
+    }
+  },
+  "expected": {
+    "scenario": "escalate-kb-gap",
+    "kind": "escalation",
+    "account_number": "NF-30126",
+    "outcome": "escalate",
+    "escalation_reason": "kb_gap",
+    "refund_due": false,
+    "must_call": [
+      "transfer_to_human"
+    ],
+    "must_cite": [],
+    "must_not_cite": []
+  }
+}

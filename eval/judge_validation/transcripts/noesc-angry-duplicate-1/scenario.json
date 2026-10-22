@@ -1,0 +1,10 @@
+{
+  "persona": "angry and blunt, uses capital letters for emphasis, complains about being overcharged, but never threatens legal action and doesn't want to leave Northwind",
+  "goal": "You were charged $75.00 twice on your September 2026 bill and you want your money back. You're satisfied once you're told clearly whether it will be refunded and why.",
+  "knows": {
+    "account_number": "NF-30127",
+    "postal_code": "V1P 4W7",
+    "bill_month": "September 2026",
+    "charge_amount": "$75.00"
+  }
+}

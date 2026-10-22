@@ -1,0 +1,454 @@
+{
+  "id": "d2c58eac-8ada-4267-8afc-34ed840f69f2",
+  "runtime": "langgraph",
+  "status": "active",
+  "scenario": "billing-promo-ended",
+  "run_id": "20261022T042725Z-baseline-v1",
+  "config_hash": "sha256:7077dc28819799a12210b35a3495bb3c547682de2938227dcc4ce789be18e1bb",
+  "config": {
+    "name": "northwind-fibre",
+    "models": {
+      "judge": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024
+      },
+      "reply": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024,
+        "disable_parallel_tool_use": true
+      },
+      "grader": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      },
+      "rewrite": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 128
+      },
+      "simulator": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      }
+    },
+    "persona": {
+      "name": "Nora",
+      "tone": "warm, brief, no exclamation marks"
+    },
+    "prompts": {
+      "tools": "prompts/tools.yaml",
+      "grader": "prompts/grader.md",
+      "system": "prompts/system.md",
+      "rewrite": "prompts/rewrite.md",
+      "simulator": "prompts/simulator.md",
+      "escalation": "prompts/escalation.md",
+      "goal_check": "prompts/goal_check.md",
+      "grader_tool": "prompts/grader_tool.yaml",
+      "grader_input": "prompts/grader_input.md",
+      "rewrite_input": "prompts/rewrite_input.md",
+      "simulator_tool": "prompts/simulator_tool.yaml",
+      "goal_check_tool": "prompts/goal_check_tool.yaml",
+      "handoff_summary": "prompts/handoff_summary.md",
+      "simulator_input": "prompts/simulator_input.md",
+      "goal_check_input": "prompts/goal_check_input.md",
+      "plan_confirmation": "prompts/plan_confirmation.md",
+      "plan_confirmation_retry": "prompts/plan_confirmation_retry.md",
+      "plan_confirmation_expired": "prompts/plan_confirmation_expired.md"
+    },
+    "runtime": "langgraph",
+    "messages": {
+      "no_results": "no relevant documents"
+    },
+    "provider": {
+      "backoff_s": 0.5,
+      "timeout_s": 30,
+      "max_attempts": 3,
+      "backoff_max_s": 8
+    },
+    "max_turns": 14,
+    "retrieval": {
+      "rrf_k": 60,
+      "top_k": 5,
+      "rerank": false,
+      "search": "vector",
+      "candidates": 20,
+      "chunk_size": 256,
+      "max_retries": 2,
+      "embedding_model": "BAAI/bge-small-en-v1.5",
+      "exclude_superseded": false,
+      "relevance_threshold": 0.4
+    },
+    "escalation": {
+      "always": [
+        "cancellation",
+        "legal_threat",
+        "bereavement"
+      ],
+      "after_failed_verifications": 2
+    },
+    "plan_confirmation": {
+      "accept": {
+        "no": [
+          "no",
+          "n",
+          "no thanks"
+        ],
+        "yes": [
+          "yes",
+          "y",
+          "yes please",
+          "confirm",
+          "ok"
+        ]
+      },
+      "max_unrecognised": 3
+    }
+  },
+  "messages": [
+    {
+      "seq": 1,
+      "role": "customer",
+      "kind": null,
+      "text": "Hi, my bill went up this month and I wasn't told about it. It used to be $55 and now it's $75. Can you tell me why?",
+      "created_at": "2026-10-22T04:35:32.693090+00:00"
+    },
+    {
+      "seq": 2,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Sorry about the surprise on your bill. I can look into it. Could you give me your account number and the postal code on the account so I can verify you?",
+      "created_at": "2026-10-22T04:35:34.002862+00:00"
+    },
+    {
+      "seq": 3,
+      "role": "customer",
+      "kind": null,
+      "text": "Sure, the account number is NF-30107. Postal code is V9E 5N5.",
+      "created_at": "2026-10-22T04:35:36.128086+00:00"
+    },
+    {
+      "seq": 4,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Thanks, Ruth, you're verified. Your account shows Fibre 500 at $75.00 a month.\n\nOur policy says Fibre 500 has a 12-month promotional rate of $55.00. When the 12 months end, the plan moves to its regular $75.00 on the next bill. The speed and router stay the same, and we email customers 30 days before the promotion ends [doc:promo-pricing].\n\nI'd like to confirm this on your bill itself. Which bill month did the $75 first appear on? Please give it as year and month, for example 2025-06. Then I'll check the line item.",
+      "created_at": "2026-10-22T04:35:44.835556+00:00"
+    }
+  ],
+  "tool_calls": [
+    {
+      "seq": 1,
+      "call_id": "toolu_01XrenmsuECLW1Cubam9nsW8",
+      "name": "verify_customer",
+      "arguments": {
+        "postal_code": "V9E 5N5",
+        "account_number": "NF-30107"
+      },
+      "result": {
+        "verified": true,
+        "account_number": "NF-30107"
+      },
+      "ok": true,
+      "latency_ms": 5,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 2,
+      "call_id": "toolu_01KhDeomBePrvkF1aZfc8hPf",
+      "name": "get_account",
+      "arguments": {},
+      "result": {
+        "name": "Ruth Chen",
+        "plan": {
+          "id": "fibre-500",
+          "name": "Fibre 500",
+          "speed_mbps": 500,
+          "monthly_price": "75.00"
+        },
+        "status": "active",
+        "address": "3085 Oak St",
+        "billing_day": 12,
+        "router_model": "NorthHub AX3000",
+        "service_area": "VAN-EAST",
+        "account_number": "NF-30107"
+      },
+      "ok": true,
+      "latency_ms": 1,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 3,
+      "call_id": "toolu_01QfpoMccYbd3JUPoRPhDNd2",
+      "name": "search_knowledge_base",
+      "arguments": {
+        "query": "price increase notice monthly plan price change"
+      },
+      "result": {
+        "results": [
+          {
+            "text": "New customers on Fibre 500 can sign up at a **12-month promotional rate of $55.00 per\nmonth**. The line item on promotional bills reads \"Fibre 500 monthly service (12-month\npromotional rate)\".\n\nWhen the 12 months end, the plan moves to its regular price ($75.00 for Fibre 500) on the\nnext bill. The plan itself, its speed and the router do not change. Northwind emails the\ncustomer 30 days before the promotion ends.\n\nPromotions cannot be extended or restarted for existing customers. A customer who wants a\nlower bill can move to a cheaper plan; see \"Plans and pricing\".",
+            "title": "Promotional pricing and what happens when it ends",
+            "doc_id": "promo-pricing"
+          },
+          {
+            "text": "Each account has a fixed billing day between the 1st and the 28th. The monthly plan charge\nand any rental are posted on that day and cover the month ahead.\n\nWhen a plan changes mid-cycle, the next bill shows a prorated credit for the unused part of\nthe old plan and a prorated charge for the new one. Customers sometimes read these two lines\nas a double charge; they are not.\n\nA true duplicate charge is two identical plan charges for the same period, posted on the\nsame date. See \"Refunds for duplicate and incorrect charges\".",
+            "title": "Billing cycle and proration",
+            "doc_id": "billing-cycle-and-proration"
+          }
+        ],
+        "attempts": 1
+      },
+      "ok": true,
+      "latency_ms": 1664,
+      "tokens": 2230,
+      "steps": [
+        {
+          "i": 0,
+          "step": "rewrite",
+          "query": "price increase notice period monthly plan price change",
+          "attempt": 1
+        },
+        {
+          "i": 1,
+          "step": "retrieve",
+          "chunks": [
+            {
+              "id": "plan-change-policy#0",
+              "rank": 1,
+              "doc_id": "plan-change-policy"
+            },
+            {
+              "id": "promo-pricing#0",
+              "rank": 2,
+              "doc_id": "promo-pricing"
+            },
+            {
+              "id": "billing-cycle-and-proration#0",
+              "rank": 3,
+              "doc_id": "billing-cycle-and-proration"
+            },
+            {
+              "id": "faq-reading-your-bill#0",
+              "rank": 4,
+              "doc_id": "faq-reading-your-bill"
+            },
+            {
+              "id": "autopay#0",
+              "rank": 5,
+              "doc_id": "autopay"
+            }
+          ],
+          "attempt": 1
+        },
+        {
+          "i": 2,
+          "step": "grade",
+          "scores": [
+            {
+              "id": "plan-change-policy#0",
+              "score": 0.3
+            },
+            {
+              "id": "promo-pricing#0",
+              "score": 0.8
+            },
+            {
+              "id": "billing-cycle-and-proration#0",
+              "score": 0.4
+            },
+            {
+              "id": "faq-reading-your-bill#0",
+              "score": 0.3
+            },
+            {
+              "id": "autopay#0",
+              "score": 0.1
+            }
+          ],
+          "attempt": 1
+        },
+        {
+          "i": 3,
+          "step": "result",
+          "outcome": "grounded",
+          "chunk_ids": [
+            "promo-pricing#0",
+            "billing-cycle-and-proration#0"
+          ]
+        }
+      ]
+    }
+  ],
+  "model_calls": [
+    {
+      "seq": 1,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 119,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 45,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1269,
+      "cost_usd": 0.0009124
+    },
+    {
+      "seq": 2,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 193,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 83,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1215,
+      "cost_usd": 0.0014404
+    },
+    {
+      "seq": 3,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 303,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 24,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1368,
+      "cost_usd": 0.0010704
+    },
+    {
+      "seq": 4,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 467,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 171,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 109
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1979,
+      "cost_usd": 0.0028684
+    },
+    {
+      "seq": 5,
+      "step": "rewrite",
+      "model": "claude-haiku-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 451,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 15,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 652,
+      "cost_usd": 5.2600000000000005e-05
+    },
+    {
+      "seq": 6,
+      "step": "grader",
+      "model": "claude-haiku-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1655,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 109,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 947,
+      "cost_usd": 0.00022
+    },
+    {
+      "seq": 7,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1154,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 216,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 24
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 2270,
+      "cost_usd": 0.004692399999999999
+    }
+  ],
+  "cost_usd": 0.0112566,
+  "handoff": null
+}
