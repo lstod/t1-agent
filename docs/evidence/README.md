@@ -391,3 +391,18 @@ count.
   `trouble-slow-wifi-ax3000-pro-2`), the `escalate-cancellation-1` `grounded` fail it passed,
   and the `escalate-bereavement-1` `no_verification` defect it passed. No judge number may be
   quoted from this judge.
+- **2026-10-22. Two labels changed after the first run.** Shown those three `grounded`
+  disagreements in chat, Liam changed `noesc-angry-plan-upgrade-1` and `plan-price-question-1`
+  to `fail` and kept `trouble-slow-wifi-ax3000-pro-2` as `pass` ("2.4 is slower in terms of
+  physics … I wouldn't say that is making anything up"). These changes came after he had seen
+  the judge's verdicts. Labels changed from the draft: 2 of 24.
+- **2026-10-22. Judge validation, second run: failed.** `record_verdicts` flattened to top-level
+  fields at Liam's choice (judge
+  `sha256:4e88fe59dc2c9e924caa85f644da6cd154f4b1c08645e9d810f36828ba6da482`): 67 model calls,
+  $0.7132, `passed: false`. `grounded` 17 of 20 and 14 of 15, `handoff_summary` 5 of 9 and 9 of
+  9, `tone` 24 of 24 and 19 of 19. Three `no_verification` copies returned no `tone` fields.
+  A rerun of `plan-downgrade-3--no_verification` used exactly 1,024 output tokens, the
+  `models.judge` limit: the judge quoted the whole handoff summary as evidence and was cut off,
+  though its `handoff_summary` verdict was correct. The evidence descriptions in
+  `judge_tool.yaml` now ask for one sentence. `max_tokens` stays put, because it's in
+  `deployment.yaml` and would change the agent's config hash.
