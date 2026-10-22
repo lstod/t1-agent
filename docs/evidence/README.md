@@ -480,12 +480,22 @@ count.
   $2.4447, simulator $0.0965, total $2.5412. Nine failures, all ending `satisfied`: five on
   `outcome,must_call` (`billing-promo-ended` 1 and 3, `trouble-red-light-ax3000-pro` 1 and 3,
   `plan-price-question` 2) and four on `citations`.
-- **2026-10-22. Experiments 2 to 4 pre-registered with `tie: current`.** `e429fd9`, before any
-  variant run. `plan-change-after` is at or near the limit on each planned primary
-  (over-escalation 1 of 78, needed-tool-missing 1 of 90, passes 87 of 90), so Liam chose
-  `tie: current` for all three and moved experiment 3's primary to `extra_tool_calls` (67 of
-  90). Experiments 2 and 4 are expected to pick no winner.
-- **2026-10-22. `exp2-when-not`: 81 of 90.** Run `20261022T184807Z-exp2-when-not`, agent
-  $2.4447, simulator $0.0965, total $2.5412. Nine failures, all ending `satisfied`: five on
-  `outcome,must_call` (`billing-promo-ended` 1 and 3, `trouble-red-light-ax3000-pro` 1 and 3,
-  `plan-price-question` 2) and four on `citations`.
+- **2026-10-22. `exp2-ask-first`: 86 of 90.** Run `20261022T192348Z-exp2-ask-first`, agent
+  $2.4696, simulator $0.1069, total $2.5764. Four failures, all ending `satisfied` and missing
+  a needed call: `trouble-red-light-ax3000-pro` 1 and 3, `plan-price-question` 3 and
+  `noesc-angry-red-light` 1.
+- **2026-10-22. Experiment 2 scorecard: no change.** `scorecard/exp2.md` and `.png`. Both
+  variants hand off 12 of 12 and over-escalate 0 of 78 (before: 1), short of the real
+  difference of 3. `exp2-when-not` also loses 6 passes, past the guard. Under `tie: current`,
+  `plan-change-after`'s escalation prompt stays.
+- **2026-10-22. `exp3-tools-when-not`: 85 of 90.** Run `20261022T200020Z-exp3-tools-when-not`,
+  agent $1.9826, simulator $0.0923, total $2.0749. Five failures, all ending `satisfied` and
+  missing a needed call: `plan-price-question` 1 to 3 (each called only
+  `search_knowledge_base`, skipping the required `verify_customer`),
+  `outage-resolved-still-down` 3 and `trouble-red-light-ax3000-pro` 3.
+- **2026-10-22. Experiment 3 scorecard: no change.** `scorecard/exp3.md` and `.png`.
+  `extra_tool_calls` 67 to 52 of 90 (real difference 8) and `tool_calls_per_resolved` 4.71 to
+  4.19, with agent cost down from $2.3755 to $1.9826. But `needed_tool_missing` rose from 1 to
+  5, past its guard of 2, so the variant doesn't qualify and the current tool descriptions stay.
+  Most of that rise is one scenario: the "when not" sentence on `verify_customer` talked the
+  agent out of verifying for a price question.
