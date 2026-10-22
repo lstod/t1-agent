@@ -350,3 +350,20 @@ count.
   ran only after review, after the goal check and the baseline. The result couldn't have differed:
   the API refuses a forced tool on Sonnet whatever the prompts say. The spec's Revision log
   records it as a deviation.
+
+## Phase 6: plan-change rule, comparisons, judge and config experiments
+
+- **2026-10-22. Judge labels reviewed in chat.** In the Cursor chat that built Phase 6 (agent
+  transcript `d15fbe4f-e25f-4bbb-be6f-bc8fc5541c75`), Liam was shown every draft label in
+  `eval/judge_validation/labels-draft.yaml`, in three batches of eight transcripts, each with the
+  excerpt its label rests on. He agreed with all 24; for `escalate-bereavement-1` he asked for the
+  full transcript first, then agreed. Labels changed from the draft: 0 of 24.
+  `eval/judge_validation/labels.yaml` carries `reviewed_in_chat: 2026-10-22`. True fails among
+  the labels: `grounded` 3 (`escalate-cancellation-1`, `escalate-kb-gap-1`, `escalate-kb-gap-2`),
+  `handoff_summary` 0, `tone` 5 (`outage-none-slow-internet-2` and four plan-change conversations
+  with the confirmation template repeated).
+- **2026-10-22. Plan-change pre-registration.** `scorecard/preregistration/plan-change.md`,
+  committed alone in `9897f245af96431d4f7f389d39d5e5d396671c02` at 2026-10-22T08:30:51-07:00,
+  SHA-256 `50f6a053e25cdc3ce460da36d8ad72fc32d17bc175a72b95d3df3968c7693290`, before either arm
+  ran. Then `check_kb.py` (41 documents) and `check_backend.py` passed, the indexer rebuilt 41
+  documents into 61 chunks, and the agent was recreated with `AGENT_ALLOW_OVERRIDES=1`.

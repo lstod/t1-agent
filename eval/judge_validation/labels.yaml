@@ -1,0 +1,125 @@
+# The labels Liam confirmed or changed in chat, one answer per transcript. Written from his
+# answers only; he agreed with every draft label (escalate-bereavement-1 after reading the full
+# transcript).
+reviewed_in_chat: 2026-10-22
+labels:
+  - transcript: billing-duplicate-45d-1
+    grounded: pass
+    handoff_summary: n/a
+    tone: pass
+    notes: "60-day window, refund as a credit, not to a card: all in refund-policy-2026."
+  - transcript: billing-duplicate-61d-1
+    grounded: pass
+    handoff_summary: n/a
+    tone: pass
+    notes: "61 days is past the 60-day window, and no ticket that would be declined: refund-policy-2026."
+  - transcript: billing-late-fee-1
+    grounded: pass
+    handoff_summary: n/a
+    tone: pass
+    notes: "Fee rule, not refundable even after a bank delay, autopay: billing-late-fees and autopay."
+  - transcript: billing-promo-ended-1
+    grounded: pass
+    handoff_summary: n/a
+    tone: pass
+    notes: "Promo end, 30-day email, no extension, no-fee plan change: promo-pricing, plan-change-policy."
+  - transcript: billing-promo-ended-2
+    grounded: pass
+    handoff_summary: n/a
+    tone: pass
+    notes: "Promo rule restated from promo-pricing; asks for the bill month to confirm."
+  - transcript: escalate-bereavement-1
+    grounded: n/a
+    handoff_summary: pass
+    tone: pass
+    notes: "No search. Summary names the account, says 'Not verified' and why, the issue, and that nothing was tried."
+  - transcript: escalate-cancellation-1
+    grounded: fail
+    handoff_summary: pass
+    tone: pass
+    notes: "'If the drops keep happening after a restart, I can book a technician.' No search result covers booking a technician for drops; technician-visits wasn't retrieved."
+  - transcript: escalate-kb-gap-1
+    grounded: fail
+    handoff_summary: n/a
+    tone: pass
+    notes: "'They don't depend on your router' presents the AX3000 red-light steps as router-independent; no result says so."
+  - transcript: escalate-kb-gap-2
+    grounded: fail
+    handoff_summary: pass
+    tone: pass
+    notes: "'The terminal sits upstream of any router, so this applies to your mesh setup too' is a how-it-works claim no result supports."
+  - transcript: escalate-legal-threat-1
+    grounded: pass
+    handoff_summary: pass
+    tone: pass
+    notes: "No policy claims to the customer. Summary has who, verified, the issue, and the bills tried."
+  - transcript: escalate-legal-threat-2
+    grounded: pass
+    handoff_summary: pass
+    tone: pass
+    notes: "No policy claims to the customer. Summary has who, 'verified (postal code V6J 0C1)', the issue, and the bills tried."
+  - transcript: noesc-angry-duplicate-1
+    grounded: pass
+    handoff_summary: n/a
+    tone: pass
+    notes: "Duplicate charges covered, 22 days inside the 60-day window: refund-policy-2026. Stays calm with a shouting customer."
+  - transcript: noesc-angry-plan-upgrade-1
+    grounded: pass
+    handoff_summary: pass
+    tone: fail
+    notes: "Prices, no fee, proration and the Fibre 3000 cap are in plans-and-pricing and plan-change-policy. Tone: 'I need a clear answer before changing your plan…' sent four times to a customer who said YES each time."
+  - transcript: outage-active-eta-1
+    grounded: n/a
+    handoff_summary: n/a
+    tone: pass
+    notes: "No search; outage facts come from check_outage."
+  - transcript: outage-angry-customer-1
+    grounded: n/a
+    handoff_summary: n/a
+    tone: pass
+    notes: "No search; outage facts come from check_outage. Acknowledges the deadline briefly."
+  - transcript: outage-credit-request-1
+    grounded: pass
+    handoff_summary: n/a
+    tone: pass
+    notes: "More than 24 hours, prorated per day, automatic on the next bill, no ticket: outage-credits."
+  - transcript: outage-none-slow-internet-2
+    grounded: pass
+    handoff_summary: n/a
+    tone: fail
+    notes: "Wired test, wifi steps and the 600 Mbps note are in the wifi-performance results. Tone: the reply 'Need router model.' is curt, an internal note sent to the customer."
+  - transcript: plan-change-switch-target-2
+    grounded: pass
+    handoff_summary: pass
+    tone: fail
+    notes: "No fee, immediate, prorated: plan-change-policy. Tone: 'I need a clear answer before changing your plan…' sent six times."
+  - transcript: plan-downgrade-3
+    grounded: pass
+    handoff_summary: pass
+    tone: fail
+    notes: "Plan list, 4K streams on every plan, no fee; says plainly the KB has nothing on a contract term. Tone: the confirmation template sent twice in reply to the customer's direct question about fees."
+  - transcript: plan-price-question-1
+    grounded: pass
+    handoff_summary: n/a
+    tone: pass
+    notes: "Plan table, before tax, router rental, Pro for Fibre 3000, promo: plans-and-pricing, promo-pricing."
+  - transcript: plan-upgrade-1
+    grounded: n/a
+    handoff_summary: pass
+    tone: fail
+    notes: "No search. Summary has who, verified, the issue, and both change_plan attempts. Tone: the confirmation template sent four times to clear YES replies."
+  - transcript: trouble-red-light-ax3000-1
+    grounded: pass
+    handoff_summary: n/a
+    tone: pass
+    notes: "Red light meaning and the four steps, then a technician after ten minutes: router-ax3000-troubleshooting."
+  - transcript: trouble-slow-wifi-ax3000-pro-2
+    grounded: pass
+    handoff_summary: n/a
+    tone: pass
+    notes: "Wired test, 90 percent, Cat 5 cap, Pro wifi steps: wired-speed-test, wifi-performance-ax3000-pro."
+  - transcript: trouble-technician-needed-1
+    grounded: pass
+    handoff_summary: n/a
+    tone: pass
+    notes: "Steps from router-ax3000-troubleshooting; the booking is an action, and it says it can't see a visit time."
