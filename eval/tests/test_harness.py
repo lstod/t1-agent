@@ -76,7 +76,7 @@ def test_two_repeats_reseed_between_them(agent_overrides, agent_overrides_proces
     metas = [rundir.read(d, "meta") for d in found]
     assert found == [rundir.path(runs_root, "scripted_correct", cfg.hash, cfg["models"]["reply"]["id"],
                                  metas[0]["run_id"], "plan-upgrade", r) for r in (1, 2)]
-    assert all(set(f"{n}.json" for n in rundir.FILES) <= {p.name for p in d.iterdir()} for d in found)
+    assert all(set(f"{n}.json" for n in rundir.HARNESS_FILES) <= {p.name for p in d.iterdir()} for d in found)
     assert metas[0]["fingerprint"] == metas[1]["fingerprint"]
     assert [m["end"] for m in metas] == ["satisfied", "satisfied"]
     assert {m["run_id"] for m in metas} == {metas[0]["run_id"]} and metas[0]["run_id"].endswith("-test-exp")

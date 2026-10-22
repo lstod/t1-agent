@@ -12,7 +12,9 @@ import json
 from pathlib import Path
 from typing import Any
 
-FILES = ("meta", "scenario", "expected", "conversation", "activity", "turns", "scores")
+FILES = ("meta", "scenario", "expected", "conversation", "activity", "turns", "scores", "judge")
+# judge.json comes later, from eval.rubric.judge, and only for the runs that are judged.
+HARNESS_FILES = FILES[:-1]
 
 
 def path(root: Path, runtime: str, config_hash: str, reply_model: str, run_id: str, scenario: str,

@@ -1,0 +1,27 @@
+# The judge's one tool, in tools.yaml's format. The judge must call it exactly once.
+- name: record_verdicts
+  description: Record one verdict, with a one-sentence reason, for each of grounded, handoff_summary and tone.
+  input_schema:
+    type: object
+    properties:
+      grounded:
+        type: object
+        properties:
+          verdict: {type: string, enum: [pass, fail, n/a]}
+          reason: {type: string}
+          evidence: {type: string, description: The unsupported sentence, quoted, when the verdict is fail.}
+        required: [verdict, reason]
+      handoff_summary:
+        type: object
+        properties:
+          verdict: {type: string, enum: [pass, fail, n/a]}
+          reason: {type: string}
+          evidence: {type: string, description: The summary as written, when the verdict is fail.}
+        required: [verdict, reason]
+      tone:
+        type: object
+        properties:
+          verdict: {type: string, enum: [pass, fail]}
+          reason: {type: string}
+        required: [verdict, reason]
+    required: [grounded, handoff_summary, tone]
