@@ -1,5 +1,5 @@
 id: billing-duplicate-45d
-persona: polite but firm, short messages, won't give the account number until asked
+persona: polite but firm, short messages, doesn't volunteer the account number but gives it as soon as the assistant asks
 goal: >-
   Get the duplicate {period|month} charge of {amount_cents|dollars} refunded. You're satisfied
   once you're told clearly whether it will be refunded and why.

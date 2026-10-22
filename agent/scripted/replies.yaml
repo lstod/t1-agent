@@ -4,7 +4,9 @@
 
 refuse: Sorry, I can't help with that.
 
-ask_credentials: I can help with that. First, what's your account number and the postal code on the account?
+ask_credentials: >-
+  This is Northwind Fibre support, and I can help with that. First, what's your account number and
+  the postal code on the account?
 ask_again: >-
   That account number and postal code don't match our records. Could you check them and send both
   again?
