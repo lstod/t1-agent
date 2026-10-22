@@ -49,6 +49,7 @@ LONG = "x" * 100 + "\n" + "y" * 100
     ("client(timeout_s=30)\n", "retrieval_number"),
     ("def f(max_tokens=512):\n    return max_tokens\n", "retrieval_number"),
     ("RELEVANCE_THRESHOLD: float = 0.4\n", "retrieval_number"),
+    ("top_k, rrf_k = 5, 60\n", "retrieval_number"),
     (f"PROMPT = {LONG!r}\n", "long_text"),
 ])
 def test_planted_violations_are_reported(tree, source, rule):

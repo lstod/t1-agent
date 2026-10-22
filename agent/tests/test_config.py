@@ -309,6 +309,18 @@ def test_editing_a_new_prompt_file_changes_the_hash(deployment, name):
     assert config.load(base=deployment).hash != before
 
 
+@pytest.mark.parametrize("contents", [None, "claude: {input: ["])
+def test_a_missing_or_broken_pricing_file_is_refused_at_load(deployment, contents):
+    path = deployment / "pricing.yaml"
+    if contents is None:
+        path.unlink()
+    else:
+        path.write_text(contents)
+    with pytest.raises(OverrideError) as e:
+        config.load(base=deployment)
+    assert (e.value.error, e.value.key) == ("bad_setting", "pricing")
+
+
 def test_a_stored_config_is_not_revalidated(deployment):
     data = {**config.load().data, "max_turns": 0}
     assert config.from_stored(data).data["max_turns"] == 0

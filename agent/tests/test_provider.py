@@ -61,6 +61,13 @@ def test_both_usage_shapes_count_cached_tokens_once():
     assert Usage.from_stored(anthropic_shape) == expected
     assert Usage.from_stored(langchain_shape) == expected
     assert Usage.from_stored({}) == Usage()
+    assert Usage.from_stored({"input_tokens": 5, "input_token_details": {"cache_read": 10}}).input_tokens == 0
+
+
+def test_a_missing_or_broken_pricing_file_is_empty(tmp_path):
+    assert provider.load_pricing(tmp_path) == {}
+    (tmp_path / "pricing.yaml").write_text("claude: {input: [")
+    assert provider.load_pricing(tmp_path) == {}
 
 
 def calls(*outcomes):

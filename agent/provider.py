@@ -62,7 +62,7 @@ class Usage:
         details = usage.get("input_token_details") or {}
         read = int(details.get("cache_read") or 0)
         write = int(details.get("cache_creation") or 0)
-        return cls(int(usage.get("input_tokens") or 0) - read - write, int(usage.get("output_tokens") or 0),
+        return cls(max(0, int(usage.get("input_tokens") or 0) - read - write), int(usage.get("output_tokens") or 0),
                    read, write)
 
     def cost(self, model: str, pricing: dict[str, dict]) -> float:
@@ -81,10 +81,13 @@ class Usage:
 
 
 def load_pricing(base: Path) -> dict[str, dict]:
-    """pricing.yaml beside deployment.yaml. Not part of the config hash: prices don't change
-    behaviour."""
-    path = base / "pricing.yaml"
-    data = yaml.safe_load(path.read_text()) if path.is_file() else None
+    """pricing.yaml beside deployment.yaml, or {} if it's missing or unreadable, so a broken
+    file prices records as null instead of failing them. Not part of the config hash: prices
+    don't change behaviour."""
+    try:
+        data = yaml.safe_load((base / "pricing.yaml").read_text())
+    except (OSError, yaml.YAMLError):
+        return {}
     return data if isinstance(data, dict) else {}
 
 

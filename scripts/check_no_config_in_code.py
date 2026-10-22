@@ -109,6 +109,10 @@ def check_file(path: Path, root: Path) -> list[str]:
             found.append((node.lineno, "model_id", excerpt(node.value)))
         if isinstance(node, ast.Assign):
             for t in node.targets:
+                if isinstance(t, (ast.Tuple, ast.List)) and isinstance(node.value, (ast.Tuple, ast.List)):
+                    for element, value in zip(t.elts, node.value.elts):
+                        for name in target_names(element):
+                            number(name, value, node.lineno)
                 for name in target_names(t):
                     number(name, node.value, node.lineno)
         elif isinstance(node, ast.AnnAssign):

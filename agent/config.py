@@ -189,6 +189,8 @@ def validate_settings(data: dict) -> None:
 def validate_models(data: dict, pricing: dict) -> None:
     """Every step priced and bounded. A temperature on a provider step is refused when the
     SDK can't send it, rather than dropped; the reply step's goes to ChatAnthropic as is."""
+    if not pricing:
+        raise OverrideError("bad_setting", "pricing")
     models = data.get("models")
     if not isinstance(models, dict):
         raise OverrideError("bad_setting", "models")
