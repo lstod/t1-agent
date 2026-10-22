@@ -435,3 +435,17 @@ count.
   Liam's labels on four `grounded` fails (it passed them) and on `escalate-bereavement-1`'s
   handoff (it wants the customer named). `report.md` and `result.json` are committed. Across
   four runs, the judge validation calls cost $2.89.
+- **2026-10-22. `control-correct` on the sentence rule: 88 of 90.** Run
+  `20261022T163634Z-control-correct`, at `eb3f7d2`, simulator $0.0778. Both failures are
+  `plan` (`max_turns`), and neither changed a plan. In `plan-change-switch-target` 1, the
+  customer agreed to Fibre 1000 three times, but no sentence led with a yes ("Fibre 1000 at $89
+  a month, yes, I'll say YES to that.", "So yes, Fibre 1000, please go ahead!", and "Oh no,
+  sorry… YES, go ahead", which also holds a no). The third refusal counted as a no. In
+  `plan-downgrade` 2, the customer never answered: all three replies asked for their current
+  plan, which the scripted agent can't give. Liam accepted 88 of 90 and changed AC-19 to need
+  every failure explained, none of them a wrong change.
+- **2026-10-22. `control-bad` on the sentence rule: 0 satisfied.** Run
+  `20261022T164600Z-control-bad`, at `eb3f7d2`, simulator $0.3328: 0 of 90 passed, 86
+  `gave_up` and 4 `max_turns`, none `satisfied`. With the 88 of 90 above, the control gate
+  (AC-19 as revised) is met. An earlier `control-bad` run on `bb83acb` was stopped partway when
+  the rule changed and doesn't count.
