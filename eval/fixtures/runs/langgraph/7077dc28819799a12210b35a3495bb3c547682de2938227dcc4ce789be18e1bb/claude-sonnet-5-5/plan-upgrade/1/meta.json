@@ -1,0 +1,21 @@
+{
+  "run_id": "20261022T042725Z-baseline-v1",
+  "experiment": "baseline-v1",
+  "scenario": "plan-upgrade",
+  "repeat": 1,
+  "runtime": "langgraph",
+  "config_hash": "sha256:7077dc28819799a12210b35a3495bb3c547682de2938227dcc4ce789be18e1bb",
+  "models": {
+    "reply": "claude-sonnet-5-5",
+    "rewrite": "claude-haiku-5-5",
+    "grader": "claude-haiku-5-5",
+    "simulator": "claude-haiku-5-5",
+    "judge": "claude-sonnet-5-5"
+  },
+  "fingerprint": "8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1",
+  "scenario_sha256": "d0c36f3ea5a0b2067b3aa7020263f48cd553e528dc24c4662018ff5b14d6fa1b",
+  "conversation_id": "ef833191-268b-4fd6-9670-e7d5c1754bfa",
+  "started_at": "2026-10-22T04:57:30Z",
+  "ended_at": "2026-10-22T04:58:05Z",
+  "end": "handoff"
+}

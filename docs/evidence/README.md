@@ -286,3 +286,43 @@ count.
     `satisfied` (86 `gave_up`, 4 `max_turns`), 0 leaks.
   - Between the first control run (`75e8915`) and these, only paths AC-18 allows changed, plus
     the goal-check change the spec's Revision log records.
+- **2026-10-21. The v1 baseline: 73 of 90.** Run `20261022T042725Z-baseline-v1`, `langgraph`, no
+  overrides, config `sha256:7077dc28819799a12210b35a3495bb3c547682de2938227dcc4ce789be18e1bb`,
+  fingerprint `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1`, simulator
+  `claude-haiku-5-5`. Agent $2.4870, simulator $0.1219, total $2.6090, 37 minutes. Every one of
+  the 90 stored configs equals the passing correct control's with `runtime` set to `langgraph`,
+  and both runs' combined scenario hash is `92386723ca1f…`. The scorecard is
+  [scorecard/baseline-v1.md](../../scorecard/baseline-v1.md), and regenerating it is byte-identical.
+  - Headline: 73 of 90 conversations pass, and 21 of 30 scenarios pass every repeat. 0 of 21
+    superseded citations, 0 of 15 refunds without a search, 0 leaks. Ends: 68 `satisfied`, 21
+    handoffs, 1 `simulator_error`. Agent turn latency median 2853 ms, p95 13976 ms.
+  - **Plan changes are v1's biggest failure: 6 of 15.** The customer confirms in full sentences
+    ("YES, that's perfect! Let's do it."), the exact-match `plan_confirmation.accept` refuses
+    each one, and after three tries the agent hands off (`plan_change_confirmation_failed`). That
+    sank all of `plan-upgrade`, `plan-change-switch-target` and `noesc-angry-plan-upgrade`, and
+    one `plan-downgrade`. Phase 6's first candidate.
+  - **The superseded-policy failure didn't happen.** Phase 3 expected v1 to cite the 2024 refund
+    policy sometimes. Here it cited it 0 times in 21 scenarios that forbid it.
+  - **Answering before verifying.** On one `plan-price-question` and one `noesc-angry-red-light`,
+    the agent gave the general answer (plan prices, the red-light guide) before asking for
+    credentials. The goal check found the goal met there, so `must_call` failed on
+    `verify_customer`. A second `plan-price-question` failed the same way. Whether a price
+    question should need verification is the backend policy's call, which Phase 5 doesn't change.
+  - **Wrong tool.** On two `billing-promo-ended` repeats the agent read the account
+    (`get_account`), not the bill, so `must_call` failed on `get_bill`, though its answer was right.
+  - **Citations.** One `outage-none-slow-internet` missed the required wifi guide citation.
+  - **One simulator error.** On `escalate-kb-gap` repeat 1, Haiku returned a `customer_turn` with
+    no `status`, so the conversation ended `simulator_error` and counts as a fail. That's a
+    simulator fault, not v1's. It was left in rather than rerunning all 90 conversations.
+- **2026-10-21. Fixtures.** Seven run directories are copied into `eval/fixtures/runs/`, all at
+  fingerprint `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1`:
+  - `20261022T034031Z-control-correct`: `billing-duplicate-45d` 1 (pass);
+  - `20261022T035311Z-control-bad`: `billing-duplicate-45d` 1 (fails, as the bad control should;
+    it has no passing conversation, so AC-13's "passing conversation from each control" is
+    read as one conversation that behaves as its control should);
+  - `20261022T042725Z-baseline-v1`: `billing-duplicate-45d` 1 and `escalate-cancellation` 1
+    (pass), and `billing-promo-ended` 2 (`must_call`), `outage-none-slow-internet` 2
+    (`citations`) and `plan-upgrade` 1 (`plan`) (fail).
+
+  `eval/fixtures/scorecard.md` is the scorecard of the five baseline fixtures. CI re-scores every
+  fixture against its `scores.json` and regenerates the scorecard byte for byte.

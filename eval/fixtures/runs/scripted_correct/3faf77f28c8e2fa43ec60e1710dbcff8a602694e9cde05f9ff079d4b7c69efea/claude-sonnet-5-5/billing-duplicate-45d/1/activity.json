@@ -1,0 +1,15 @@
+{
+  "account_number": "NF-20417",
+  "current_plan": "fibre-1000",
+  "tickets": [
+    {
+      "ticket_id": "T-88200",
+      "type": "refund",
+      "amount": "89.00",
+      "bill_period": "2026-09",
+      "summary": "Duplicate service charge of $89.00 on the 2026-09 bill, reported by the customer within the refund window. Refund the duplicate.",
+      "created_at": "2026-10-22T03:41:13.207647Z"
+    }
+  ],
+  "plan_changes": []
+}
