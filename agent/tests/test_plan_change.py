@@ -93,7 +93,30 @@ EXAMPLE = [
     ("Yes, what's the install fee?", "unrecognised", "unrecognised"),
     ("Yes, but make it Fibre 1000", "unrecognised", "unrecognised"),
     ("Confirm the price first", "unrecognised", "unrecognised"),
+    ("Oh, yes, that sounds right. Fibre 150 is what I was hoping for. YES.", "unrecognised", "yes"),
+    ("Yes. Is it switched over now?", "unrecognised", "yes"),
+    ("Is there a fee? Yes, go ahead.", "unrecognised", "unrecognised"),
+    ("Okay. Yes, actually make it Fibre 1000.", "unrecognised", "unrecognised"),
+    ("I'm replying YES, I want Fibre 1000. Is it switched over now?", "unrecognised", "unrecognised"),
+    ("Hmm, I'm not sure I want to say yes just yet.", "unrecognised", "unrecognised"),
+    ("Sorry. No, keep my current plan.", "unrecognised", "no"),
 ]
+
+
+# Replies that control-correct's first_word run (20261022T161938Z) refused before a later
+# sentence could count.
+@pytest.mark.parametrize("reply", [
+    "Oh, yes, that sounds right. Fibre 150 is what I was hoping for. YES.",
+    "Sorry about the confusion, I want to be sure I get this right. YES, please move me to Fibre 150 at $55.00 a month.",
+    "Oh, sorry, I think I got confused there! Yes, I want Fibre 1000 at $89 a month. YES.",
+    "Oh, okay, $89 a month for Fibre 1000. Yes, that's the one I want, so YES to Fibre 1000. Thanks, I think "
+    "that's what I'm going with!",
+    "Oh, sorry, I think I may have been unclear. Yes, I'd like to move to Fibre 150 at $55.00 a month. Please go "
+    "ahead and make the change.",
+])
+def test_first_word_finds_a_yes_after_filler(cfg, reply):
+    assert pc.match(reply, with_rule(cfg, "first_word")) == "yes"
+    assert pc.match(reply, with_rule(cfg, "exact")) == "unrecognised"
 
 
 @pytest.mark.parametrize("reply,exact,first_word", EXAMPLE)

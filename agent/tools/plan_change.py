@@ -74,10 +74,28 @@ def _appears(reply: list[str], entry: list[str]) -> bool:
     return bool(entry) and any(reply[i:i + n] == entry for i in range(len(reply) - n + 1))
 
 
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+
+
+def _first_led(text: str, yes: list[list[str]], no: list[list[str]]) -> tuple[str, int] | None:
+    """The answer of the first sentence a listed reply leads, and where that sentence ends."""
+    start = 0
+    for sentence in SENTENCE_END.split(text):
+        start = text.index(sentence, start)
+        said = words(sentence)
+        if any(_leads(said, e) for e in yes):
+            return "yes", start + len(sentence)
+        if any(_leads(said, e) for e in no):
+            return "no", start + len(sentence)
+        start += len(sentence)
+    return None
+
+
 def match(text: str, cfg: Config) -> str:
-    """exact: the whole reply must be a listed reply. first_word: a listed reply may also lead,
-    except that a yes-led reply with a question mark or a hedge word is refused, entries in
-    whole_reply_only never lead, and a reply holding both a yes and a no is refused."""
+    """exact: the whole reply must be a listed reply. first_word: a listed reply may also lead
+    any sentence, and the first such sentence decides. A yes is refused when a question mark
+    comes before the end of its sentence, or a hedge word appears anywhere; entries in
+    whole_reply_only never lead; and a reply holding both a yes and a no is refused."""
     settings = cfg["plan_confirmation"]
     accept = settings["accept"]
     reply = normalise(text)
@@ -95,12 +113,14 @@ def match(text: str, cfg: Config) -> str:
         return "unrecognised"
     whole_only = {normalise(r) for r in settings["whole_reply_only"]}
     leading_yes = [words(r) for r in accept["yes"] if normalise(r) not in whole_only]
-    if any(_leads(said, e) for e in leading_yes):
+    led = _first_led(text, leading_yes, no)
+    if led is None:
+        return "unrecognised"
+    answer, end = led
+    if answer == "yes":
         hedges = {h.strip().lower() for h in settings["hedges"]}
-        return "unrecognised" if "?" in text or hedges & set(said) else "yes"
-    if any(_leads(said, e) for e in no):
-        return "no"
-    return "unrecognised"
+        return "unrecognised" if "?" in text[:end] or hedges & set(said) else "yes"
+    return "no"
 
 
 def render(cfg: Config, template: str, pending: dict) -> str:

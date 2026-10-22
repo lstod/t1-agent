@@ -78,8 +78,10 @@ pause is a LangGraph interrupt checkpointed in Postgres, so `docker compose rest
 between the question and the answer loses nothing.
 
 `plan_confirmation.match` picks the reply rule. `exact` needs the whole reply to be a yes or
-no entry. `first_word` also accepts a reply that leads with one ("YES, move me to Fibre 500"),
-but asks again when the reply has a `?`, a hedge word (`hedges`), or both a yes and a no;
+no entry. `first_word` also accepts a reply in which a sentence leads with one ("Oh, okay. YES,
+move me to Fibre 500"), and the first such sentence decides. It asks again on a yes when a `?`
+comes before the end of that sentence, a hedge word (`hedges`) appears, or the reply holds both
+a yes and a no;
 `whole_reply_only` entries (`ok`, `confirm`) count only as the whole reply. Each reply step
 records which rule decided it.
 
