@@ -3,7 +3,8 @@
     python -m eval.rubric.judge <run_id> [--runs-root runs]
 
 grounded, handoff_summary and tone, each pass, fail or n/a, from one record_verdicts call on
-models.judge through provider.tool_call (forced only on a model in forced_tool_models). Three
+models.judge through provider.tool_call (forced only on a model in forced_tool_models), with
+judge.yaml's max_tokens, sent again up to reask_unparsed times while the verdicts are unusable. Three
 rules are applied in code, whatever the model says: grounded is n/a with no successful search,
 handoff_summary is n/a with no handoff, and tone fails on an exclamation mark.
 
@@ -17,6 +18,8 @@ what's missing.
 from __future__ import annotations
 
 import argparse
+import copy
+import dataclasses
 import hashlib
 import sys
 from dataclasses import dataclass
@@ -66,9 +69,19 @@ class Judge:
     def model(self) -> str:
         return self.cfg["models"]["judge"]["id"]
 
+    def call_cfg(self) -> Config:
+        """The config the judge's requests go out on: models.judge with judge.yaml's max_tokens."""
+        data = copy.deepcopy(self.cfg.data)
+        data["models"]["judge"]["max_tokens"] = self.data["max_tokens"]
+        return dataclasses.replace(self.cfg, data=data)
+
 
 def _unit(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= 1
+
+
+def _count(value: Any, low: int, high: int) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and low <= value <= high
 
 
 def judge_hash(data: dict, base: Path, cfg: Config, code: tuple[Path, ...] = CODE) -> str:
@@ -90,6 +103,10 @@ def load(base: Path | None = None, cfg: Config | None = None, code: tuple[Path, 
     bar = data.get("pass_bar")
     if not (isinstance(bar, dict) and set(bar) == {"sensitivity", "specificity"} and all(map(_unit, bar.values()))):
         raise JudgeError("judge.yaml's pass_bar needs sensitivity and specificity from 0 to 1")
+    if not _count(data.get("max_tokens"), 1, 8192):
+        raise JudgeError("judge.yaml's max_tokens must be a whole number from 1 to 8192")
+    if not _count(data.get("reask_unparsed"), 0, 3):
+        raise JudgeError("judge.yaml's reask_unparsed must be a whole number from 0 to 3")
     cfg = cfg or config.load(base=base)
     judge = Judge(base, data, cfg, judge_hash(data, base, cfg, code))
     tools = yaml.safe_load(judge.prompt("judge_tool"))
@@ -176,19 +193,26 @@ def judge_conversation(judge: Judge, conversation: dict) -> dict:
         "handoff": handoff_text(conversation),
     })
     tool = judge.tool()
-    try:
-        result = tool_call(judge.cfg, "judge", system, user, tool)
-    except APIError as e:
-        raise JudgeError(f"judge: {type(e).__name__}: {e}") from e
-    cost = result.usage.cost(judge.model, load_pricing(judge.base))
-    if result.call is None:
-        raise JudgeError(f"no {tool['name']} call in {result.attempts} attempt(s)", result.attempts, cost)
-    try:
-        verdicts = apply_rules(parse(result.call.input), conversation)
-    except JudgeError as e:
-        raise JudgeError(str(e), result.attempts, cost) from None
-    return {"judge_hash": judge.hash, "model": judge.model, "attempts": result.attempts,
-            "cost_usd": round(cost, 6), "verdicts": verdicts}
+    cfg, pricing = judge.call_cfg(), load_pricing(judge.base)
+    attempts, cost = 0, 0.0
+    for asked in range(1 + judge.data["reask_unparsed"]):
+        try:
+            result = tool_call(cfg, "judge", system, user, tool)
+        except APIError as e:
+            raise JudgeError(f"judge: {type(e).__name__}: {e}", attempts, cost) from e
+        attempts += result.attempts
+        cost += result.usage.cost(judge.model, pricing)
+        try:
+            if result.call is None:
+                raise JudgeError(f"no {tool['name']} call in {result.attempts} attempt(s)")
+            verdicts = apply_rules(parse(result.call.input), conversation)
+        except JudgeError as e:
+            if asked == judge.data["reask_unparsed"]:
+                raise JudgeError(str(e), attempts, cost) from None
+            continue
+        return {"judge_hash": judge.hash, "model": judge.model, "attempts": attempts,
+                "cost_usd": round(cost, 6), "verdicts": verdicts}
+    raise AssertionError("unreachable")
 
 
 def judge_dir(judge: Judge, run_dir: Path) -> dict:

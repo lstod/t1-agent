@@ -2,6 +2,11 @@
 # eval/judge_validation, not by the agent, so editing these files doesn't change the agent's
 # config hash. They change judge_hash instead, which a validation result is tied to.
 # The judge's model is models.judge in deployment.yaml.
+# Replaces models.judge.max_tokens for the judge's calls: 1024 cut off replies in the second
+# validation run, and changing deployment.yaml would change the agent's config hash.
+max_tokens: 2048
+# Requests sent again when the verdicts come back unusable (garbled or missing fields).
+reask_unparsed: 1
 prompts:
   judge: prompts/judge.md
   judge_input: prompts/judge_input.md

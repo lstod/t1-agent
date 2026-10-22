@@ -95,12 +95,28 @@ def test_an_exclamation_mark_fails_tone_whatever_the_model_says(sdk, judge, tmp_
             tone_verdict="pass", tone_reason="t"),
     fa.tool("record_verdicts", grounded="\n<parameter name=\"verdict\">pass", reason="g"),
 ])
-def test_unusable_verdicts_raise_with_their_cost(sdk, judge, tmp_path, reply):
+def test_unusable_verdicts_are_asked_again_then_raise_with_their_cost(sdk, judge, tmp_path, reply):
     _, c = conv(tmp_path, calls=[VERIFY, SEARCH_OK], handoff=HANDOFF)
-    sdk.script(reply)
+    sdk.script(reply, reply)
     with pytest.raises(JudgeError) as e:
         judge_mod.judge_conversation(judge, c)
-    assert e.value.attempts == 1 and e.value.cost_usd > 0
+    assert e.value.attempts == 2 and e.value.cost_usd > 0
+
+
+def test_a_garbled_reply_is_asked_again(sdk, judge, tmp_path):
+    _, c = conv(tmp_path, calls=[VERIFY, SEARCH_OK], handoff=HANDOFF)
+    sdk.script(fa.tool("record_verdicts", grounded="\n<parameter name=\"verdict\">pass", reason="g"),
+               verdicts(tone="fail"))
+    out = judge_mod.judge_conversation(judge, c)
+    assert out["attempts"] == 2 and out["verdicts"]["tone"]["verdict"] == "fail"
+
+
+def test_the_judge_asks_with_its_own_max_tokens(sdk, judge, tmp_path):
+    _, c = conv(tmp_path, calls=[VERIFY, SEARCH_OK])
+    sdk.script(verdicts())
+    judge_mod.judge_conversation(judge, c)
+    assert sdk.requests[0]["body"]["max_tokens"] == judge.data["max_tokens"] == 2048
+    assert judge.cfg["models"]["judge"]["max_tokens"] == 1024
 
 
 def test_sonnet_is_asked_unforced_and_retried(sdk, judge, tmp_path):
@@ -119,10 +135,10 @@ def test_sonnet_is_asked_unforced_and_retried(sdk, judge, tmp_path):
 
 def test_no_tool_call_after_the_retries_raises(sdk, judge, tmp_path):
     _, c = conv(tmp_path)
-    sdk.script(fa.text("pass"), fa.text("pass"))
+    sdk.script(*[fa.text("pass")] * 4)
     with pytest.raises(JudgeError) as e:
         judge_mod.judge_conversation(judge, c)
-    assert e.value.attempts == 2
+    assert e.value.attempts == 4
 
 
 def test_the_command_judges_every_directory_and_skips_judged_ones(sdk, tmp_path):
@@ -140,7 +156,7 @@ def test_the_command_judges_every_directory_and_skips_judged_ones(sdk, tmp_path)
 def test_the_command_reports_failures_and_writes_nothing_for_them(sdk, tmp_path, capsys):
     runs = tmp_path / "runs"
     d = conversation_dir(runs, "20261022T010000Z-j", "j", messages=SAID)
-    sdk.script(fa.text("no"), fa.text("no"))
+    sdk.script(*[fa.text("no")] * 4)
     assert judge_mod.main(["20261022T010000Z-j", "--runs-root", str(runs)]) == 1
     assert not (d / "judge.json").exists() and "failed 1" in capsys.readouterr().out
 
@@ -188,9 +204,17 @@ def test_the_judge_model_is_in_judge_hash(deployment):
     assert judge_mod.load(deployment, cfg).hash != judge_mod.load(deployment, other).hash
 
 
-@pytest.mark.parametrize("contents", ["prompts: {judge: prompts/judge.md}\npass_bar: {sensitivity: 0.8, specificity: 0.8}\n",
-                                      "prompts: {judge: prompts/judge.md, judge_input: prompts/judge_input.md, "
-                                      "judge_tool: prompts/judge_tool.yaml}\npass_bar: {sensitivity: 2}\n"])
+PROMPTS_OK = ("prompts: {judge: prompts/judge.md, judge_input: prompts/judge_input.md, "
+              "judge_tool: prompts/judge_tool.yaml}\n")
+BAR_OK = "pass_bar: {sensitivity: 0.8, specificity: 0.8}\n"
+
+
+@pytest.mark.parametrize("contents", ["prompts: {judge: prompts/judge.md}\n" + BAR_OK
+                                      + "max_tokens: 2048\nreask_unparsed: 1\n",
+                                      PROMPTS_OK + "pass_bar: {sensitivity: 2}\nmax_tokens: 2048\nreask_unparsed: 1\n",
+                                      PROMPTS_OK + BAR_OK + "reask_unparsed: 1\n",
+                                      PROMPTS_OK + BAR_OK + "max_tokens: true\nreask_unparsed: 1\n",
+                                      PROMPTS_OK + BAR_OK + "max_tokens: 2048\nreask_unparsed: 4\n"])
 def test_a_bad_judge_yaml_is_refused(deployment, contents):
     (deployment / "judge.yaml").write_text(contents)
     with pytest.raises(JudgeError):

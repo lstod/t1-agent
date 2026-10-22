@@ -228,9 +228,9 @@ def test_a_run_that_meets_the_bar_passes(sdk, tmp_path):
 
 def test_a_judge_error_counts_as_a_miss_and_its_cost(sdk, tmp_path):
     root, _ = folder(tmp_path, names=(CITED,))
-    sdk.script(fa.text("no"), fa.text("no"), verdicts(grounded="fail"), verdicts(tone="fail"))
+    sdk.script(*[fa.text("no")] * 4, verdicts(grounded="fail"), verdicts(tone="fail"))
     assert main(["--dir", str(root)]) == 0
     result = json.loads((root / "result.json").read_text())
     assert result["dimensions"]["grounded"]["specificity"] == [0, 1]
-    assert result["model_calls"] == 4 and result["passed"] is False
+    assert result["model_calls"] == 6 and result["passed"] is False
     assert f"| {CITED} | grounded | pass | error |" in (root / "report.md").read_text()
