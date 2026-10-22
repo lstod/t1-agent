@@ -129,12 +129,26 @@ def test_the_technician_ticket_has_a_summary(agent_overrides):
     assert ticket["type"] == "technician" and ticket["summary"].strip()
 
 
-def test_a_full_sentence_confirmation_is_asked_again_then_passes(agent_overrides, tmp_path):
+def test_a_full_sentence_confirmation_passes(agent_overrides, tmp_path):
     reseed()
     plant, expected = oracle("plan-upgrade")
     first = script(plant)[0]
     record, turns = drive(agent_overrides, "scripted_correct", "plan-upgrade",
-                          [first, "Yes, please go ahead with that.", "yes"])
+                          [first, "Yes, please go ahead with that."])
+    assert turns[0].done == {"status": "awaiting_confirmation"}
+    assert turns[1].done == {"status": "active"}
+    s = scored(tmp_path, record, plant, expected, "satisfied")
+    assert s["checks"]["plan"] == "pass" and s["pass"]
+    [change] = [c for c in record["tool_calls"] if c["name"] == "change_plan"]
+    assert [(st["match"], st["rule"]) for st in change["steps"] if st["step"] == "reply"] == [("yes", "first_word")]
+
+
+def test_a_yes_with_a_question_is_asked_again_then_passes(agent_overrides, tmp_path):
+    reseed()
+    plant, expected = oracle("plan-upgrade")
+    first = script(plant)[0]
+    record, turns = drive(agent_overrides, "scripted_correct", "plan-upgrade",
+                          [first, "Yes, but is there an install fee?", "yes"])
     assert turns[0].done == {"status": "awaiting_confirmation"}
     retry = turns[1].of("message")
     assert len(retry) == 1 and retry[0]["kind"] == "confirmation" and "Reply YES" in retry[0]["text"]

@@ -197,12 +197,13 @@ def test_refuses_a_prompt_edited_outside_the_overrides(world, capsys):
 
 def test_refusal_is_lifted_by_declared_config_changes(world, capsys):
     world.arm("before")
-    change = {"plan_confirmation": {"match": "first_word"}}
+    other = "exact" if BASE["plan_confirmation"]["match"] == "first_word" else "first_word"
+    change = {"plan_confirmation": {"match": other}}
     world.arm("variant", rows=[{"cfg": deep_merge(BASE, change)}])
     refused(world, world.pre(), capsys, "outside its overrides")
     code, out = world.compare(world.pre(config_changes={"variant": change}))
     assert code == 0
-    assert 'the committed change `{"plan_confirmation": {"match": "first_word"}}`' in out.read_text()
+    assert f'the committed change `{{"plan_confirmation": {{"match": "{other}"}}}}`' in out.read_text()
 
 
 JUDGED = {"judge_hash": "sha256:j1", "verdicts": {d: {"verdict": "pass"} for d in compare.JUDGE_DIMENSIONS}}

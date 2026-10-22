@@ -177,10 +177,9 @@ def test_switch_target_through_no(agent, fake):
     from agent.tests.conftest import planted
     account = planted("plan-change-switch-target")
     cid, _ = ask(agent, fake, account)
-    agent.send(cid, "No, Fibre 1000 please")
     fake.script(tool("change_plan", plan_id="fibre-1000"))
-    turn = agent.send(cid, "no")
-    assert turn.of("tool_result")[0]["result"]["customer_replies"] == ["No, Fibre 1000 please", "no"]
+    turn = agent.send(cid, "No, Fibre 1000 please")
+    assert turn.of("tool_result")[0]["result"]["customer_replies"] == ["No, Fibre 1000 please"]
     question = [d for d in turn.of("message") if d["kind"] == "confirmation"][0]
     assert "Fibre 1000" in question["text"] and "$89.00" in question["text"]
     fake.script(text("You're on Fibre 1000."))

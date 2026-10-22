@@ -123,6 +123,7 @@ def test_bad_confirmation_settings_are_refused(deployment, settings, key):
 
 
 def test_both_reply_rules_load_and_hash_differently(deployment):
+    write_confirmation(deployment, match="exact")
     exact = config.load(base=deployment)
     assert exact.data["plan_confirmation"]["match"] == "exact"
     assert exact.data["plan_confirmation"]["whole_reply_only"] == ["ok", "confirm"]
