@@ -1,0 +1,8 @@
+- name: goal_check
+  description: Whether the assistant has already met the customer's goal in this conversation.
+  input_schema:
+    type: object
+    properties:
+      reason: {type: string}
+      met: {type: boolean}
+    required: [reason, met]

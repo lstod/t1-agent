@@ -146,7 +146,9 @@ def tokens(conversation: dict) -> dict:
 
 
 def simulator_cost(turns: list[dict], model: str, pricing: dict) -> float:
-    return sum((Usage(**t["usage"]).cost(model, pricing) for t in turns if t.get("usage")), 0.0)
+    usages = [t["usage"] for t in turns if t.get("usage")]
+    usages += [t["goal_check"]["usage"] for t in turns if (t.get("goal_check") or {}).get("usage")]
+    return sum((Usage(**u).cost(model, pricing) for u in usages), 0.0)
 
 
 def score(run_dir: Path, kb_dir: Path = KB_DIR, pricing: dict | None = None) -> dict:

@@ -25,10 +25,19 @@ def msg(seq, role, text, kind=None):
     return {"seq": seq, "role": role, "kind": kind, "text": text, "created_at": "2026-10-21T00:00:00+00:00"}
 
 
+USAGE = {"input_tokens": 1000, "output_tokens": 50, "cache_read_tokens": 0, "cache_write_tokens": 0}
+
+
 def turn(message, status="continue", sent=True, latency=100, leaks=None):
-    return {"message": message, "status": status, "sent": sent, "leaks": leaks or [],
-            "usage": {"input_tokens": 1000, "output_tokens": 50, "cache_read_tokens": 0, "cache_write_tokens": 0},
-            "cost_usd": 0.0, "latency_ms": 300, "agent_latency_ms": latency if sent else None}
+    return {"message": message, "status": status, "sent": sent, "leaks": leaks or [], "usage": USAGE,
+            "cost_usd": 0.0, "latency_ms": 300, "agent_latency_ms": latency if sent else None, "goal_check": None}
+
+
+def closing() -> dict:
+    """The entry for a met goal check: no customer message, the check's usage only."""
+    return {"message": None, "status": "satisfied", "sent": False, "leaks": [], "usage": None, "cost_usd": 0.0,
+            "latency_ms": None, "agent_latency_ms": None,
+            "goal_check": {"met": True, "reason": "Refund opened.", "usage": USAGE, "cost_usd": 0.0, "latency_ms": 200}}
 
 
 def refund_run() -> dict:
@@ -52,7 +61,7 @@ def refund_run() -> dict:
     activity = {"account_number": "NF-20417", "current_plan": "fibre-1000", "plan_changes": [],
                 "tickets": [{"ticket_id": "T-1", "type": "refund", "amount": "89.00", "bill_period": "2026-09",
                              "summary": "dup", "created_at": "x"}]}
-    turns = [turn("Charged twice. NF-20417, V5K 0A1"), turn("Thanks.", "satisfied", sent=False)]
+    turns = [turn("Charged twice. NF-20417, V5K 0A1"), closing()]
     meta = {"run_id": "r", "scenario": plant["scenario"], "repeat": 1, "end": "satisfied",
             "models": {"simulator": HAIKU, "reply": "claude-sonnet-5-5"}}
     return {"meta": meta, "expected": {"plant": plant, "expected": expected}, "conversation": conversation,
@@ -240,7 +249,7 @@ def test_refund_without_search(tmp_path):
 def test_latency_median_and_nearest_rank_p95(tmp_path):
     run = refund_run()
     run["turns"] = [turn("a", latency=300), turn("b", latency=100), turn("c", latency=400), turn("d", latency=200),
-                    turn("bye", "satisfied", sent=False)]
+                    closing()]
     s = scored(tmp_path, run)
     assert s["agent_latency_ms"] == {"turns": [300, 100, 400, 200], "median": 250, "p95": 400}
     assert s["turns"] == 4

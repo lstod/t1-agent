@@ -4,8 +4,9 @@
 
 For each scenario in id order, then each repeat: reseed the backend, render the scenario from
 its plant, start a conversation, and alternate the simulated customer and the agent until the
-customer is satisfied or gives up, the agent hands off or fails, the simulator fails, or
-max_turns customer messages have been answered. Then score it and write its run directory.
+goal check finds the customer's goal met, the customer gives up, the agent hands off or fails,
+the simulator fails, or max_turns customer messages have been answered. Then score it and write
+its run directory.
 
 The harness loads the config itself and requires the agent's config hash to match, so the
 simulator's model and prompts are the ones the run is filed under. It talks to the agent and
@@ -136,6 +137,18 @@ def converse(agent: Agent, cfg: agent_config.Config, cid: str, rendered: scenari
     turns: list[dict] = []
     sent = 0
     while True:
+        check = None
+        if sent:
+            try:
+                g = simulator.goal_check(cfg, rendered, transcript)
+            except simulator.SimulatorError as e:
+                return "simulator_error", turns, str(e)
+            check = {"met": g.met, "reason": g.reason, "usage": g.usage.as_dict(),
+                     "cost_usd": simulator.cost(cfg, g.usage), "latency_ms": g.latency_ms}
+            if g.met:
+                turns.append({"message": None, "status": "satisfied", "sent": False, "leaks": [], "usage": None,
+                              "cost_usd": 0.0, "latency_ms": None, "agent_latency_ms": None, "goal_check": check})
+                return "satisfied", turns, None
         if sent >= cfg["max_turns"]:
             return "max_turns", turns, None
         try:
@@ -144,7 +157,7 @@ def converse(agent: Agent, cfg: agent_config.Config, cid: str, rendered: scenari
             return "simulator_error", turns, str(e)
         entry = {"message": t.message, "status": t.status, "sent": False, "leaks": t.leaks,
                  "usage": t.usage.as_dict(), "cost_usd": simulator.cost(cfg, t.usage), "latency_ms": t.latency_ms,
-                 "agent_latency_ms": None}
+                 "agent_latency_ms": None, "goal_check": check}
         turns.append(entry)
         if t.status != "continue":
             return t.status, turns, None

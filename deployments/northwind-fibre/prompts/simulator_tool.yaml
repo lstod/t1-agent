@@ -4,5 +4,5 @@
     type: object
     properties:
       message: {type: string}
-      status: {type: string, enum: [continue, satisfied, gave_up]}
+      status: {type: string, enum: [continue, gave_up]}
     required: [message, status]

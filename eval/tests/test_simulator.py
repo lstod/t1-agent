@@ -69,6 +69,7 @@ def test_an_empty_transcript_says_so(sdk, cfg):
 @pytest.mark.parametrize("reply", [
     fa.text("Hi, I was charged twice."),
     fa.tool("customer_turn", message="Thanks.", status="done"),
+    fa.tool("customer_turn", message="Thanks.", status="satisfied"),
     fa.tool("customer_turn", message="   ", status="continue"),
     fa.error(400),
 ])
@@ -76,6 +77,36 @@ def test_bad_replies_raise(sdk, cfg, reply):
     sdk.script(reply)
     with pytest.raises(SimulatorError):
         simulator.next_turn(cfg, SCENARIO, TRANSCRIPT)
+
+
+def test_the_goal_check_request_matches_its_prompt_files(sdk, cfg):
+    sdk.script(fa.tool("goal_check", reason="It asked for details only.", met=False))
+    check = simulator.goal_check(cfg, SCENARIO, TRANSCRIPT)
+    [request] = sdk.requests
+    body = request["body"]
+    prompts_dir = cfg.base / "prompts"
+    assert body["model"] == "claude-haiku-5-5" and body["max_tokens"] == 512
+    assert body["system"] == [{"type": "text", "text": (prompts_dir / "goal_check.md").read_text().rstrip("\n")
+                               .replace("{goal}", SCENARIO.goal)}]
+    assert body["messages"] == [{"role": "user", "content": (prompts_dir / "goal_check_input.md").read_text()
+                                 .rstrip("\n").replace("{transcript}", "Customer: Hi, I was charged twice.\n"
+                                                       "Assistant: What's your account number and postal code?")}]
+    assert body["tools"] == yaml.safe_load((prompts_dir / "goal_check_tool.yaml").read_text())
+    assert body["tool_choice"] == {"type": "tool", "name": "goal_check"}
+    assert "temperature" not in body
+    assert (check.met, check.reason) == (False, "It asked for details only.")
+    assert check.usage.input_tokens == 100
+
+
+@pytest.mark.parametrize("reply", [
+    fa.text("Yes, it's met."),
+    fa.tool("goal_check", reason="Refund opened.", met="yes"),
+    fa.error(400),
+])
+def test_bad_goal_check_replies_raise(sdk, cfg, reply):
+    sdk.script(reply)
+    with pytest.raises(SimulatorError):
+        simulator.goal_check(cfg, SCENARIO, TRANSCRIPT)
 
 
 def test_a_leak_is_reported_on_the_turn(sdk, cfg):

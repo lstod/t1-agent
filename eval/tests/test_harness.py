@@ -45,6 +45,10 @@ def say(message, status="continue"):
     return fa.tool("customer_turn", message=message, status=status)
 
 
+def check(met):
+    return fa.tool("goal_check", reason="Met." if met else "Not yet.", met=met)
+
+
 def run(path, process, runs_root, **kwargs) -> tuple[int, str]:
     out = io.StringIO()
     code = harness.run(path, runs_root=runs_root, agent_url=process.url, backend_url=BACKEND_URL, out=out, **kwargs)
@@ -63,7 +67,7 @@ def runs_root(tmp_path):
 # AC-10
 
 def test_two_repeats_reseed_between_them(agent_overrides, agent_overrides_process, sim, tmp_path, runs_root):
-    sim.script(*[say(creds("plan-upgrade")), say("yes"), say("Thanks.", "satisfied")] * 2)
+    sim.script(*[say(creds("plan-upgrade")), check(False), say("yes"), check(True)] * 2)
     code, out = run(experiment(tmp_path, ["plan-upgrade"], repeats=2), agent_overrides_process, runs_root)
     assert code == 0, out
     found = dirs(runs_root)
@@ -81,9 +85,12 @@ def test_two_repeats_reseed_between_them(agent_overrides, agent_overrides_proces
         assert len(rundir.read(d, "activity")["plan_changes"]) == 1
         turns = rundir.read(d, "turns")
         assert [t["sent"] for t in turns] == [True, True, False]
+        assert turns[0]["goal_check"] is None and turns[1]["goal_check"]["met"] is False
+        assert turns[2]["message"] is None and turns[2]["status"] == "satisfied" and turns[2]["goal_check"]["met"]
         assert rundir.read(d, "conversation")["run_id"] == metas[0]["run_id"]
         assert list(rundir.read(d, "scenario")["knows"])[:2] == ["account_number", "postal_code"]
     assert "2 of 2 passed" in out
+    assert len(sim.requests) == 8 and sim.remaining == 0
 
 
 def test_a_handoff_ends_without_asking_the_simulator_again(agent_overrides, agent_overrides_process, sim, tmp_path,
@@ -98,13 +105,13 @@ def test_a_handoff_ends_without_asking_the_simulator_again(agent_overrides, agen
 
 
 def test_max_turns(agent_overrides, agent_overrides_process, sim, tmp_path, runs_root):
-    sim.script(*[say("Hello?")] * 5)
+    sim.script(*[say("Hello?"), check(False)] * 3)
     code, out = run(experiment(tmp_path, ["plan-upgrade"], max_turns=2), agent_overrides_process, runs_root)
     assert code == 0, out
     [d] = dirs(runs_root)
     assert rundir.read(d, "meta")["end"] == "max_turns"
     assert [t["sent"] for t in rundir.read(d, "turns")] == [True, True]
-    assert len(sim.requests) == 2
+    assert len(sim.requests) == 4
 
 
 def test_a_simulator_error_ends_the_conversation(agent_overrides, agent_overrides_process, sim, tmp_path, runs_root):

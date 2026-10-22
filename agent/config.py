@@ -30,10 +30,11 @@ LOCKED_KEYS = ("plan_confirmation",)
 MODEL_STEPS = ("reply", "rewrite", "grader", "simulator", "judge")
 REQUIRED_PROMPTS = ("system", "escalation", "handoff_summary", "tools", "plan_confirmation",
                     "plan_confirmation_retry", "plan_confirmation_expired", "rewrite", "rewrite_input",
-                    "grader", "grader_input", "grader_tool", "simulator", "simulator_input", "simulator_tool")
+                    "grader", "grader_input", "grader_tool", "simulator", "simulator_input", "simulator_tool",
+                    "goal_check", "goal_check_input", "goal_check_tool")
 PLACEHOLDERS = {"system": prompts.SYSTEM_PLACEHOLDERS, "escalation": prompts.ESCALATION_PLACEHOLDERS,
-                "simulator": ("persona", "goal", "knows")}
-ONE_TOOL_PROMPTS = ("grader_tool", "simulator_tool")
+                "simulator": ("persona", "goal", "knows"), "goal_check": ("goal",)}
+ONE_TOOL_PROMPTS = ("grader_tool", "simulator_tool", "goal_check_tool")
 
 
 class OverrideError(Exception):
@@ -234,7 +235,8 @@ def validate_prompts(data: dict, base: Path) -> None:
 
 
 def _one_tool(path: Path) -> bool:
-    """The grader and the simulator are forced to call exactly one tool, so each file must define exactly one."""
+    """The grader, the simulator and the goal check are forced to call exactly one tool, so each file must define
+    exactly one."""
     try:
         tools = yaml.safe_load(path.read_text())
     except (UnicodeDecodeError, yaml.YAMLError):

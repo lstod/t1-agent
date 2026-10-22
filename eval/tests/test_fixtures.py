@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from eval import rundir, scorecard
-from eval.tests.test_harness import creds, experiment, run, say, sim  # noqa: F401
+from eval.tests.test_harness import check, creds, experiment, run, say, sim  # noqa: F401
 
 
 def headings(text: str) -> list[str]:
@@ -13,7 +13,7 @@ def headings(text: str) -> list[str]:
 def test_scorecard_is_deterministic(agent_overrides, agent_overrides_process, sim, tmp_path):  # noqa: F811
     runs_root = tmp_path / "runs"
     sim.script(say(creds("escalate-cancellation")),
-               say(creds("plan-upgrade")), say("yes"), say("Thanks.", "satisfied"))
+               say(creds("plan-upgrade")), check(False), say("yes"), check(True))
     code, out = run(experiment(tmp_path, ["escalate-cancellation", "plan-upgrade"]), agent_overrides_process,
                     runs_root)
     assert code == 0, out

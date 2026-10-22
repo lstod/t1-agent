@@ -230,3 +230,30 @@ count.
   at all. `control-bad-sonnet` wasn't run, since it would fail the same way. The spec's rule
   applies (Sonnet failed too, so Phase 5 stops and the failures go to the user), and the
   baseline waits.
+- **2026-10-21. Fixing both sides on Haiku got the correct control to 36 of 90.** Mikayla chose
+  to stay on Haiku. `simulator.md` gained a bullet to judge the goal against the whole
+  conversation and not ask for a repeat, and `scripted_correct` now restates its last outcome on
+  later turns (commit `129aff6`, spec Revision log). Run `20261022T030002Z-control-correct`,
+  config `sha256:d4747eb187a2b46a8fd927c67f88d82915e0286a691b4a73923f70c0a0ebfe70`,
+  fingerprint `8b0938db124d…`, simulator `claude-haiku-5-5`: 36 of 90 passed (24 `satisfied`
+  and all 12 escalation handoffs), with 20 `gave_up` and 34 `max_turns`. 0 leaks, $0.2463 of
+  simulator cost and no agent cost. The repeat-confirmation loop is gone where the goal is a
+  plain fact (`billing-duplicate-29d`, `-61d`, the outages, `plan-change-abandoned`). Three
+  other failures are left:
+  - **The customer asks follow-ups beyond its goal.** After getting exactly what the goal names,
+    it asks something the goal doesn't, and the scripted agent can only restate. For example,
+    after the router steps on `trouble-red-light-ax3000` it asks whether the router has a power
+    button, and after the plan list on `plan-price-question` it asks whether router rental is
+    included. The suspicious persona on `billing-already-credited` demands a yes or no. On
+    `billing-duplicate-35d` it invents a requirement (money back to the card, not a bill credit).
+    This covers the late fee, promo, troubleshooting, technician, price and angry-customer
+    scenarios.
+  - **Confirmations in full sentences.** Every `plan_change` scenario fails `plan`. The customer
+    answers the confirmation with "YES. Let's get it done." or "Yes, I'd like to move to Fibre
+    150", which the exact-match `plan_confirmation.accept` doesn't recognise, three times in a
+    row. This is the spec's strict-matching risk, and the plan says it stops Phase 5.
+  - **A customer that withholds credentials.** On one `billing-duplicate-45d` repeat the cautious
+    customer wouldn't give its account number until told what it was for, and `ask_credentials`
+    doesn't say.
+
+  `control-bad` wasn't rerun. The baseline waits for a decision on the simulator.

@@ -44,6 +44,9 @@ prompts:
   simulator: prompts/simulator.md
   simulator_input: prompts/simulator_input.md
   simulator_tool: prompts/simulator_tool.yaml
+  goal_check: prompts/goal_check.md
+  goal_check_input: prompts/goal_check_input.md
+  goal_check_tool: prompts/goal_check_tool.yaml
 # Not overridable per conversation: these settings carry the plan-change policy.
 plan_confirmation:
   accept:

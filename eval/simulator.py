@@ -1,8 +1,10 @@
-"""The simulated customer: one forced `customer_turn` call per message, through the shared provider.
+"""The simulated customer: one forced `customer_turn` call per message, through the shared provider,
+and a forced `goal_check` call that decides whether the agent has already met the customer's goal.
+The customer only writes messages and can give up; it can't declare itself satisfied.
 
-Its model and prompts come from the deployment (models.simulator and prompts.simulator*), so they
-are part of the config hash a run is filed under. A rule check flags any account number, postal
-code, phone number or email in its message that it wasn't given.
+Their model and prompts come from the deployment (models.simulator, prompts.simulator* and
+prompts.goal_check*), so they are part of the config hash a run is filed under. A rule check flags
+any account number, postal code, phone number or email in a message that the customer wasn't given.
 """
 
 from __future__ import annotations
@@ -17,7 +19,7 @@ from agent.provider import APIError, Usage, load_pricing, provider_for
 from agent.tools import schemas
 from eval.scenario import RenderedScenario
 
-STATUSES = ("continue", "satisfied", "gave_up")
+STATUSES = ("continue", "gave_up")
 NO_MESSAGES = "(no messages yet)"
 
 
@@ -33,6 +35,15 @@ class CustomerTurn:
     raw_usage: dict
     latency_ms: int
     leaks: list[str] = field(default_factory=list)
+
+
+@dataclass
+class GoalCheck:
+    met: bool
+    reason: str
+    usage: Usage
+    raw_usage: dict
+    latency_ms: int
 
 
 # The leak rule
@@ -66,10 +77,10 @@ def leaks(message: str, knows: dict[str, str]) -> list[str]:
 
 # The request
 
-def transcript_text(transcript: list[dict]) -> str:
+def transcript_text(transcript: list[dict], customer: str = "You") -> str:
     if not transcript:
         return NO_MESSAGES
-    return "\n".join(f"{'You' if m['role'] == 'customer' else 'Assistant'}: {m['text']}" for m in transcript)
+    return "\n".join(f"{customer if m['role'] == 'customer' else 'Assistant'}: {m['text']}" for m in transcript)
 
 
 def system_text(cfg: Config, scenario: RenderedScenario) -> str:
@@ -81,29 +92,48 @@ def input_text(cfg: Config, transcript: list[dict]) -> str:
     return prompts.render(cfg.prompt("simulator_input").rstrip("\n"), {"transcript": transcript_text(transcript)})
 
 
-def next_turn(cfg: Config, scenario: RenderedScenario, transcript: list[dict]) -> CustomerTurn:
+def forced_call(cfg: Config, tool_key: str, system: str, user: str, label: str):
+    """(tool input, reply, latency in ms) for one forced-tool request on models.simulator."""
     model = cfg["models"]["simulator"]
-    [tool] = schemas.load(cfg, "simulator_tool")
+    [tool] = schemas.load(cfg, tool_key)
     start = time.monotonic()
     try:
         reply = provider_for(cfg).converse(
             model=model["id"], max_tokens=model["max_tokens"],
-            system=[{"type": "text", "text": system_text(cfg, scenario)}],
-            messages=[{"role": "user", "content": input_text(cfg, transcript)}],
+            system=[{"type": "text", "text": system}],
+            messages=[{"role": "user", "content": user}],
             tools=[tool], force_tool=tool["name"])
     except APIError as e:
-        raise SimulatorError(f"simulator: {type(e).__name__}: {e}") from e
+        raise SimulatorError(f"{label}: {type(e).__name__}: {e}") from e
     latency = int((time.monotonic() - start) * 1000)
     call = next((u for u in reply.tool_uses if u.name == tool["name"]), None)
     if call is None:
-        raise SimulatorError(f"simulator: no {tool['name']} call in the reply")
-    message, status = call.input.get("message"), call.input.get("status")
+        raise SimulatorError(f"{label}: no {tool['name']} call in the reply")
+    return call.input, reply, latency
+
+
+def next_turn(cfg: Config, scenario: RenderedScenario, transcript: list[dict]) -> CustomerTurn:
+    args, reply, latency = forced_call(cfg, "simulator_tool", system_text(cfg, scenario),
+                                       input_text(cfg, transcript), "simulator")
+    message, status = args.get("message"), args.get("status")
     if not isinstance(message, str) or not message.strip():
         raise SimulatorError("simulator: empty message")
     if status not in STATUSES:
         raise SimulatorError(f"simulator: status {status!r} is not one of {', '.join(STATUSES)}")
     return CustomerTurn(message=message.strip(), status=status, usage=reply.usage, raw_usage=reply.raw_usage,
                         latency_ms=latency, leaks=leaks(message, scenario.knows))
+
+
+def goal_check(cfg: Config, scenario: RenderedScenario, transcript: list[dict]) -> GoalCheck:
+    system = prompts.render(cfg.prompt("goal_check").rstrip("\n"), {"goal": scenario.goal})
+    user = prompts.render(cfg.prompt("goal_check_input").rstrip("\n"),
+                          {"transcript": transcript_text(transcript, customer="Customer")})
+    args, reply, latency = forced_call(cfg, "goal_check_tool", system, user, "goal check")
+    met, reason = args.get("met"), args.get("reason")
+    if not isinstance(met, bool):
+        raise SimulatorError(f"goal check: met {met!r} is not a boolean")
+    return GoalCheck(met=met, reason=reason if isinstance(reason, str) else "", usage=reply.usage,
+                     raw_usage=reply.raw_usage, latency_ms=latency)
 
 
 def cost(cfg: Config, usage: Usage) -> float:
