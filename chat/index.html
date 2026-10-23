@@ -163,13 +163,17 @@ function selfCheck() {
   }
 }
 
-async function errorText(resp) {
-  let code = "";
+async function errorCode(resp) {
   try {
     const body = JSON.parse(await resp.text());
-    if (body && typeof body.error === "string") code = " " + body.error;
+    if (body && typeof body.error === "string") return body.error;
   } catch (e) { /* not JSON, e.g. the proxy's 502 page */ }
-  return "HTTP " + resp.status + code;
+  return null;
+}
+
+async function errorText(resp) {
+  const code = await errorCode(resp);
+  return "HTTP " + resp.status + (code ? " " + code : "");
 }
 
 async function getJSON(path) {
@@ -270,7 +274,9 @@ async function send(text) {
       body: JSON.stringify({ text: text }),
     });
     if (!resp.ok) {
-      addError(await errorText(resp));
+      const code = await errorCode(resp);
+      addError("HTTP " + resp.status + (code ? " " + code : ""));
+      if (code === "conversation_closed") state.status = "handed_off";
       return;
     }
     const reader = resp.body.getReader();

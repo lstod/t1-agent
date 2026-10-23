@@ -104,7 +104,7 @@ scenario to see the account number and postal code to verify with, then start a 
 conversation. The side panel shows each `tool_call`, `tool_result`, `handoff` and `done`
 event as raw JSON, and "Conversation record" shows `GET /conversations/{id}`. "Reset data"
 reseeds the backend and ends the current conversation, because a reseed drops its verified
-session and any pending plan-change confirmation. All 30 scenarios are seeded at once, so
+session and any pending plan-change confirmation. Every scenario is seeded at once, so
 switching scenarios doesn't need a reset.
 
 The `chat` service (`chat/nginx.conf`) serves the page and proxies exactly the routes it

@@ -63,8 +63,11 @@ def test_page_sends_no_overrides_and_reseeds_from_one_place():
     assert PAGE.count("/internal/reseed") == 1
 
 
-def test_proxy_has_no_internal_prefix_location():
-    assert not re.search(r"^\s*location\s+(\^~\s+)?/internal", NGINX, re.M)
+def test_proxy_reaches_internal_only_by_exact_match():
+    headers = re.findall(r"^\s*location\s+(.*?)\s*\{", NGINX, re.M)
+    internal = [h for h in headers if "/internal" in h]
+    assert internal, "expected the exact /internal locations the page uses"
+    assert all(h.startswith("= ") for h in internal), internal
 
 
 def test_message_route_streams_unbuffered():
