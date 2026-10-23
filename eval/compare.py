@@ -269,6 +269,8 @@ def check_preregistration(pre: dict) -> None:
     for guard in guards:
         if guard not in pre["metrics"]:
             raise Refusal(f"guard {guard} isn't a listed metric")
+        if rd[guard] == 0:
+            raise Refusal(f"guard {guard} needs a real_difference above 0")
     if decide.get("tie", "cheaper") not in ("cheaper", "current"):
         raise Refusal("decide.tie must be cheaper or current")
     changes = pre.get("config_changes", {})
