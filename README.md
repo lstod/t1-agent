@@ -88,6 +88,33 @@ a yes and a no;
 `whole_reply_only` entries (`ok`, `confirm`) count only as the whole reply. Each reply step
 records which rule decided it.
 
+### Chat page
+
+A small web page for trying the agent by hand, instead of the `curl` walkthrough above. It's
+off by default, so start it on its own:
+
+```sh
+docker compose --profile chat up -d --wait chat   # http://localhost:8088/ (also starts db, backend and agent)
+docker compose run --rm checks python scripts/check_chat.py   # its proxy forwards only the page's routes
+```
+
+Every message is a real model call, so it needs `ANTHROPIC_API_KEY` in `.env` and costs
+money. The header shows what the conversation has cost so far, read from its record. Pick a
+scenario to see the account number and postal code to verify with, then start a new
+conversation. The side panel shows each `tool_call`, `tool_result`, `handoff` and `done`
+event as raw JSON, and "Conversation record" shows `GET /conversations/{id}`. "Reset data"
+reseeds the backend and ends the current conversation, because a reseed drops its verified
+session and any pending plan-change confirmation. Every scenario is seeded at once, so
+switching scenarios doesn't need a reset.
+
+The `chat` service (`chat/nginx.conf`) serves the page and proxies exactly the routes it
+calls: `GET /internal/planted`, `POST /internal/reseed` and the three conversation routes.
+Anything else gets a 404 or 405 from the proxy itself, marked `X-Chat-Proxy: deny`, so the
+page can't reach the eval's answer keys (`/internal/expected`). The page is mounted from
+`chat/`, so an edit needs only a browser refresh. An edit to `nginx.conf` needs
+`docker compose --profile chat up -d --force-recreate chat`. If something else already uses
+port 8088, change it in the `chat` service in `docker-compose.yml`.
+
 ### Knowledge-base search
 
 `search_knowledge_base(query, section?)` runs up to `max_retries + 1` attempts. Each one
@@ -266,6 +293,7 @@ agent/          Python agent service
   langgraph/      v1 runtime: the graph and its PostgresSaver checkpointer
   scripted/       scripted_correct and scripted_bad control runtimes, and their reply texts
   tests/          pytest suite and the fake Anthropic Messages API
+chat/           chat page (index.html) and its nginx proxy config, served by the `chat` service
 eval/           scenarios, simulated customer and goal check, harness, rubric, scorecard, compare
   experiments/    experiment files: baseline, controls, plan-change, exp1 to exp4, shipped-phase6
   rubric/         deterministic rubric and the model judge
@@ -276,7 +304,7 @@ scorecard/      committed scorecards and PNGs; preregistration/ holds the pre-re
 db/init/        roles and schemas (agent role has no grant on northwind)
 kb/docs/        41 knowledge base documents with front matter
 kb/indexer.py   chunks, embeds and indexes kb/docs into the agent schema
-scripts/        check_backend.py, check_kb.py, check_no_config_in_code.py, check_scenarios.py
+scripts/        check_backend.py, check_chat.py, check_kb.py, check_no_config_in_code.py, check_scenarios.py
 docs/           build plan, evidence log
 ```
 

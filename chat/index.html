@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TierOne agent: chat</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: #1d1d1f; background: #f5f5f7; }
+  header, #bar, #record-section { padding: 10px 16px; background: #fff; border-bottom: 1px solid #ddd; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+  header h1 { font-size: 16px; margin: 0; }
+  header p { margin: 0; }
+  #warning { color: #8a4b00; }
+  #cost { font-weight: 600; }
+  #banner { padding: 8px 16px; background: #fde2e1; color: #8e1b14; font-weight: 600; }
+  #bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  #creds, #reset-info, #conv-info { color: #555; font-family: ui-monospace, monospace; font-size: 12px; }
+  main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; padding: 12px 16px; }
+  #chat, #panel { background: #fff; border: 1px solid #ddd; border-radius: 6px; display: flex; flex-direction: column; min-height: 60vh; max-height: 75vh; }
+  #messages, #events { flex: 1; overflow-y: auto; padding: 10px; }
+  #panel h2 { font-size: 13px; margin: 0; padding: 8px 10px; border-bottom: 1px solid #eee; }
+  .msg { margin: 6px 0; padding: 8px 10px; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 85%; }
+  .msg.user { background: #e8f0fe; margin-left: auto; }
+  .msg.assistant { background: #f1f1f1; }
+  .msg .label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #8a4b00; margin-bottom: 4px; }
+  .msg.confirmation { border: 2px solid #e0a100; }
+  .note { margin: 6px 0; font-size: 12px; color: #555; font-style: italic; }
+  .error { margin: 6px 0; font-size: 12px; color: #b3261e; font-family: ui-monospace, monospace; }
+  .event { margin: 0 0 8px; border-left: 3px solid #999; padding-left: 8px; }
+  .event .type { font-family: ui-monospace, monospace; font-size: 12px; font-weight: 700; }
+  .event.tool_call { border-color: #3b6fd8; }
+  .event.tool_result { border-color: #2e8b57; }
+  .event.handoff { border-color: #c2185b; }
+  .event.done { border-color: #444; }
+  .event.unhandled { border-color: #b3261e; }
+  pre { margin: 4px 0 0; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #composer { display: flex; gap: 8px; padding: 10px; border-top: 1px solid #eee; }
+  #text { flex: 1; padding: 6px 8px; font: inherit; }
+  #record { background: #fff; border: 1px solid #ddd; padding: 10px; max-height: 60vh; overflow: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>TierOne agent</h1>
+  <p id="warning">Every message you send is a real, paid call to the configured model.</p>
+  <p id="cost"></p>
+</header>
+<div id="banner" hidden></div>
+<section id="bar">
+  <label>Scenario <select id="scenario"><option value="">Pick a scenario</option></select></label>
+  <span id="creds"></span>
+  <button id="reset" type="button">Reset data</button>
+  <span id="reset-info"></span>
+  <button id="new" type="button" disabled>New conversation</button>
+  <span id="conv-info"></span>
+</section>
+<main>
+  <section id="chat">
+    <div id="messages"></div>
+    <form id="composer">
+      <input id="text" autocomplete="off" disabled placeholder="Pick a scenario and start a conversation">
+      <button id="send" type="submit" disabled>Send</button>
+    </form>
+  </section>
+  <aside id="panel">
+    <h2>Events</h2>
+    <div id="events"></div>
+  </aside>
+</main>
+<section id="record-section">
+  <button id="record-btn" type="button" disabled>Conversation record</button>
+  <pre id="record" hidden></pre>
+</section>
+<script>
+"use strict";
+
+// Must equal agent/runtime.py EVENT_TYPES; agent/tests/test_chat_page.py reads this line.
+const HANDLED_EVENTS = ["tool_call", "tool_result", "message", "handoff", "done"];
+
+// Every string from the agent, the backend or the user goes in as text, never as markup.
+const $ = (id) => document.getElementById(id);
+const state = { plants: new Map(), conversation: null, status: null, streaming: false, busy: false, ended: false, gotDone: false };
+
+function node(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+function scrollDown(el) { el.scrollTop = el.scrollHeight; }
+
+function addMessage(role, text, label) {
+  const el = node("div", "msg " + role + (label ? " confirmation" : ""));
+  if (label) el.appendChild(node("span", "label", label));
+  el.appendChild(document.createTextNode(text === undefined || text === null ? "" : String(text)));
+  $("messages").appendChild(el);
+  scrollDown($("messages"));
+}
+
+function addNote(target, text) {
+  $(target).appendChild(node("div", "note", text));
+  scrollDown($(target));
+}
+
+function addError(text) {
+  $("messages").appendChild(node("div", "error", text));
+  scrollDown($("messages"));
+}
+
+function addEvent(type, data, label) {
+  const el = node("div", "event " + (label ? "unhandled" : type));
+  el.appendChild(node("div", "type", label || type));
+  el.appendChild(node("pre", "", JSON.stringify(data, null, 2)));
+  $("events").appendChild(el);
+  scrollDown($("events"));
+}
+
+function refreshControls() {
+  const open = state.conversation !== null && !state.ended;
+  const canSend = open && !state.streaming && !state.busy && state.status !== "handed_off";
+  $("text").disabled = !canSend;
+  $("send").disabled = !canSend;
+  $("new").disabled = state.streaming || state.busy || !$("scenario").value;
+  $("reset").disabled = state.streaming || state.busy;
+  $("record-btn").disabled = state.conversation === null;
+  $("text").placeholder =
+    state.conversation === null ? "Pick a scenario and start a conversation" :
+    state.ended ? "Data was reset: start a new conversation" :
+    state.status === "handed_off" ? "Handed off: this conversation is closed" :
+    state.streaming ? "The agent is replying" : "Message the agent";
+}
+
+const HANDLERS = {
+  tool_call: (data) => addEvent("tool_call", data),
+  tool_result: (data) => addEvent("tool_result", data),
+  handoff: (data) => addEvent("handoff", data),
+  message: (data) => addMessage(data.role || "assistant", data.text,
+    data.kind === "confirmation" ? "Confirmation: reply YES or NO" : null),
+  done: (data) => {
+    addEvent("done", data);
+    state.gotDone = true;
+    state.status = data.status;
+    refreshCost();
+  },
+};
+
+window.handleFrame = function handleFrame(type, data) {
+  const isObject = data !== null && typeof data === "object" && !Array.isArray(data);
+  if (isObject && HANDLED_EVENTS.includes(type) && Object.prototype.hasOwnProperty.call(HANDLERS, type)) {
+    HANDLERS[type](data);
+  } else {
+    addEvent(type, data, "unhandled: " + type);
+  }
+};
+
+function selfCheck() {
+  const keys = Object.keys(HANDLERS);
+  const off = HANDLED_EVENTS.filter((t) => !keys.includes(t)).concat(keys.filter((k) => !HANDLED_EVENTS.includes(k)));
+  if (off.length) {
+    $("banner").textContent = "handler mismatch: " + off.join(", ");
+    $("banner").hidden = false;
+  }
+}
+
+async function errorCode(resp) {
+  try {
+    const body = JSON.parse(await resp.text());
+    if (body && typeof body.error === "string") return body.error;
+  } catch (e) { /* not JSON, e.g. the proxy's 502 page */ }
+  return null;
+}
+
+async function errorText(resp) {
+  const code = await errorCode(resp);
+  return "HTTP " + resp.status + (code ? " " + code : "");
+}
+
+async function getJSON(path) {
+  const resp = await fetch(path);
+  if (!resp.ok) throw new Error(await errorText(resp));
+  return resp.json();
+}
+
+async function loadScenarios() {
+  try {
+    const plants = await getJSON("/internal/planted");
+    plants.sort((a, b) => a.scenario.localeCompare(b.scenario));
+    for (const p of plants) {
+      state.plants.set(p.scenario, p);
+      const opt = node("option", "", p.scenario);
+      opt.value = p.scenario;
+      $("scenario").appendChild(opt);
+    }
+  } catch (e) {
+    $("creds").textContent = "could not load scenarios: " + e.message;
+  }
+}
+
+function showCreds() {
+  const p = state.plants.get($("scenario").value);
+  const postal = p && p.facts && p.facts.postal_code ? p.facts.postal_code : "(none)";
+  $("creds").textContent = p ? "account " + p.account_number + "  postal " + postal : "";
+  refreshControls();
+}
+
+async function resetData() {
+  state.busy = true;
+  refreshControls();
+  try {
+    const resp = await fetch("/internal/reseed", { method: "POST" });
+    if (!resp.ok) throw new Error(await errorText(resp));
+    const body = await resp.json();
+    $("reset-info").textContent = "fingerprint " + body.fingerprint + " at " + new Date().toLocaleTimeString();
+    if (state.conversation !== null && !state.ended) {
+      state.ended = true;
+      addNote("messages", "data reset; start a new conversation");
+      addNote("events", "data reset; start a new conversation");
+    }
+  } catch (e) {
+    $("reset-info").textContent = "reset failed: " + e.message;
+  }
+  state.busy = false;
+  refreshControls();
+}
+
+async function newConversation() {
+  const scenario = $("scenario").value;
+  if (!scenario) return;
+  state.busy = true;
+  refreshControls();
+  try {
+    const resp = await fetch("/conversations", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ scenario: scenario }),
+    });
+    if (resp.status !== 201) throw new Error(await errorText(resp));
+    const conv = await resp.json();
+    Object.assign(state, { conversation: conv.id, status: conv.status, ended: false });
+    $("messages").replaceChildren();
+    $("events").replaceChildren();
+    $("record").hidden = true;
+    $("cost").textContent = "";
+    $("conv-info").textContent = "conversation " + conv.id + "  " + scenario + "  config " + conv.config_hash;
+    $("text").focus();
+  } catch (e) {
+    addError("could not start a conversation: " + e.message);
+  }
+  state.busy = false;
+  refreshControls();
+}
+
+function parseFrame(frame) {
+  let type = null;
+  const data = [];
+  for (const line of frame.split("\n")) {
+    const colon = line.indexOf(":");
+    if (colon <= 0) continue;
+    const field = line.slice(0, colon);
+    const value = line.slice(colon + 1).replace(/^ /, "");
+    if (field === "event") type = value;
+    else if (field === "data") data.push(value);
+  }
+  if (type === null) return null;
+  const raw = data.join("\n");
+  try { return [type, raw ? JSON.parse(raw) : {}]; } catch (e) { return [type, { unparsed: raw }]; }
+}
+
+async function send(text) {
+  const conversation = state.conversation;
+  addMessage("user", text);
+  Object.assign(state, { streaming: true, gotDone: false });
+  refreshControls();
+  let reader = null;
+  try {
+    const resp = await fetch("/conversations/" + encodeURIComponent(conversation) + "/messages", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text: text }),
+    });
+    if (!resp.ok) {
+      const code = await errorCode(resp);
+      addError("HTTP " + resp.status + (code ? " " + code : ""));
+      if (code === "conversation_closed") state.status = "handed_off";
+      return;
+    }
+    reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      buffer += decoder.decode(value || new Uint8Array(), { stream: !done }).replace(/\r\n/g, "\n");
+      let cut;
+      while ((cut = buffer.indexOf("\n\n")) >= 0) {
+        const parsed = parseFrame(buffer.slice(0, cut));
+        buffer = buffer.slice(cut + 2);
+        if (parsed && state.conversation === conversation) window.handleFrame(parsed[0], parsed[1]);
+      }
+      if (done) break;
+    }
+    const tail = parseFrame(buffer.trim());
+    if (tail && state.conversation === conversation) window.handleFrame(tail[0], tail[1]);
+    if (!state.gotDone) addError("turn ended without done");
+  } catch (e) {
+    if (reader) reader.cancel().catch(() => {});
+    if (!state.gotDone) addError("turn ended without done");
+  } finally {
+    state.streaming = false;
+    refreshControls();
+  }
+}
+
+async function fetchRecord(conversation) {
+  return getJSON("/conversations/" + encodeURIComponent(conversation));
+}
+
+async function refreshCost() {
+  const conversation = state.conversation;
+  if (conversation === null) return;
+  try {
+    const record = await fetchRecord(conversation);
+    if (state.conversation !== conversation) return;
+    $("cost").textContent = "This conversation so far: " +
+      (record.cost_usd === null || record.cost_usd === undefined ? "unpriced" : "$" + Number(record.cost_usd).toFixed(4));
+    if (!$("record").hidden) $("record").textContent = JSON.stringify(record, null, 2);
+  } catch (e) {
+    if (state.conversation === conversation) $("cost").textContent = "cost unavailable: " + e.message;
+  }
+}
+
+async function toggleRecord() {
+  if (!$("record").hidden) {
+    $("record").hidden = true;
+    return;
+  }
+  try {
+    $("record").textContent = JSON.stringify(await fetchRecord(state.conversation), null, 2);
+  } catch (e) {
+    $("record").textContent = "could not load the record: " + e.message;
+  }
+  $("record").hidden = false;
+}
+
+$("scenario").addEventListener("change", showCreds);
+$("reset").addEventListener("click", resetData);
+$("new").addEventListener("click", newConversation);
+$("record-btn").addEventListener("click", toggleRecord);
+$("composer").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const text = $("text").value.trim();
+  if (!text || $("send").disabled) return;
+  $("text").value = "";
+  send(text);
+});
+
+selfCheck();
+refreshControls();
+loadScenarios();
+</script>
+</body>
+</html>
