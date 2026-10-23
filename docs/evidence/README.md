@@ -542,3 +542,23 @@ count.
   hybrid 6. None falls by the real difference of 4; `top_k: 8` comes closest at 3. Threshold
   0.6 also loses 4 passes, past its guard. Superseded citations stay at 0 or 1 of 18 in every
   arm. Under `tie: current`, the retrieval settings stay.
+- **2026-10-22. Shipped config committed (T24).** `3096998`: comments only, so the config hash
+  stays `sha256:ccc61fb0…`, the same as `plan-change-after` and `exp1-before`, since no
+  experiment adopted a change. `agent/tests/test_shipped_config.py` checks every leaf setting's
+  comment.
+- **2026-10-22. `shipped-phase6`: 83 of 90.** Run `20261022T235653Z-shipped-phase6`, 90 run
+  directories on `sha256:ccc61fb0…`. Agent $2.2729, simulator $0.0948, total $2.3677.
+  `scorecard/shipped-phase6.md` written by `eval.scorecard`. Seven failures:
+  `plan-price-question` 1 to 3 (`must_call`: each called only `search_knowledge_base`, skipping
+  `verify_customer`), `trouble-red-light-ax3000-pro` 2 (`must_call`), `billing-duplicate-55d` 3
+  and `escalate-legal-threat` 2 (`citations`), and `plan-change-switch-target` 2, which ended
+  `simulator_error` (`status None is not one of continue, gave_up`) and so fails on the
+  simulator, not the agent.
+
+  This is the same config as `plan-change-after` (87 of 90), so the gap is run-to-run noise:
+  passes 87 to 83, `needed_tool_missing` 1 to 5, `confirmation_failures` 4 of 13 to 1 of 12,
+  `over_escalation` 1 to 0 of 78, `extra_tool_calls` 67 to 66. Passes moved by the real
+  difference used for experiments 1 to 4 (4), and `needed_tool_missing` by twice its real
+  difference (2). The rise in `needed_tool_missing` is the same scenario that disqualified
+  `exp3-tools-when-not`: with the current tool descriptions, `plan-price-question` skipped
+  `verify_customer` in 3 of 3 here and 1 of 3 in `plan-change-after`. Taken to Liam.
