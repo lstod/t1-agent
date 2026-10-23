@@ -261,6 +261,8 @@ def check_preregistration(pre: dict) -> None:
         raise Refusal("the pre-registration's decide must be a mapping")
     if decide.get("primary") not in pre["metrics"]:
         raise Refusal(f"decide.primary {decide.get('primary')} isn't a listed metric")
+    if rd[decide["primary"]] == 0:
+        raise Refusal(f"decide.primary {decide['primary']} needs a real_difference above 0")
     guards = decide.get("guards", [])
     if not isinstance(guards, list):
         raise Refusal("decide.guards must be a list")
@@ -636,8 +638,8 @@ def main(argv: list[str] | None = None) -> int:
         print(e)
         return 1
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(text)
     render_png(pre, arms, args.out.with_suffix(".png"))
+    args.out.write_text(text)
     print(f"wrote {args.out} and {args.out.with_suffix('.png').name}: picked {decision.pick}")
     return 0
 

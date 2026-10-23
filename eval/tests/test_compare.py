@@ -134,6 +134,7 @@ def test_refuses_a_missing_front_matter_field(world, capsys, missing):
     ({"decide": {"primary": "cost", "guards": ["passes"], "tie": "cheaper"}}, "decide.primary cost"),
     ({"decide": {"primary": "over_escalation", "guards": ["latency"], "tie": "cheaper"}}, "guard latency"),
     ({"decide": {"primary": "over_escalation", "guards": [], "tie": "coin"}}, "decide.tie"),
+    ({"real_difference": {"passes": 2, "over_escalation": 0}}, "needs a real_difference above 0"),
     ({"variants": ["before"]}, "variants"),
 ])
 def test_refuses_a_bad_preregistration(world, capsys, fields, message):

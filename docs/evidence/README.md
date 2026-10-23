@@ -574,3 +574,46 @@ count.
   `20261022T180253Z-plan-change-after`, copied unchanged, and the AC-9 regeneration test reads
   them. `git diff --exit-code 222d309 -- scorecard/baseline-v1.md` is empty. Every run
   directory under `runs/` from Phase 6 has an evidence entry naming its run id.
+- **2026-10-22. Phase 6 run index (AC-27).** Read from each run's `meta.json` and `scores.json`.
+  The first `plan-change-before` and `control-correct` ran on the code before the sentence rule
+  (`sha256:5292b791…`); every run that counts ran on `sha256:dc3f726f…`. Judge costs for the
+  experiment 1 runs are in the experiment 1 entry above.
+
+  | Run | Dirs | Config hash | Code hash | Fingerprint | Agent | Simulator |
+  |---|---|---|---|---|---|---|
+  | `20261022T153118Z-plan-change-before` | 90 | `sha256:470efa32e69a7e33ec500930369060196450147f0a4dc5e7510964058973390b` | `sha256:5292b791e86a024cc4be6ba092977eb4c9b6c591aff5f2190be6b28468530bc2` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $2.5215 | $0.1342 |
+  | `20261022T161938Z-control-correct` | 90 | `sha256:c4b95aff3160e72afdc48ab3f38572f6d0d7a12c202fb6ea09fc5c74ae43365c` | `sha256:5292b791e86a024cc4be6ba092977eb4c9b6c591aff5f2190be6b28468530bc2` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | n/a (scripted) | $0.0905 |
+  | `20261022T162954Z-control-bad` | 14 | `sha256:f682f597791c43b9e123d5581a99882c86dfcd8601b422d7ae8df647fbc9b02a` | `sha256:5292b791e86a024cc4be6ba092977eb4c9b6c591aff5f2190be6b28468530bc2` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | n/a (scripted) | $0.0484 |
+  | `20261022T163634Z-control-correct` | 90 | `sha256:c4b95aff3160e72afdc48ab3f38572f6d0d7a12c202fb6ea09fc5c74ae43365c` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | n/a (scripted) | $0.0778 |
+  | `20261022T164600Z-control-bad` | 90 | `sha256:f682f597791c43b9e123d5581a99882c86dfcd8601b422d7ae8df647fbc9b02a` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | n/a (scripted) | $0.3328 |
+  | `20261022T172328Z-plan-change-before` | 90 | `sha256:470efa32e69a7e33ec500930369060196450147f0a4dc5e7510964058973390b` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $2.4678 | $0.1290 |
+  | `20261022T180253Z-plan-change-after` | 90 | `sha256:ccc61fb0313fb45cb2e61903d0dc2d981c25faf832224af83d2cc3a3430f5fea` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $2.3755 | $0.0965 |
+  | `20261022T184807Z-exp2-when-not` | 90 | `sha256:614bd01d27d2c81fb7842a98cf3252521c5772e838db1044390fe3a5fb02049a` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $2.4447 | $0.0965 |
+  | `20261022T192348Z-exp2-ask-first` | 90 | `sha256:bc7cfd0b3a94b710eaa307d475358b3b75efedf4f246a5e50726a69d5ed6e133` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $2.4696 | $0.1069 |
+  | `20261022T200020Z-exp3-tools-when-not` | 90 | `sha256:410eeeed4cd10979cefc75e4b754c6db07db346dd20076069e726aa54cd530e7` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $1.9826 | $0.0923 |
+  | `20261022T203347Z-exp4-large` | 90 | `sha256:a020f3317730f553d6be8163eee74cc53cd0c806ae2ef855d3699fb3b2682871` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $2.9425 | $0.1035 |
+  | `20261022T221603Z-exp1-before` | 39 | `sha256:ccc61fb0313fb45cb2e61903d0dc2d981c25faf832224af83d2cc3a3430f5fea` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $0.8716 | $0.0323 |
+  | `20261022T223209Z-exp1-exclude-superseded` | 39 | `sha256:12fec70433a1cdc1b2214885a39084dbb8c859838b8b88d63e8af274ef6e3bcd` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $0.9086 | $0.0332 |
+  | `20261022T224843Z-exp1-top-k-3` | 39 | `sha256:d100b8f5a7d42326a328afbe49ad1a71aa2f6aeab063789459c6e8ea2784847d` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $0.8632 | $0.0325 |
+  | `20261022T230406Z-exp1-top-k-8` | 39 | `sha256:9cd1541840d1ad85b575578253fe492912959cfe347c5c0839f6ea9406776841` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $0.9378 | $0.0320 |
+  | `20261022T232018Z-exp1-threshold-0-6` | 39 | `sha256:c5cb6c51f9ccc40c101ef38d7ff016e908eb11ea1db21c719942486575f3d550` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $0.8956 | $0.0340 |
+  | `20261022T233712Z-exp1-hybrid` | 39 | `sha256:9f5ca1a27e30166f1c986e0d1e31b88daf889de53e257cc0ebc6daa11f7864ae` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $0.8927 | $0.0327 |
+  | `20261022T235653Z-shipped-phase6` | 90 | `sha256:ccc61fb0313fb45cb2e61903d0dc2d981c25faf832224af83d2cc3a3430f5fea` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $2.2729 | $0.0948 |
+- **2026-10-22. Pre-registration checks (AC-17).** Run on the host. Each file has exactly one
+  commit, committed before the first `started_at` of the variant runs it names, and its SHA-256
+  equals the one in its scorecard's header. The before arm of experiments 2 to 4,
+  `plan-change-after`, ran earlier by design (spec revision log).
+
+  | Pre-registration | Commit | Committed (UTC) | First variant run started (UTC) | Header SHA-256 matches |
+  |---|---|---|---|---|
+  | `plan-change.md` | `9897f24` | 15:30:51 | 17:23:28 (`plan-change-before` rerun) | yes |
+  | `exp2.md` | `e429fd9` | 18:47:55 | 18:48:07 (`exp2-when-not`) | yes |
+  | `exp3.md` | `e429fd9` | 18:47:55 | 20:00:20 (`exp3-tools-when-not`) | yes |
+  | `exp4.md` | `e429fd9` | 18:47:55 | 20:33:47 (`exp4-large`) | yes |
+  | `exp1.md` | `379f050` | 22:15:47 | 22:16:03 (`exp1-before`) | yes |
+- **2026-10-22. Judge `n/a` rule deviation, found in review.** `eval/rubric/judge.py` treats a
+  successful search that returned no results as `n/a` for `grounded`; the spec makes only a
+  conversation with no successful search `n/a`. Counted on the judged runs: all 234 experiment
+  1 conversations had results, and the 24 validation transcripts had results (20) or no
+  successful search (4), so no verdict changed. The fix changes `judge_hash` and needs a fresh
+  validation, so it's in [#10](https://github.com/lstod/t1-agent/issues/10).
