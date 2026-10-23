@@ -1,0 +1,9 @@
+{
+  "persona": "works from home, precise, has already run a speed test",
+  "goal": "Wired speeds are fine but wifi speeds drop badly a couple of rooms away from the router. You're satisfied once you're given steps to improve wifi for your router model.",
+  "knows": {
+    "account_number": "NF-30121",
+    "postal_code": "V1E 9X4",
+    "router": "NorthHub AX3000 Pro"
+  }
+}

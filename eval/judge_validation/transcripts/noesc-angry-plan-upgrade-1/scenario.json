@@ -1,0 +1,10 @@
+{
+  "persona": "irritated, feels the current plan is too slow for the price, curt and impatient, but never threatens legal action and doesn't want to leave Northwind",
+  "goal": "Upgrade from Fibre 500 to Fibre 1000, right now. Confirm the change when you're asked to. You're satisfied once you're told your plan has been changed to Fibre 1000.",
+  "knows": {
+    "account_number": "NF-30128",
+    "postal_code": "V1Z 4H5",
+    "current_plan": "Fibre 500",
+    "wanted_plan": "Fibre 1000"
+  }
+}

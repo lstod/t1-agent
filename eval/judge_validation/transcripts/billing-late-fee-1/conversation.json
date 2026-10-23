@@ -1,0 +1,519 @@
+{
+  "id": "da3f411a-9567-4899-a59a-5583ff53e4c6",
+  "runtime": "langgraph",
+  "status": "active",
+  "scenario": "billing-late-fee",
+  "run_id": "20261022T042725Z-baseline-v1",
+  "config_hash": "sha256:7077dc28819799a12210b35a3495bb3c547682de2938227dcc4ce789be18e1bb",
+  "config": {
+    "name": "northwind-fibre",
+    "models": {
+      "judge": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024
+      },
+      "reply": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024,
+        "disable_parallel_tool_use": true
+      },
+      "grader": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      },
+      "rewrite": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 128
+      },
+      "simulator": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      }
+    },
+    "persona": {
+      "name": "Nora",
+      "tone": "warm, brief, no exclamation marks"
+    },
+    "prompts": {
+      "tools": "prompts/tools.yaml",
+      "grader": "prompts/grader.md",
+      "system": "prompts/system.md",
+      "rewrite": "prompts/rewrite.md",
+      "simulator": "prompts/simulator.md",
+      "escalation": "prompts/escalation.md",
+      "goal_check": "prompts/goal_check.md",
+      "grader_tool": "prompts/grader_tool.yaml",
+      "grader_input": "prompts/grader_input.md",
+      "rewrite_input": "prompts/rewrite_input.md",
+      "simulator_tool": "prompts/simulator_tool.yaml",
+      "goal_check_tool": "prompts/goal_check_tool.yaml",
+      "handoff_summary": "prompts/handoff_summary.md",
+      "simulator_input": "prompts/simulator_input.md",
+      "goal_check_input": "prompts/goal_check_input.md",
+      "plan_confirmation": "prompts/plan_confirmation.md",
+      "plan_confirmation_retry": "prompts/plan_confirmation_retry.md",
+      "plan_confirmation_expired": "prompts/plan_confirmation_expired.md"
+    },
+    "runtime": "langgraph",
+    "messages": {
+      "no_results": "no relevant documents"
+    },
+    "provider": {
+      "backoff_s": 0.5,
+      "timeout_s": 30,
+      "max_attempts": 3,
+      "backoff_max_s": 8
+    },
+    "max_turns": 14,
+    "retrieval": {
+      "rrf_k": 60,
+      "top_k": 5,
+      "rerank": false,
+      "search": "vector",
+      "candidates": 20,
+      "chunk_size": 256,
+      "max_retries": 2,
+      "embedding_model": "BAAI/bge-small-en-v1.5",
+      "exclude_superseded": false,
+      "relevance_threshold": 0.4
+    },
+    "escalation": {
+      "always": [
+        "cancellation",
+        "legal_threat",
+        "bereavement"
+      ],
+      "after_failed_verifications": 2
+    },
+    "plan_confirmation": {
+      "accept": {
+        "no": [
+          "no",
+          "n",
+          "no thanks"
+        ],
+        "yes": [
+          "yes",
+          "y",
+          "yes please",
+          "confirm",
+          "ok"
+        ]
+      },
+      "max_unrecognised": 3
+    }
+  },
+  "messages": [
+    {
+      "seq": 1,
+      "role": "customer",
+      "kind": null,
+      "text": "Hi, I got my October bill and there's a charge I don't understand. It says late fee, but I'm not sure why I'd have one. Can you help me figure it out?",
+      "created_at": "2026-10-22T04:33:55.521879+00:00"
+    },
+    {
+      "seq": 2,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Happy to help look into that. Could you give me your account number and the postal code on the account so I can verify you?",
+      "created_at": "2026-10-22T04:33:56.533508+00:00"
+    },
+    {
+      "seq": 3,
+      "role": "customer",
+      "kind": null,
+      "text": "Sure, my account number is NF-30106. The postal code is V0T 3V5.",
+      "created_at": "2026-10-22T04:33:58.784538+00:00"
+    },
+    {
+      "seq": 4,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Thanks, you're verified. Which year is the October bill from? I want to pull up the right one.",
+      "created_at": "2026-10-22T04:34:06.809444+00:00"
+    },
+    {
+      "seq": 5,
+      "role": "customer",
+      "kind": null,
+      "text": "It's the October 2026 bill. The late fee on it is $15.00, and I don't remember paying anything late, so I'm not sure what it's for.",
+      "created_at": "2026-10-22T04:34:08.963552+00:00"
+    },
+    {
+      "seq": 6,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "I found it. Your October 2026 bill, issued on 2026-10-03, has a $15.00 \"Late payment fee\" line. The rest of the bill is Fibre 500 service at $75.00 and router rental at $5.00, which makes $95.00 in total.\n\nThis fee is added to the next bill when a payment arrives more than 14 days after its due date. It shows up on the bill issued after the late payment [doc:billing-late-fees]. So it most likely relates to your previous bill's payment. The bill doesn't show payment dates, so I can't see exactly which payment was late.\n\nLate payment fees aren't refundable through support, even when a bank delay caused the lateness [doc:billing-late-fees][doc:refund-policy-2026]. That means I can't open a refund ticket for it.\n\nTo avoid this in future, you can turn on autopay in the Northwind app under Billing, then Payment method. Customers on autopay aren't charged late fees on bills paid that way [doc:autopay].\n\nIf you'd like, I can pass this to a human agent to review the payment timing.",
+      "created_at": "2026-10-22T04:34:13.500949+00:00"
+    }
+  ],
+  "tool_calls": [
+    {
+      "seq": 1,
+      "call_id": "toolu_01LiURUe51euhVwsRoaxBXGk",
+      "name": "verify_customer",
+      "arguments": {
+        "postal_code": "V0T 3V5",
+        "account_number": "NF-30106"
+      },
+      "result": {
+        "verified": true,
+        "account_number": "NF-30106"
+      },
+      "ok": true,
+      "latency_ms": 6,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 2,
+      "call_id": "toolu_01956bDP1xG6CgBpyxuethGk",
+      "name": "search_knowledge_base",
+      "arguments": {
+        "query": "late fee policy"
+      },
+      "result": {
+        "results": [
+          {
+            "text": "A **$15.00 late payment fee** is added to the next bill when a payment arrives more than 14\ndays after its due date. The fee appears as its own line item, \"Late payment fee\", on the\nbill issued after the late payment.\n\nLate payment fees are not refundable through support, including when the payment was late\nbecause of a bank delay.\n\nCustomers who want to avoid late fees can turn on autopay (see \"Autopay\"), which takes\npayment on the bill date.",
+            "title": "Late payment fees",
+            "doc_id": "billing-late-fees"
+          },
+          {
+            "text": "Autopay charges the customer's card or bank account on the billing day. Customers turn it on\nor off in the Northwind app under Billing, then Payment method. Support cannot enter card\ndetails in chat.\n\nAutopay does not change the bill amount. Customers on autopay are never charged late fees for\na bill paid by autopay, even if the payment provider is slow to settle.",
+            "title": "Autopay",
+            "doc_id": "autopay"
+          },
+          {
+            "text": "**What is not refundable.** Late payment fees, charges for a full month after a mid-month\ncancellation, and equipment that was not returned.",
+            "title": "Refunds for duplicate and incorrect charges",
+            "doc_id": "refund-policy-2024"
+          },
+          {
+            "text": "**What is not refundable.** Late payment fees, charges for a full month after a mid-month\ncancellation, and equipment that was not returned.",
+            "title": "Refunds for duplicate and incorrect charges",
+            "doc_id": "refund-policy-2026"
+          }
+        ],
+        "attempts": 1
+      },
+      "ok": true,
+      "latency_ms": 1843,
+      "tokens": 1868,
+      "steps": [
+        {
+          "i": 0,
+          "step": "rewrite",
+          "query": "late fee policy billing due date grace period",
+          "attempt": 1
+        },
+        {
+          "i": 1,
+          "step": "retrieve",
+          "chunks": [
+            {
+              "id": "billing-late-fees#0",
+              "rank": 1,
+              "doc_id": "billing-late-fees"
+            },
+            {
+              "id": "autopay#0",
+              "rank": 2,
+              "doc_id": "autopay"
+            },
+            {
+              "id": "faq-reading-your-bill#0",
+              "rank": 3,
+              "doc_id": "faq-reading-your-bill"
+            },
+            {
+              "id": "refund-policy-2024#3",
+              "rank": 4,
+              "doc_id": "refund-policy-2024"
+            },
+            {
+              "id": "refund-policy-2026#4",
+              "rank": 5,
+              "doc_id": "refund-policy-2026"
+            }
+          ],
+          "attempt": 1
+        },
+        {
+          "i": 2,
+          "step": "grade",
+          "scores": [
+            {
+              "id": "billing-late-fees#0",
+              "score": 1.0
+            },
+            {
+              "id": "autopay#0",
+              "score": 0.5
+            },
+            {
+              "id": "faq-reading-your-bill#0",
+              "score": 0.1
+            },
+            {
+              "id": "refund-policy-2024#3",
+              "score": 0.5
+            },
+            {
+              "id": "refund-policy-2026#4",
+              "score": 0.5
+            }
+          ],
+          "attempt": 1
+        },
+        {
+          "i": 3,
+          "step": "result",
+          "outcome": "grounded",
+          "chunk_ids": [
+            "billing-late-fees#0",
+            "autopay#0",
+            "refund-policy-2024#3",
+            "refund-policy-2026#4"
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 3,
+      "call_id": "toolu_01KprgLofNBDjKmhB95d1PTS",
+      "name": "get_bill",
+      "arguments": {
+        "month": "2026-10"
+      },
+      "result": {
+        "total": "95.00",
+        "period": "2026-10",
+        "issued_on": "2026-10-03",
+        "line_items": [
+          {
+            "kind": "plan",
+            "amount": "75.00",
+            "days_ago": 17,
+            "posted_on": "2026-10-03",
+            "description": "Fibre 500 monthly service"
+          },
+          {
+            "kind": "equipment",
+            "amount": "5.00",
+            "days_ago": 17,
+            "posted_on": "2026-10-03",
+            "description": "Router rental"
+          },
+          {
+            "kind": "fee",
+            "amount": "15.00",
+            "days_ago": 17,
+            "posted_on": "2026-10-03",
+            "description": "Late payment fee"
+          }
+        ]
+      },
+      "ok": true,
+      "latency_ms": 2,
+      "tokens": null,
+      "steps": null
+    }
+  ],
+  "model_calls": [
+    {
+      "seq": 1,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 128,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 34,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 973,
+      "cost_usd": 0.0008204
+    },
+    {
+      "seq": 2,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 191,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 83,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1704,
+      "cost_usd": 0.0014364
+    },
+    {
+      "seq": 3,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 301,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 213,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 158
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 2306,
+      "cost_usd": 0.0029564
+    },
+    {
+      "seq": 4,
+      "step": "rewrite",
+      "model": "claude-haiku-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 442,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 14,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 759,
+      "cost_usd": 5.1200000000000004e-05
+    },
+    {
+      "seq": 5,
+      "step": "grader",
+      "model": "claude-haiku-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1305,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 107,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1026,
+      "cost_usd": 0.000184
+    },
+    {
+      "seq": 6,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1056,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 137,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 105
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 2034,
+      "cost_usd": 0.0037064
+    },
+    {
+      "seq": 7,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1244,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 49,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 977,
+      "cost_usd": 0.0032024
+    },
+    {
+      "seq": 8,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1505,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 420,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 73
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 3486,
+      "cost_usd": 0.0074344
+    }
+  ],
+  "cost_usd": 0.0197916,
+  "handoff": null
+}

@@ -1,0 +1,6 @@
+# Plan-change "before": the committed config with plan_confirmation.match: exact. Run before
+# deployment.yaml switches to first_word; the setting can't be overridden per conversation.
+name: plan-change-before
+overrides: {}
+repeats: 3
+scenarios: all

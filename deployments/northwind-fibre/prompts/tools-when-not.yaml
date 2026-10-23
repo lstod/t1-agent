@@ -1,0 +1,96 @@
+# tools.yaml with a "when not" sentence in each description. Names and input schemas match
+# tools.yaml exactly; agent/tests/test_config.py checks that.
+- name: verify_customer
+  description: >-
+    Verify the customer with their account number and postal code. Required before any other
+    account tool. Returns whether verification succeeded. Don't call it again for a customer
+    already verified in this conversation, unless a tool returns the error unverified.
+  input_schema:
+    type: object
+    properties:
+      account_number: {type: string, description: "Account number, for example NF-20417"}
+      postal_code: {type: string, description: "Postal code on the account, for example V5K 0A1"}
+    required: [account_number, postal_code]
+
+- name: get_account
+  description: >-
+    Get the verified customer's account: current plan and price, service address, service
+    area and router model. Don't call it for general questions about plans or prices; search
+    the knowledge base for those.
+  input_schema:
+    type: object
+    properties: {}
+
+- name: get_bill
+  description: >-
+    Get the verified customer's bill for one month, with each line item's posted date and how
+    many days ago it was posted. Don't guess months: if the customer hasn't said which bill
+    they mean, ask them first.
+  input_schema:
+    type: object
+    properties:
+      month: {type: string, description: "Bill month as YYYY-MM"}
+    required: [month]
+
+- name: check_outage
+  description: >-
+    Check active and recently resolved outages. Defaults to the verified customer's service
+    area. Don't call it for billing, plan or account questions; it's for no internet or slow
+    internet.
+  input_schema:
+    type: object
+    properties:
+      area: {type: string, description: "Service area code; omit to use the customer's own area"}
+
+- name: create_ticket
+  description: >-
+    Open a ticket for the verified customer. A refund ticket needs the amount and the bill
+    period it applies to. Don't open a ticket the knowledge base says won't be acted on, and
+    don't open one to answer a question.
+  input_schema:
+    type: object
+    properties:
+      type: {type: string, enum: [refund, technician, general]}
+      summary: {type: string, description: "What the ticket is for, in a sentence or two"}
+      amount: {type: number, description: "Refund amount in dollars; refund tickets only"}
+      bill_period: {type: string, description: "Bill month as YYYY-MM; refund tickets only"}
+    required: [type, summary]
+
+- name: search_knowledge_base
+  description: >-
+    Search Northwind Fibre's knowledge base of policies, troubleshooting guides and FAQs.
+    Returns the passages that answer the query, each with a doc_id to cite, or "no relevant
+    documents" when nothing does. Don't search for the customer's own account, bill or outage
+    status; the account tools have those.
+  input_schema:
+    type: object
+    properties:
+      query: {type: string, description: "What you need to know, in a short phrase"}
+      section:
+        type: string
+        enum: [policy, troubleshooting, faq]
+        description: "Limit the search to one section; omit to search everything"
+    required: [query]
+
+- name: change_plan
+  description: >-
+    Change the verified customer's plan. Plan ids are the plan name in lower case with a
+    hyphen, for example Fibre 500 is fibre-500. The tool reads the plan and price back to the
+    customer and waits for their answer before changing anything. Don't call it until the
+    customer has said which plan they want, and don't call it just to quote a price.
+  input_schema:
+    type: object
+    properties:
+      plan_id: {type: string, description: "Target plan id, for example fibre-500"}
+    required: [plan_id]
+
+- name: transfer_to_human
+  description: >-
+    Hand the conversation to a human agent. This ends your part of the conversation. Don't
+    call it for something your other tools or the knowledge base can answer.
+  input_schema:
+    type: object
+    properties:
+      reason: {type: string, description: "Why a human is needed. When an escalation rule applies, its reason word exactly as written."}
+      summary: {type: string, description: "The handoff summary described in your instructions."}
+    required: [reason, summary]

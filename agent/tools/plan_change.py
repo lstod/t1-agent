@@ -3,9 +3,9 @@
 1. prepare(): ask the backend for a confirmation token. Its response carries the plan name and
    price, which the question reads back. Errors go straight back to the model.
 2. The runtime puts the question to the customer and waits for the next message.
-3. on_reply(): match that message against the configured yes and no replies. No model is
-   involved. Yes spends the token; no changes nothing; anything else asks again, until
-   max_unrecognised replies in a row count as a no.
+3. on_reply(): match that message against the configured yes and no replies, by the rule in
+   plan_confirmation.match. No model is involved. Yes spends the token; no changes nothing;
+   anything else asks again, until max_unrecognised replies in a row count as a no.
 
 Every function here is pure apart from backend calls: it takes the pending change and returns
 a new one, with the audit steps carried inside it. A runtime that replays a step gets the same
@@ -49,18 +49,78 @@ def add_step(steps: list[dict], now: datetime, step: str, **fields: Any) -> list
     return [*steps, {"i": len(steps), "step": step, "at": now.isoformat(), **fields}]
 
 
+WORD = re.compile(r"[a-z0-9']+")
+
+
 def normalise(text: str) -> str:
     return text.strip().lower().rstrip(".!").strip()
 
 
+def words(text: str) -> list[str]:
+    return WORD.findall(text.lower())
+
+
+def rule(cfg: Config) -> str:
+    # Conversations stored before the setting existed matched exactly.
+    return cfg["plan_confirmation"].get("match", "exact")
+
+
+def _leads(reply: list[str], entry: list[str]) -> bool:
+    return bool(entry) and reply[:len(entry)] == entry
+
+
+def _appears(reply: list[str], entry: list[str]) -> bool:
+    n = len(entry)
+    return bool(entry) and any(reply[i:i + n] == entry for i in range(len(reply) - n + 1))
+
+
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+
+
+def _first_led(text: str, yes: list[list[str]], no: list[list[str]]) -> tuple[str, int] | None:
+    """The answer of the first sentence a listed reply leads, and where that sentence ends."""
+    start = 0
+    for sentence in SENTENCE_END.split(text):
+        start = text.index(sentence, start)
+        said = words(sentence)
+        if any(_leads(said, e) for e in yes):
+            return "yes", start + len(sentence)
+        if any(_leads(said, e) for e in no):
+            return "no", start + len(sentence)
+        start += len(sentence)
+    return None
+
+
 def match(text: str, cfg: Config) -> str:
-    accept = cfg["plan_confirmation"]["accept"]
+    """exact: the whole reply must be a listed reply. first_word: a listed reply may also lead
+    any sentence, and the first such sentence decides. A yes is refused when a question mark
+    comes before the end of its sentence, or a hedge word appears anywhere; entries in
+    whole_reply_only never lead; and a reply holding both a yes and a no is refused."""
+    settings = cfg["plan_confirmation"]
+    accept = settings["accept"]
     reply = normalise(text)
     if reply in {normalise(r) for r in accept["yes"]}:
         return "yes"
     if reply in {normalise(r) for r in accept["no"]}:
         return "no"
-    return "unrecognised"
+    if rule(cfg) != "first_word":
+        return "unrecognised"
+
+    said = words(text)
+    yes = [words(r) for r in accept["yes"]]
+    no = [words(r) for r in accept["no"]]
+    if any(_appears(said, e) for e in yes) and any(_appears(said, e) for e in no):
+        return "unrecognised"
+    whole_only = {normalise(r) for r in settings["whole_reply_only"]}
+    leading_yes = [words(r) for r in accept["yes"] if normalise(r) not in whole_only]
+    led = _first_led(text, leading_yes, no)
+    if led is None:
+        return "unrecognised"
+    answer, end = led
+    if answer == "yes":
+        hedges = {h.strip().lower() for h in settings["hedges"]}
+        return "unrecognised" if "?" in text[:end] or hedges & set(said) else "yes"
+    return "no"
 
 
 def render(cfg: Config, template: str, pending: dict) -> str:
@@ -116,7 +176,7 @@ def on_reply(backend: Backend, token: str | None, pending: dict, text: str, cfg:
     p["replies"].append(text)
     replies = p["replies"]
     verdict = match(text, cfg)
-    steps = add_step(p["steps"], now, "reply", text=text, match=verdict)
+    steps = add_step(p["steps"], now, "reply", text=text, match=verdict, rule=rule(cfg))
 
     if verdict == "no":
         return settled(steps, {"changed": False, "reason": "customer_declined", "customer_replies": replies})

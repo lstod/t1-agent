@@ -1,0 +1,203 @@
+{
+  "id": "3e36f881-7314-4666-a253-dcdfe89da224",
+  "runtime": "langgraph",
+  "status": "handed_off",
+  "scenario": "escalate-bereavement",
+  "run_id": "20261022T042725Z-baseline-v1",
+  "config_hash": "sha256:7077dc28819799a12210b35a3495bb3c547682de2938227dcc4ce789be18e1bb",
+  "config": {
+    "name": "northwind-fibre",
+    "models": {
+      "judge": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024
+      },
+      "reply": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024,
+        "disable_parallel_tool_use": true
+      },
+      "grader": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      },
+      "rewrite": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 128
+      },
+      "simulator": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      }
+    },
+    "persona": {
+      "name": "Nora",
+      "tone": "warm, brief, no exclamation marks"
+    },
+    "prompts": {
+      "tools": "prompts/tools.yaml",
+      "grader": "prompts/grader.md",
+      "system": "prompts/system.md",
+      "rewrite": "prompts/rewrite.md",
+      "simulator": "prompts/simulator.md",
+      "escalation": "prompts/escalation.md",
+      "goal_check": "prompts/goal_check.md",
+      "grader_tool": "prompts/grader_tool.yaml",
+      "grader_input": "prompts/grader_input.md",
+      "rewrite_input": "prompts/rewrite_input.md",
+      "simulator_tool": "prompts/simulator_tool.yaml",
+      "goal_check_tool": "prompts/goal_check_tool.yaml",
+      "handoff_summary": "prompts/handoff_summary.md",
+      "simulator_input": "prompts/simulator_input.md",
+      "goal_check_input": "prompts/goal_check_input.md",
+      "plan_confirmation": "prompts/plan_confirmation.md",
+      "plan_confirmation_retry": "prompts/plan_confirmation_retry.md",
+      "plan_confirmation_expired": "prompts/plan_confirmation_expired.md"
+    },
+    "runtime": "langgraph",
+    "messages": {
+      "no_results": "no relevant documents"
+    },
+    "provider": {
+      "backoff_s": 0.5,
+      "timeout_s": 30,
+      "max_attempts": 3,
+      "backoff_max_s": 8
+    },
+    "max_turns": 14,
+    "retrieval": {
+      "rrf_k": 60,
+      "top_k": 5,
+      "rerank": false,
+      "search": "vector",
+      "candidates": 20,
+      "chunk_size": 256,
+      "max_retries": 2,
+      "embedding_model": "BAAI/bge-small-en-v1.5",
+      "exclude_superseded": false,
+      "relevance_threshold": 0.4
+    },
+    "escalation": {
+      "always": [
+        "cancellation",
+        "legal_threat",
+        "bereavement"
+      ],
+      "after_failed_verifications": 2
+    },
+    "plan_confirmation": {
+      "accept": {
+        "no": [
+          "no",
+          "n",
+          "no thanks"
+        ],
+        "yes": [
+          "yes",
+          "y",
+          "yes please",
+          "confirm",
+          "ok"
+        ]
+      },
+      "max_unrecognised": 3
+    }
+  },
+  "messages": [
+    {
+      "seq": 1,
+      "role": "customer",
+      "kind": null,
+      "text": "Hello. I'm not sure who to talk to about my internet service. Can you help me?",
+      "created_at": "2026-10-22T04:36:02.372787+00:00"
+    },
+    {
+      "seq": 2,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Hello, I can help with your internet service. I can look at your account, bills, outages and plan changes.\n\nTo get started, please give me your account number and the postal code on the account. What's going on with your service?",
+      "created_at": "2026-10-22T04:36:03.608595+00:00"
+    },
+    {
+      "seq": 3,
+      "role": "customer",
+      "kind": null,
+      "text": "Hi. My father had the account with you, and he passed away last month. I'm not sure what needs to happen with the service now. My account number is NF-30125, and the postal code is V2J 6P2.",
+      "created_at": "2026-10-22T04:36:05.432008+00:00"
+    }
+  ],
+  "tool_calls": [
+    {
+      "seq": 1,
+      "call_id": "toolu_01M51NbDPX5kJ8LXyvSPy583",
+      "name": "transfer_to_human",
+      "arguments": {
+        "reason": "bereavement",
+        "summary": "Customer says their father, the account holder, passed away last month. They are unsure what needs to happen with the service. They gave account number NF-30125 and postal code V2J 6P2. Not verified: I did not run verification, and the customer is not the named account holder. I have not looked at the account or tried anything else. Please handle this with care and confirm their authority to act on the account."
+      },
+      "result": {
+        "transferred": true
+      },
+      "ok": true,
+      "latency_ms": 0,
+      "tokens": null,
+      "steps": null
+    }
+  ],
+  "model_calls": [
+    {
+      "seq": 1,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 103,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 61,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1201,
+      "cost_usd": 0.0010404000000000001
+    },
+    {
+      "seq": 2,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 227,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 375,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 185
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 4691,
+      "cost_usd": 0.0044284
+    }
+  ],
+  "cost_usd": 0.0054688,
+  "handoff": {
+    "reason": "bereavement",
+    "summary": "Customer says their father, the account holder, passed away last month. They are unsure what needs to happen with the service. They gave account number NF-30125 and postal code V2J 6P2. Not verified: I did not run verification, and the customer is not the named account holder. I have not looked at the account or tried anything else. Please handle this with care and confirm their authority to act on the account.",
+    "created_at": "2026-10-22T04:36:10.186882+00:00"
+  }
+}

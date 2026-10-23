@@ -1,0 +1,94 @@
+[
+  {
+    "message": "WHY is my bill this month so HIGH?! I'm being OVERCHARGED again and I am FED UP with it.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1075,
+      "output_tokens": 92,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0001535,
+    "latency_ms": 1471,
+    "agent_latency_ms": 1179,
+    "goal_check": null
+  },
+  {
+    "message": "My account number is NF-30127 and the postal code is V1P 4W7. Now FIX this, I am SICK of paying more than I should!",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1158,
+      "output_tokens": 97,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0001643,
+    "latency_ms": 928,
+    "agent_latency_ms": 4956,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant only asked for the account number and postal code to verify the customer and said it would look into the bill; it has not yet confirmed the duplicate $75.00 charge or stated whether a refund will be issued and why.",
+      "usage": {
+        "input_tokens": 922,
+        "output_tokens": 120,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.00015219999999999999,
+      "latency_ms": 990
+    }
+  },
+  {
+    "message": "It's the September 2026 bill, 2026-09, and I am NOT paying for the same thing twice! I was charged $75.00 TWICE on that bill and I want to know why.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1307,
+      "output_tokens": 110,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.00018570000000000001,
+    "latency_ms": 1336,
+    "agent_latency_ms": 11295,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant has only verified the customer and asked which month's bill they mean; it has not yet told the customer whether the duplicate $75.00 charge will be refunded or why.",
+      "usage": {
+        "input_tokens": 1073,
+        "output_tokens": 107,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0001608,
+      "latency_ms": 905
+    }
+  },
+  {
+    "message": null,
+    "status": "satisfied",
+    "sent": false,
+    "leaks": [],
+    "usage": null,
+    "cost_usd": 0.0,
+    "latency_ms": null,
+    "agent_latency_ms": null,
+    "goal_check": {
+      "met": true,
+      "reason": "The assistant confirmed the duplicate $75.00 Fibre 500 charge on the September 2026 bill, stated it falls under the refund policy and inside the refund window, and opened refund ticket T-88200 for $75.00, so the customer has been told clearly whether it will be refunded and why.",
+      "usage": {
+        "input_tokens": 1334,
+        "output_tokens": 149,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0002079,
+      "latency_ms": 1041
+    }
+  }
+]

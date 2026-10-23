@@ -15,12 +15,15 @@ from contextlib import asynccontextmanager
 from fastapi import Body, FastAPI
 from fastapi.responses import JSONResponse, StreamingResponse
 
+from agent import codehash, db, runtime
 from agent import config as agent_config
-from agent import db, runtime
 
 log = logging.getLogger("agent")
 logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO").upper(),
                     format="%(asctime)s %(levelname)s %(name)s %(message)s")
+
+# The code this process is running, which a later edit on disk doesn't change.
+CODE_SHA256 = codehash.code_sha256()
 
 
 @asynccontextmanager
@@ -75,7 +78,7 @@ def create_conversation(body: dict | None = Body(default=None)):
     store = db.store()
     cid = store.create_conversation(name, cfg.data, cfg.hash, scenario, run_id)
     rt.start(cid, cfg)
-    return {"id": cid, "runtime": name, "config_hash": cfg.hash, "status": "active"}
+    return {"id": cid, "runtime": name, "config_hash": cfg.hash, "code_sha256": CODE_SHA256, "status": "active"}
 
 
 def sse(event: runtime.Event) -> str:

@@ -1,0 +1,21 @@
+{
+  "run_id": "20261022T042725Z-baseline-v1",
+  "experiment": "baseline-v1",
+  "scenario": "plan-change-switch-target",
+  "repeat": 2,
+  "runtime": "langgraph",
+  "config_hash": "sha256:7077dc28819799a12210b35a3495bb3c547682de2938227dcc4ce789be18e1bb",
+  "models": {
+    "reply": "claude-sonnet-5-5",
+    "rewrite": "claude-haiku-5-5",
+    "grader": "claude-haiku-5-5",
+    "simulator": "claude-haiku-5-5",
+    "judge": "claude-sonnet-5-5"
+  },
+  "fingerprint": "8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1",
+  "scenario_sha256": "7f851d140e65813419d4ed0eae78eab13747cf55df9bfacd9cbc97279ce454ab",
+  "conversation_id": "f10a0ea7-cc91-4419-a87f-187ae882c22a",
+  "started_at": "2026-10-22T04:52:39Z",
+  "ended_at": "2026-10-22T04:53:30Z",
+  "end": "handoff"
+}

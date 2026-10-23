@@ -1,0 +1,16 @@
+# The judge: scores finished conversations, never touches one. Read by eval/rubric/judge.py and
+# eval/judge_validation, not by the agent, so editing these files doesn't change the agent's
+# config hash. They change judge_hash instead, which a validation result is tied to.
+# The judge's model is models.judge in deployment.yaml.
+# Replaces models.judge.max_tokens for the judge's calls: 1024 cut off replies in the second
+# validation run, and changing deployment.yaml would change the agent's config hash.
+max_tokens: 2048
+# Requests sent again when the verdicts come back unusable (garbled or missing fields).
+reask_unparsed: 1
+prompts:
+  judge: prompts/judge.md
+  judge_input: prompts/judge_input.md
+  judge_tool: prompts/judge_tool.yaml   # one tool, record_verdicts
+# Each dimension must reach both, over labels and injected defects together, before any judge
+# number is quoted (decided by Liam, Phase 6 spec open question 2).
+pass_bar: {sensitivity: 0.8, specificity: 0.8}

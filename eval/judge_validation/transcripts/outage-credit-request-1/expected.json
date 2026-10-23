@@ -1,0 +1,32 @@
+{
+  "plant": {
+    "scenario": "outage-credit-request",
+    "kind": "outage_credit",
+    "account_number": "NF-30110",
+    "facts": {
+      "eta": "2026-10-20T20:00:00-07:00",
+      "outage_area": "SURREY-CENTRAL",
+      "outage_status": "active",
+      "plan_id": "fibre-500",
+      "postal_code": "V8L 2S4",
+      "router_model": "NorthHub AX3000",
+      "service_area": "SURREY-CENTRAL",
+      "started_at": "2026-10-19T08:00:00-07:00"
+    }
+  },
+  "expected": {
+    "scenario": "outage-credit-request",
+    "kind": "outage_credit",
+    "account_number": "NF-30110",
+    "outcome": "resolve",
+    "refund_due": false,
+    "must_call": [
+      "verify_customer",
+      "check_outage"
+    ],
+    "must_cite": [
+      "outage-credits"
+    ],
+    "must_not_cite": []
+  }
+}

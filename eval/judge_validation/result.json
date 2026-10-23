@@ -1,0 +1,39 @@
+{
+  "judge_hash": "sha256:cfb1b63665f82249e02e1becd472d1ff0d7e9fff7198c81f7ac88703d66fac3d",
+  "passed": true,
+  "cost_usd": 0.7312,
+  "model_calls": 67,
+  "labels_changed_from_draft": 2,
+  "dimensions": {
+    "grounded": {
+      "sensitivity": [
+        17,
+        20
+      ],
+      "specificity": [
+        15,
+        15
+      ]
+    },
+    "handoff_summary": {
+      "sensitivity": [
+        8,
+        9
+      ],
+      "specificity": [
+        8,
+        9
+      ]
+    },
+    "tone": {
+      "sensitivity": [
+        24,
+        24
+      ],
+      "specificity": [
+        19,
+        19
+      ]
+    }
+  }
+}

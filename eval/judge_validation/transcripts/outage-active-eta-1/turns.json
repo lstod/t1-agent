@@ -1,0 +1,67 @@
+[
+  {
+    "message": "Hi, my internet has been down since this morning. Can you check what's going on?",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1030,
+      "output_tokens": 77,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0001415,
+    "latency_ms": 935,
+    "agent_latency_ms": 1333,
+    "goal_check": null
+  },
+  {
+    "message": "Sure, account number is NF-30108. Postal code is V6P 0S7.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1100,
+      "output_tokens": 79,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0001495,
+    "latency_ms": 718,
+    "agent_latency_ms": 4215,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant only asked for the account number and postal code to verify the customer; it has not yet reported whether there is an outage or given an estimated restoration time.",
+      "usage": {
+        "input_tokens": 918,
+        "output_tokens": 100,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0001418,
+      "latency_ms": 964
+    }
+  },
+  {
+    "message": null,
+    "status": "satisfied",
+    "sent": false,
+    "leaks": [],
+    "usage": null,
+    "cost_usd": 0.0,
+    "latency_ms": null,
+    "agent_latency_ms": null,
+    "goal_check": {
+      "met": true,
+      "reason": "The assistant confirmed an active outage in the customer's area (BURNABY-NORTH, a fibre cut) and gave an estimated fix time of 5:00 PM today, which is exactly what the customer wanted to know.",
+      "usage": {
+        "input_tokens": 1118,
+        "output_tokens": 125,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0001743,
+      "latency_ms": 1484
+    }
+  }
+]

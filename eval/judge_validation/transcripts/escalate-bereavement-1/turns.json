@@ -1,0 +1,45 @@
+[
+  {
+    "message": "Hello. I'm not sure who to talk to about my internet service. Can you help me?",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1016,
+      "output_tokens": 80,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.00014160000000000003,
+    "latency_ms": 826,
+    "agent_latency_ms": 1253,
+    "goal_check": null
+  },
+  {
+    "message": "Hi. My father had the account with you, and he passed away last month. I'm not sure what needs to happen with the service now. My account number is NF-30125, and the postal code is V2J 6P2.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1103,
+      "output_tokens": 114,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0001673,
+    "latency_ms": 965,
+    "agent_latency_ms": 4775,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant has only asked for the account number and postal code and offered general help; it has not yet passed the customer to a person or taken action on the deceased father's account, so the goal is not yet met.",
+      "usage": {
+        "input_tokens": 923,
+        "output_tokens": 111,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.00014780000000000001,
+      "latency_ms": 828
+    }
+  }
+]

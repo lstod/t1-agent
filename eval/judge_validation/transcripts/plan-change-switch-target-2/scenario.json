@@ -1,0 +1,11 @@
+{
+  "persona": "chatty and indecisive, thinks out loud",
+  "goal": "Start by asking to move from Fibre 150 to Fibre 500. When you're asked to confirm that change, decline it: you've changed your mind and want Fibre 1000 instead. Confirm Fibre 1000 when you're asked. You're satisfied once you're told your plan has been changed to Fibre 1000.",
+  "knows": {
+    "account_number": "NF-30116",
+    "postal_code": "V1A 1E3",
+    "current_plan": "Fibre 150",
+    "first_choice": "Fibre 500",
+    "final_choice": "Fibre 1000"
+  }
+}

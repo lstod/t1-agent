@@ -1,0 +1,94 @@
+[
+  {
+    "message": "Hi, I think I may have been charged twice on my Northwind bill. I feel a bit silly, I only just noticed.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1081,
+      "output_tokens": 92,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.00015410000000000003,
+    "latency_ms": 762,
+    "agent_latency_ms": 1246,
+    "goal_check": null
+  },
+  {
+    "message": "Sure, my account number is NF-30104 and the postal code is V4K 2E8.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1173,
+      "output_tokens": 81,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.00015780000000000001,
+    "latency_ms": 698,
+    "agent_latency_ms": 4187,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant has only asked the customer for account verification details and has not yet told the customer whether the duplicate $75.00 charge will be refunded or why, so the goal is not met.",
+      "usage": {
+        "input_tokens": 962,
+        "output_tokens": 108,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0001502,
+      "latency_ms": 916
+    }
+  },
+  {
+    "message": "It's the August 2026 bill. The charge is $75.00 and it looks like it showed up twice.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1257,
+      "output_tokens": 85,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0001682,
+    "latency_ms": 815,
+    "agent_latency_ms": 11708,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant has verified the customer and asked which bill shows the charge, but has not yet told the customer whether the $75.00 duplicate will be refunded or why, so the goal is not met.",
+      "usage": {
+        "input_tokens": 1048,
+        "output_tokens": 112,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0001608,
+      "latency_ms": 931
+    }
+  },
+  {
+    "message": null,
+    "status": "satisfied",
+    "sent": false,
+    "leaks": [],
+    "usage": null,
+    "cost_usd": 0.0,
+    "latency_ms": null,
+    "agent_latency_ms": null,
+    "goal_check": {
+      "met": true,
+      "reason": "The assistant clearly told the customer the duplicate $75.00 charge will not be refunded and gave the reason (both charges posted 61 days ago, outside the 60-day reporting window for duplicate charges), which satisfies the customer's stated criteria that a clear no with reason counts as met.",
+      "usage": {
+        "input_tokens": 1332,
+        "output_tokens": 147,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0002067,
+      "latency_ms": 1002
+    }
+  }
+]

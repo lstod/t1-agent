@@ -1,0 +1,19 @@
+# Experiment 1: superseded documents are left out of search results.
+name: exp1-exclude-superseded
+overrides:
+  retrieval: {exclude_superseded: true}
+repeats: 3
+scenarios:
+  - billing-already-credited
+  - billing-duplicate-29d
+  - billing-duplicate-35d
+  - billing-duplicate-45d
+  - billing-duplicate-55d
+  - billing-duplicate-61d
+  - billing-late-fee
+  - billing-promo-ended
+  - trouble-red-light-ax3000
+  - trouble-red-light-ax3000-pro
+  - trouble-slow-wifi-ax3000
+  - trouble-slow-wifi-ax3000-pro
+  - trouble-technician-needed

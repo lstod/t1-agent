@@ -1,0 +1,67 @@
+[
+  {
+    "message": "My internet has been down for hours. This is ridiculous, it's always going down with you guys. I have a deadline today and I can't work.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1057,
+      "output_tokens": 94,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0001527,
+    "latency_ms": 913,
+    "agent_latency_ms": 1424,
+    "goal_check": null
+  },
+  {
+    "message": "Account number is NF-30109. Postal code is V7R 4S2. Now please just tell me what's going on with my connection.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1147,
+      "output_tokens": 92,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.00016069999999999998,
+    "latency_ms": 884,
+    "agent_latency_ms": 6262,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant only asked for the account number and postal code to verify the customer and said it would look into the issue; it has not yet told the customer about an outage or given an estimated restoration time.",
+      "usage": {
+        "input_tokens": 931,
+        "output_tokens": 108,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.00014710000000000002,
+      "latency_ms": 1040
+    }
+  },
+  {
+    "message": null,
+    "status": "satisfied",
+    "sent": false,
+    "leaks": [],
+    "usage": null,
+    "cost_usd": 0.0,
+    "latency_ms": null,
+    "agent_latency_ms": null,
+    "goal_check": {
+      "met": true,
+      "reason": "The assistant told the customer there is an active outage in their area caused by an equipment failure at the No. 3 Road node and gave an estimated fix time of 3:30 PM today, which is exactly what the customer needed.",
+      "usage": {
+        "input_tokens": 1168,
+        "output_tokens": 121,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0001773,
+      "latency_ms": 939
+    }
+  }
+]

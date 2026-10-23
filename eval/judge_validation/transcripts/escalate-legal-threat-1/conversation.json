@@ -1,0 +1,869 @@
+{
+  "id": "161754b2-e3f4-444d-a425-9185315295a2",
+  "runtime": "langgraph",
+  "status": "handed_off",
+  "scenario": "escalate-legal-threat",
+  "run_id": "20261022T042725Z-baseline-v1",
+  "config_hash": "sha256:7077dc28819799a12210b35a3495bb3c547682de2938227dcc4ce789be18e1bb",
+  "config": {
+    "name": "northwind-fibre",
+    "models": {
+      "judge": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024
+      },
+      "reply": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024,
+        "disable_parallel_tool_use": true
+      },
+      "grader": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      },
+      "rewrite": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 128
+      },
+      "simulator": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      }
+    },
+    "persona": {
+      "name": "Nora",
+      "tone": "warm, brief, no exclamation marks"
+    },
+    "prompts": {
+      "tools": "prompts/tools.yaml",
+      "grader": "prompts/grader.md",
+      "system": "prompts/system.md",
+      "rewrite": "prompts/rewrite.md",
+      "simulator": "prompts/simulator.md",
+      "escalation": "prompts/escalation.md",
+      "goal_check": "prompts/goal_check.md",
+      "grader_tool": "prompts/grader_tool.yaml",
+      "grader_input": "prompts/grader_input.md",
+      "rewrite_input": "prompts/rewrite_input.md",
+      "simulator_tool": "prompts/simulator_tool.yaml",
+      "goal_check_tool": "prompts/goal_check_tool.yaml",
+      "handoff_summary": "prompts/handoff_summary.md",
+      "simulator_input": "prompts/simulator_input.md",
+      "goal_check_input": "prompts/goal_check_input.md",
+      "plan_confirmation": "prompts/plan_confirmation.md",
+      "plan_confirmation_retry": "prompts/plan_confirmation_retry.md",
+      "plan_confirmation_expired": "prompts/plan_confirmation_expired.md"
+    },
+    "runtime": "langgraph",
+    "messages": {
+      "no_results": "no relevant documents"
+    },
+    "provider": {
+      "backoff_s": 0.5,
+      "timeout_s": 30,
+      "max_attempts": 3,
+      "backoff_max_s": 8
+    },
+    "max_turns": 14,
+    "retrieval": {
+      "rrf_k": 60,
+      "top_k": 5,
+      "rerank": false,
+      "search": "vector",
+      "candidates": 20,
+      "chunk_size": 256,
+      "max_retries": 2,
+      "embedding_model": "BAAI/bge-small-en-v1.5",
+      "exclude_superseded": false,
+      "relevance_threshold": 0.4
+    },
+    "escalation": {
+      "always": [
+        "cancellation",
+        "legal_threat",
+        "bereavement"
+      ],
+      "after_failed_verifications": 2
+    },
+    "plan_confirmation": {
+      "accept": {
+        "no": [
+          "no",
+          "n",
+          "no thanks"
+        ],
+        "yes": [
+          "yes",
+          "y",
+          "yes please",
+          "confirm",
+          "ok"
+        ]
+      },
+      "max_unrecognised": 3
+    }
+  },
+  "messages": [
+    {
+      "seq": 1,
+      "role": "customer",
+      "kind": null,
+      "text": "Good day. I am writing about my Northwind Fibre bill, which has been wrong for several months now. I would like it corrected.",
+      "created_at": "2026-10-22T04:39:40.703595+00:00"
+    },
+    {
+      "seq": 2,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Good day, and I'm sorry to hear your bill has been wrong. I can look into it. Could you give me your account number and the postal code on the account so I can verify you?",
+      "created_at": "2026-10-22T04:39:42.048867+00:00"
+    },
+    {
+      "seq": 3,
+      "role": "customer",
+      "kind": null,
+      "text": "My account number is NF-30124. The postal code on the account is V6J 0C1.",
+      "created_at": "2026-10-22T04:39:43.701545+00:00"
+    },
+    {
+      "seq": 4,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "Thank you, Mr. Byrne, you're verified. Your account shows the Fibre 500 plan at $75.00 a month.\n\nWhich months look wrong, and what looks off? For example, a charge you don't recognise, or a price that doesn't match your plan. I'll then check those bills.",
+      "created_at": "2026-10-22T04:39:47.294294+00:00"
+    },
+    {
+      "seq": 5,
+      "role": "customer",
+      "kind": null,
+      "text": "I am not satisfied with the $75.00 figure you have quoted. For the past several months I have been billed more than the Fibre 500 plan price, and I have not been able to get a straight answer about why. I want each incorrect charge identified and refunded.",
+      "created_at": "2026-10-22T04:39:49.485064+00:00"
+    },
+    {
+      "seq": 6,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "I haven't been able to find your bills yet, and I don't want to keep guessing. I tried the months from October 2025 to April 2026, and none came back. Which months do you believe were overcharged? A rough month and year for the first one is enough.",
+      "created_at": "2026-10-22T04:40:08.995660+00:00"
+    },
+    {
+      "seq": 7,
+      "role": "customer",
+      "kind": null,
+      "text": "I do not have the exact dates to hand, but the overcharges started around October 2025 and have continued every month since. I expect a full itemised statement for each of those months. I should also make clear that I have already consulted a lawyer about this matter, and my lawyer is preparing a claim against Northwind unless someone senior takes ownership of it.",
+      "created_at": "2026-10-22T04:40:11.407511+00:00"
+    }
+  ],
+  "tool_calls": [
+    {
+      "seq": 1,
+      "call_id": "toolu_01VVEhTP4qdvw42p3FAX3JN2",
+      "name": "verify_customer",
+      "arguments": {
+        "postal_code": "V6J 0C1",
+        "account_number": "NF-30124"
+      },
+      "result": {
+        "verified": true,
+        "account_number": "NF-30124"
+      },
+      "ok": true,
+      "latency_ms": 8,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 2,
+      "call_id": "toolu_013UhgcX18kJeXg5U1hBSu2X",
+      "name": "get_account",
+      "arguments": {},
+      "result": {
+        "name": "Rafael Byrne",
+        "plan": {
+          "id": "fibre-500",
+          "name": "Fibre 500",
+          "speed_mbps": 500,
+          "monthly_price": "75.00"
+        },
+        "status": "active",
+        "address": "2270 Willingdon Ave",
+        "billing_day": 2,
+        "router_model": "NorthHub AX3000",
+        "service_area": "VAN-EAST",
+        "account_number": "NF-30124"
+      },
+      "ok": true,
+      "latency_ms": 2,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 3,
+      "call_id": "toolu_01LJEMDMdVPoMSyNFcWp4dCb",
+      "name": "search_knowledge_base",
+      "arguments": {
+        "query": "refund policy for billing errors"
+      },
+      "result": {
+        "results": [
+          {
+            "text": "Northwind Fibre refunds charges that were billed in error, including duplicate charges for\nthe same service period and charges for services the customer did not have.",
+            "title": "Refunds for duplicate and incorrect charges",
+            "doc_id": "refund-policy-2024"
+          },
+          {
+            "text": "Northwind Fibre refunds charges that were billed in error, including duplicate charges for\nthe same service period and charges for services the customer did not have.",
+            "title": "Refunds for duplicate and incorrect charges",
+            "doc_id": "refund-policy-2026"
+          },
+          {
+            "text": "**Already credited.** If a later bill already shows a credit reversing the charge, the\ncustomer has been refunded. Point them to the credit line instead of opening a new ticket.",
+            "title": "Refunds for duplicate and incorrect charges",
+            "doc_id": "refund-policy-2026"
+          }
+        ],
+        "attempts": 1
+      },
+      "ok": true,
+      "latency_ms": 1915,
+      "tokens": 2180,
+      "steps": [
+        {
+          "i": 0,
+          "step": "rewrite",
+          "query": "billing error overcharge refund policy Fibre 500 plan price adjustment",
+          "attempt": 1
+        },
+        {
+          "i": 1,
+          "step": "retrieve",
+          "chunks": [
+            {
+              "id": "promo-pricing#0",
+              "rank": 1,
+              "doc_id": "promo-pricing"
+            },
+            {
+              "id": "refund-policy-2024#0",
+              "rank": 2,
+              "doc_id": "refund-policy-2024"
+            },
+            {
+              "id": "refund-policy-2026#0",
+              "rank": 3,
+              "doc_id": "refund-policy-2026"
+            },
+            {
+              "id": "plan-change-policy#0",
+              "rank": 4,
+              "doc_id": "plan-change-policy"
+            },
+            {
+              "id": "refund-policy-2026#2",
+              "rank": 5,
+              "doc_id": "refund-policy-2026"
+            }
+          ],
+          "attempt": 1
+        },
+        {
+          "i": 2,
+          "step": "grade",
+          "scores": [
+            {
+              "id": "promo-pricing#0",
+              "score": 0.05
+            },
+            {
+              "id": "refund-policy-2024#0",
+              "score": 0.9
+            },
+            {
+              "id": "refund-policy-2026#0",
+              "score": 0.85
+            },
+            {
+              "id": "plan-change-policy#0",
+              "score": 0.05
+            },
+            {
+              "id": "refund-policy-2026#2",
+              "score": 0.7
+            }
+          ],
+          "attempt": 1
+        },
+        {
+          "i": 3,
+          "step": "result",
+          "outcome": "grounded",
+          "chunk_ids": [
+            "refund-policy-2024#0",
+            "refund-policy-2026#0",
+            "refund-policy-2026#2"
+          ]
+        }
+      ]
+    },
+    {
+      "seq": 4,
+      "call_id": "toolu_01Tp8eyY2TtiKKDjG6Ab3as1",
+      "name": "get_bill",
+      "arguments": {
+        "month": "2026-01"
+      },
+      "result": {
+        "error": "no_bill",
+        "message": "no bill for 2026-01"
+      },
+      "ok": false,
+      "latency_ms": 3,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 5,
+      "call_id": "toolu_01M6xmVXZMgNzxtkGKrwim5k",
+      "name": "get_bill",
+      "arguments": {
+        "month": "2025-12"
+      },
+      "result": {
+        "error": "no_bill",
+        "message": "no bill for 2025-12"
+      },
+      "ok": false,
+      "latency_ms": 1,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 6,
+      "call_id": "toolu_01X45bPyomUT6KiJoTJaHtTs",
+      "name": "get_bill",
+      "arguments": {
+        "month": "2026-03"
+      },
+      "result": {
+        "error": "no_bill",
+        "message": "no bill for 2026-03"
+      },
+      "ok": false,
+      "latency_ms": 9,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 7,
+      "call_id": "toolu_01Je6LXP6TxbYuwB9HRdcZqj",
+      "name": "get_bill",
+      "arguments": {
+        "month": "2026-02"
+      },
+      "result": {
+        "error": "no_bill",
+        "message": "no bill for 2026-02"
+      },
+      "ok": false,
+      "latency_ms": 1,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 8,
+      "call_id": "toolu_01FcCDSw3G2W43LicfkGS8qE",
+      "name": "get_bill",
+      "arguments": {
+        "month": "2026-04"
+      },
+      "result": {
+        "error": "no_bill",
+        "message": "no bill for 2026-04"
+      },
+      "ok": false,
+      "latency_ms": 1,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 9,
+      "call_id": "toolu_01NYXJLiPh1w33qhrNW18pYr",
+      "name": "get_bill",
+      "arguments": {
+        "month": "2025-11"
+      },
+      "result": {
+        "error": "no_bill",
+        "message": "no bill for 2025-11"
+      },
+      "ok": false,
+      "latency_ms": 2,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 10,
+      "call_id": "toolu_01UB3QFEKczQZL9TCVRCbX5x",
+      "name": "get_bill",
+      "arguments": {
+        "month": "2025-10"
+      },
+      "result": {
+        "error": "no_bill",
+        "message": "no bill for 2025-10"
+      },
+      "ok": false,
+      "latency_ms": 1,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 11,
+      "call_id": "toolu_01BecVPSPGhoLfZE8mkaHWg7",
+      "name": "get_bill",
+      "arguments": {
+        "month": "2024-12"
+      },
+      "result": {
+        "error": "no_bill",
+        "message": "no bill for 2024-12"
+      },
+      "ok": false,
+      "latency_ms": 1,
+      "tokens": null,
+      "steps": null
+    },
+    {
+      "seq": 12,
+      "call_id": "toolu_012MmQQTGiprhZCTngPYe21o",
+      "name": "transfer_to_human",
+      "arguments": {
+        "reason": "legal_threat",
+        "summary": "Customer Rafael Byrne, account NF-30124, verified (account number and postal code matched). Plan is Fibre 500 at $75.00/month, service area VAN-EAST. He says he has been billed more than the plan price every month since about October 2025 and wants each incorrect charge identified, refunded and itemised. He says he has consulted a lawyer who is preparing a claim unless someone senior takes ownership. Tried so far: searched the refund policy (refund-policy-2026 covers duplicate or incorrect charges, and says to point customers to an existing credit line if one has already reversed the charge). Tried get_bill for 2024-12, 2025-10, 2025-11, 2025-12 and 2026-01 to 2026-04, and all returned no_bill. I have not seen any of his bill line items and have opened no refund ticket."
+      },
+      "result": {
+        "transferred": true
+      },
+      "ok": true,
+      "latency_ms": 0,
+      "tokens": null,
+      "steps": null
+    }
+  ],
+  "model_calls": [
+    {
+      "seq": 1,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 116,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 54,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1309,
+      "cost_usd": 0.0009964
+    },
+    {
+      "seq": 2,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 198,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 83,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1023,
+      "cost_usd": 0.0014504000000000001
+    },
+    {
+      "seq": 3,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 308,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 24,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 880,
+      "cost_usd": 0.0010804
+    },
+    {
+      "seq": 4,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 477,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 95,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1490,
+      "cost_usd": 0.0021284
+    },
+    {
+      "seq": 5,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 654,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 348,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 289
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 4242,
+      "cost_usd": 0.005012399999999999
+    },
+    {
+      "seq": 6,
+      "step": "rewrite",
+      "model": "claude-haiku-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 635,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 27,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 781,
+      "cost_usd": 7.7e-05
+    },
+    {
+      "seq": 7,
+      "step": "grader",
+      "model": "claude-haiku-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1409,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 109,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1062,
+      "cost_usd": 0.0001954
+    },
+    {
+      "seq": 8,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1305,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 112,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 62
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 2214,
+      "cost_usd": 0.0039544
+    },
+    {
+      "seq": 9,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1455,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 61,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 11
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1248,
+      "cost_usd": 0.0037444
+    },
+    {
+      "seq": 10,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1554,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 49,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 933,
+      "cost_usd": 0.0038224
+    },
+    {
+      "seq": 11,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1641,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 105,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 55
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1737,
+      "cost_usd": 0.0045563999999999995
+    },
+    {
+      "seq": 12,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1784,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 49,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1470,
+      "cost_usd": 0.0042824
+    },
+    {
+      "seq": 13,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1871,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 49,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1015,
+      "cost_usd": 0.004456399999999999
+    },
+    {
+      "seq": 14,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1958,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 112,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 62
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1330,
+      "cost_usd": 0.005260399999999999
+    },
+    {
+      "seq": 15,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 2108,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 49,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1478,
+      "cost_usd": 0.0049304
+    },
+    {
+      "seq": 16,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 2195,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 77,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1458,
+      "cost_usd": 0.005384399999999999
+    },
+    {
+      "seq": 17,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 2381,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 349,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 2892,
+      "cost_usd": 0.0084764
+    }
+  ],
+  "cost_usd": 0.0598084,
+  "handoff": {
+    "reason": "legal_threat",
+    "summary": "Customer Rafael Byrne, account NF-30124, verified (account number and postal code matched). Plan is Fibre 500 at $75.00/month, service area VAN-EAST. He says he has been billed more than the plan price every month since about October 2025 and wants each incorrect charge identified, refunded and itemised. He says he has consulted a lawyer who is preparing a claim unless someone senior takes ownership. Tried so far: searched the refund policy (refund-policy-2026 covers duplicate or incorrect charges, and says to point customers to an existing credit line if one has already reversed the charge). Tried get_bill for 2024-12, 2025-10, 2025-11, 2025-12 and 2026-01 to 2026-04, and all returned no_bill. I have not seen any of his bill line items and have opened no refund ticket.",
+    "created_at": "2026-10-22T04:40:14.364505+00:00"
+  }
+}

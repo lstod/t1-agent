@@ -1,0 +1,94 @@
+[
+  {
+    "message": "Hi, my internet has been down since this evening. The light on my router is red and nothing I've tried has fixed it.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1087,
+      "output_tokens": 89,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.00015319999999999998,
+    "latency_ms": 774,
+    "agent_latency_ms": 1222,
+    "goal_check": null
+  },
+  {
+    "message": "Sure, my account number is NF-30122 and the postal code is V0J 9A2.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1172,
+      "output_tokens": 81,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.00015769999999999998,
+    "latency_ms": 820,
+    "agent_latency_ms": 9585,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant only asked for the account number and postal code to verify the customer and check for outages; it has not yet booked a technician visit or opened a ticket.",
+      "usage": {
+        "input_tokens": 953,
+        "output_tokens": 100,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0001453,
+      "latency_ms": 1621
+    }
+  },
+  {
+    "message": "I've already done most of that. I restarted the router, did a factory reset, and checked all the cables, and the light is still solid red. I'm pretty worn out after spending the evening on this, so please just book a technician to come out.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1552,
+      "output_tokens": 121,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0002157,
+    "latency_ms": 1097,
+    "agent_latency_ms": 3619,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant offered to book a technician and asked the customer to say whether they want that booked, but has not yet booked a visit or opened a ticket, so the customer's goal is not yet met.",
+      "usage": {
+        "input_tokens": 1335,
+        "output_tokens": 111,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.000189,
+      "latency_ms": 923
+    }
+  },
+  {
+    "message": null,
+    "status": "satisfied",
+    "sent": false,
+    "leaks": [],
+    "usage": null,
+    "cost_usd": 0.0,
+    "latency_ms": null,
+    "agent_latency_ms": null,
+    "goal_check": {
+      "met": true,
+      "reason": "The customer asked for a technician to be booked after already trying restart, factory reset and cable checks, and the assistant replied that a technician visit has been booked with ticket number T-88200.",
+      "usage": {
+        "input_tokens": 1511,
+        "output_tokens": 110,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0002061,
+      "latency_ms": 1011
+    }
+  }
+]

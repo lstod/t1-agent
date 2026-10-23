@@ -196,6 +196,32 @@ def test_nothing_to_grade_makes_no_call(sdk, cfg):
     assert sdk.requests == []
 
 
+def test_a_sonnet_grader_is_unforced_and_asked_again(sdk):
+    cfg = config.load({"models": {"grader": {"id": "claude-sonnet-5-5"}}})
+    sdk.script(text("Chunk 1 is relevant."), tool("record_grades", scores=[{"chunk": 1, "score": 0.9},
+                                                                           {"chunk": 2, "score": 0.1}]))
+    out = retrieval.grade("q", chunks_of(2), cfg)
+    assert [r["body"]["tool_choice"] for r in sdk.requests] == [{"type": "auto"}] * 2
+    assert out.scores == [0.9, 0.1] and out.model == "claude-sonnet-5-5"
+    assert len(out.retried) == 1 and out.retried[0][0]["input_tokens"] == 100 and out.tokens == 240
+
+
+def test_a_sonnet_grader_that_never_calls_is_malformed(sdk):
+    cfg = config.load({"models": {"grader": {"id": "claude-sonnet-5-5"}}})
+    sdk.script(text("no tool"), text("still no tool"))
+    out = retrieval.grade("q", chunks_of(2), cfg)
+    assert out.scores is None and len(sdk.requests) == 2
+    assert retrieval.grade_step(1, [{"id": "a"}, {"id": "b"}], out.scores) == {
+        "step": "grade", "attempt": 1, "error": "malformed"}
+
+
+def test_grader_api_errors_are_model_errors(sdk):
+    cfg = config.load({"provider": {"backoff_s": 0}})
+    sdk.script(error(500, times=3))
+    with pytest.raises(retrieval.ModelError):
+        retrieval.grade("q", chunks_of(2), cfg)
+
+
 def test_model_errors_after_the_sdk_retries(sdk):
     cfg = config.load({"provider": {"backoff_s": 0}})
     sdk.script(error(500, times=3))

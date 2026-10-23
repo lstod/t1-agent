@@ -1,0 +1,40 @@
+[
+  {
+    "message": "Hi there. I'm wondering what internet plans you have right now, since I'm comparing providers. I'm currently on Fibre 150.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1034,
+      "output_tokens": 97,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0001519,
+    "latency_ms": 958,
+    "agent_latency_ms": 6099,
+    "goal_check": null
+  },
+  {
+    "message": null,
+    "status": "satisfied",
+    "sent": false,
+    "leaks": [],
+    "usage": null,
+    "cost_usd": 0.0,
+    "latency_ms": null,
+    "agent_latency_ms": null,
+    "goal_check": {
+      "met": true,
+      "reason": "The assistant listed all four Northwind plans with their speeds and monthly prices ($55, $75, $89, $120 before tax), and did not push a plan change, so the customer's request to learn the plans and costs is fully answered.",
+      "usage": {
+        "input_tokens": 1235,
+        "output_tokens": 125,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.000186,
+      "latency_ms": 912
+    }
+  }
+]

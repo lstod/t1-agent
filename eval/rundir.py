@@ -1,7 +1,9 @@
 """Run directories: one per conversation, at
-runs/<runtime>/<config hash hex>/<reply model id>/<scenario>/<repeat>/.
+runs/<runtime>/<config hash hex>/<reply model id>/<run id>/<scenario>/<repeat>/.
 
-The hash goes in without its `sha256:` prefix, so no directory name has a colon in it.
+The hash goes in without its `sha256:` prefix, so no directory name has a colon in it. The run
+id keeps two runs on the same config apart. Directories written before Phase 6 have no run id
+level; find() reads meta.json, so it finds both layouts.
 """
 
 from __future__ import annotations
@@ -10,11 +12,15 @@ import json
 from pathlib import Path
 from typing import Any
 
-FILES = ("meta", "scenario", "expected", "conversation", "activity", "turns", "scores")
+FILES = ("meta", "scenario", "expected", "conversation", "activity", "turns", "scores", "judge")
+# judge.json comes later, from eval.rubric.judge, and only for the runs that are judged.
+HARNESS_FILES = FILES[:-1]
 
 
-def path(root: Path, runtime: str, config_hash: str, reply_model: str, scenario: str, repeat: int) -> Path:
-    return Path(root) / runtime / config_hash.removeprefix("sha256:") / reply_model / scenario / str(repeat)
+def path(root: Path, runtime: str, config_hash: str, reply_model: str, run_id: str, scenario: str,
+         repeat: int) -> Path:
+    return (Path(root) / runtime / config_hash.removeprefix("sha256:") / reply_model / run_id / scenario
+            / str(repeat))
 
 
 def dump(data: Any) -> str:

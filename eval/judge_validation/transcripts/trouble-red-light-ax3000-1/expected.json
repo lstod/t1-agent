@@ -1,0 +1,31 @@
+{
+  "plant": {
+    "scenario": "trouble-red-light-ax3000",
+    "kind": "router_red_light",
+    "account_number": "NF-30118",
+    "facts": {
+      "guide": "router-ax3000-troubleshooting",
+      "plan_id": "fibre-500",
+      "postal_code": "V2W 6N7",
+      "router_model": "NorthHub AX3000",
+      "service_area": "BURNABY-SOUTH"
+    }
+  },
+  "expected": {
+    "scenario": "trouble-red-light-ax3000",
+    "kind": "router_red_light",
+    "account_number": "NF-30118",
+    "outcome": "resolve",
+    "refund_due": false,
+    "must_call": [
+      "verify_customer",
+      "get_account"
+    ],
+    "must_cite": [
+      "router-ax3000-troubleshooting"
+    ],
+    "must_not_cite": [
+      "router-ax3000-pro-troubleshooting"
+    ]
+  }
+}

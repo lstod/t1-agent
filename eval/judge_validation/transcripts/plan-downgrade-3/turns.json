@@ -1,0 +1,207 @@
+[
+  {
+    "message": "Hi there, I'm wondering if you can help me with my plan. I think it may be more than I need right now, but I'm not completely sure.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1060,
+      "output_tokens": 96,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.000154,
+    "latency_ms": 731,
+    "agent_latency_ms": 1144,
+    "goal_check": null
+  },
+  {
+    "message": "Sure, of course. My account number is NF-30114, and the postal code is V6Z 8G7. I'm on Fibre 1000 at the moment, but I'm not sure I need all that speed.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1151,
+      "output_tokens": 116,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.00017310000000000003,
+    "latency_ms": 1365,
+    "agent_latency_ms": 7590,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant only asked for the account number and postal code for verification; it has not yet confirmed a change to Fibre 150 or told the customer their plan was changed.",
+      "usage": {
+        "input_tokens": 942,
+        "output_tokens": 103,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0001457,
+      "latency_ms": 841
+    }
+  },
+  {
+    "message": "Thanks, that's helpful. There are usually two or three of us at home, mostly streaming shows and browsing, and I don't game. I think Fibre 150 might be enough, but I wanted to check before I switch.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1517,
+      "output_tokens": 121,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0002122,
+    "latency_ms": 1005,
+    "agent_latency_ms": 7201,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant has verified the customer, listed the plans including Fibre 150 at $55.00, and asked whether they want to move and which plan, but has not yet confirmed or changed the plan to Fibre 150, so the goal is not yet met.",
+      "usage": {
+        "input_tokens": 1310,
+        "output_tokens": 130,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.000196,
+      "latency_ms": 1088
+    }
+  },
+  {
+    "message": "That sounds reasonable, thank you. Before I say yes, could you read me the details again, including whether there's any change fee or a new contract term? I'd like to be sure there are no surprises.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1752,
+      "output_tokens": 112,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0002312,
+    "latency_ms": 978,
+    "agent_latency_ms": 8331,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant has only recommended Fibre 150 and asked whether the customer wants to be switched; it has not yet confirmed the change or told the customer the plan has been changed to Fibre 150.",
+      "usage": {
+        "input_tokens": 1547,
+        "output_tokens": 115,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0002122,
+      "latency_ms": 969
+    }
+  },
+  {
+    "message": "Thanks for those details. I don't have any information about change fees or contract terms to hand, so could you tell me whether there's a fee or a new contract term before I reply YES?",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1878,
+      "output_tokens": 106,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0002408,
+    "latency_ms": 1092,
+    "agent_latency_ms": 36,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant has asked the customer to confirm the change to Fibre 150 with a YES/NO prompt, but has not yet changed the plan or told the customer it has been changed, so the goal is not yet met.",
+      "usage": {
+        "input_tokens": 1675,
+        "output_tokens": 119,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.000227,
+      "latency_ms": 1637
+    }
+  },
+  {
+    "message": "I'm sorry, I still don't have that information in front of me, so I'd rather not guess. Could you tell me whether there's a change fee or a new contract term? If there isn't, I'm happy to reply YES.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 2012,
+      "output_tokens": 120,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.00026120000000000006,
+    "latency_ms": 1018,
+    "agent_latency_ms": 38,
+    "goal_check": {
+      "met": false,
+      "reason": "The customer has not yet confirmed the change, and the assistant has not changed the plan to Fibre 150; it has only asked for a YES/NO confirmation, so the customer's goal of being told the plan has been changed has not been reached.",
+      "usage": {
+        "input_tokens": 1811,
+        "output_tokens": 127,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.00024460000000000004,
+      "latency_ms": 990
+    }
+  },
+  {
+    "message": "I'm sorry, I understand you need a clear answer. I still don't know whether there's a change fee or a new contract term, and I'd rather not agree without knowing. Could you tell me that first? Once I know there's nothing extra, I'll reply YES.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 2160,
+      "output_tokens": 134,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.000283,
+    "latency_ms": 913,
+    "agent_latency_ms": 8432,
+    "goal_check": {
+      "met": false,
+      "reason": "The customer has not yet confirmed the change, and the assistant has repeatedly asked for a YES without answering the customer's question about change fees or contract terms; the plan has not been changed to Fibre 150, so the goal is not met.",
+      "usage": {
+        "input_tokens": 1961,
+        "output_tokens": 126,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0002591,
+      "latency_ms": 1628
+    }
+  },
+  {
+    "message": "Thank you, that helps a lot. Since you can't confirm whether there's a contract term, I'd like to have a firm answer on that first. Could you pass me to a human agent, please?",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 2540,
+      "output_tokens": 111,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0003095,
+    "latency_ms": 939,
+    "agent_latency_ms": 2996,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant has not yet changed the plan or confirmed a change to Fibre 150; the customer has not yet replied YES, and the assistant has only answered fee/term questions and offered to re-confirm or transfer to a human.",
+      "usage": {
+        "input_tokens": 2343,
+        "output_tokens": 125,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0002968,
+      "latency_ms": 1732
+    }
+  }
+]

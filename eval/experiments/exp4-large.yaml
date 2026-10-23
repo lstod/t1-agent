@@ -1,0 +1,9 @@
+# Experiment 4: Sonnet for the query rewrite and the relevance grader. Sonnet isn't in
+# forced_tool_models, so the grader asks with tool_choice auto.
+name: exp4-large
+overrides:
+  models:
+    rewrite: {id: claude-sonnet-5-5}
+    grader: {id: claude-sonnet-5-5}
+repeats: 3
+scenarios: all

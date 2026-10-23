@@ -7,15 +7,19 @@ configuration. Built twice, on LangGraph and by hand, behind one interface.
 
 All data is synthetic.
 
-**Status:** Phases 1 to 4 are done. Phase 1: Postgres, the Go backend, the deterministic
+**Status:** Phases 1 to 6 are done. Phase 1: Postgres, the Go backend, the deterministic
 seed and the knowledge base. Phase 2: the agent API, the `AgentRuntime` interface and the
 LangGraph v1 runtime, with the plan-change confirmation, tested against a fake model in CI and
 run against Claude by hand ([evidence](docs/evidence/README.md)). Phase 3: agentic RAG over
 the knowledge base. Phase 4: every prompt, model id and setting in `deployment.yaml`, with a
 CI check that keeps them out of the code. Phase 5: a simulated customer, 30 scenarios, a
 deterministic rubric, two scripted control agents, the eval harness and the v1 baseline
-([scorecard](scorecard/baseline-v1.md)). The remaining phases are planned in
-[docs/build-plan.md](docs/build-plan.md).
+([scorecard](scorecard/baseline-v1.md)). Phase 6: the plan-change reply rule, pre-registered
+before-and-after comparison scorecards, a validated model judge, and four config experiments.
+The new reply rule took passes from 76 to 87 of 90
+([scorecard](scorecard/plan-change.md)); no other experiment found a change worth shipping
+(see [Phase 6 results](#phase-6-results)).
+The remaining phases are planned in [docs/build-plan.md](docs/build-plan.md).
 
 ## Run it
 
@@ -76,6 +80,14 @@ price back to the customer, and only a reply from the configured yes set
 pause is a LangGraph interrupt checkpointed in Postgres, so `docker compose restart agent`
 between the question and the answer loses nothing.
 
+`plan_confirmation.match` picks the reply rule. `exact` needs the whole reply to be a yes or
+no entry. `first_word` also accepts a reply in which a sentence leads with one ("Oh, okay. YES,
+move me to Fibre 500"), and the first such sentence decides. It asks again on a yes when a `?`
+comes before the end of that sentence, a hedge word (`hedges`) appears, or the reply holds both
+a yes and a no;
+`whole_reply_only` entries (`ok`, `confirm`) count only as the whole reply. Each reply step
+records which rule decided it.
+
 ### Knowledge-base search
 
 `search_knowledge_base(query, section?)` runs up to `max_retries + 1` attempts. Each one
@@ -118,7 +130,10 @@ model priced, and the system prompt's placeholders present. A bad value is refus
 
 No step sets `temperature`. Sonnet 5.5 and Haiku 5.5 refuse it, and the installed SDK has no
 parameter for it. The rewrite and grader calls go through `agent/provider.py`, which has the
-only retry layer (the SDK's own retries are off). `scripts/check_no_config_in_code.py`
+only retry layer (the SDK's own retries are off). The grader, simulator, goal check and judge
+force their tool only on models in `forced_tool_models` (Sonnet 5.5 refuses a forced tool); on
+any other they ask with `tool_choice: auto` and re-ask up to `provider.unforced_tool_retries`
+times. `scripts/check_no_config_in_code.py`
 fails CI if a model id, a setting number or long prompt-like text appears in the Python.
 
 ## Evals
@@ -139,9 +154,21 @@ docker compose run --rm harness python -m eval.scorecard <run id> --out scorecar
 ```
 
 The `harness` service is the only one with the API key; `tools` stays keyless, so the test
-suite can't spend money. Runs land in `runs/<runtime>/<config hash>/<reply model>/<scenario>/<repeat>/`
-(gitignored), one directory per conversation. An existing directory stops the run unless
-`--replace` is given.
+suite can't spend money. Runs land in
+`runs/<runtime>/<config hash>/<reply model>/<run id>/<scenario>/<repeat>/` (gitignored), one
+directory per conversation, so two experiments with the same config never share a folder. An
+existing directory stops the run unless `--replace` is given. Each `meta.json` records the
+config hash, `code_sha256` (every Python file under `agent/` and `kb/` plus the harness,
+simulator, scenario and run-directory modules, tests excluded) and the SHA-256 of each prompt
+file.
+
+The agent reloads code only when its container is recreated. The harness compares the agent's
+`code_sha256` with its own on every conversation and stops on a mismatch, so after editing
+code, recreate the agent before a run:
+
+```sh
+AGENT_ALLOW_OVERRIDES=1 docker compose up -d --force-recreate --wait agent
+```
 
 Two scripted agents check the simulator and the rubric, with no model of their own:
 `scripted_correct` does the right thing for every scenario, read from the backend's oracle,
@@ -153,6 +180,69 @@ agent without them:
 AGENT_ALLOW_OVERRIDES=1 docker compose up -d agent
 AGENT_ALLOW_OVERRIDES=1 docker compose run --rm harness python -m eval.harness eval/experiments/control-correct.yaml
 ```
+
+### Experiments and comparisons
+
+An experiment compares a "before" arm with one or more variants, each an experiment file under
+`eval/experiments/` with its overrides. The rule: write the pre-registration
+(`scorecard/preregistration/<experiment>.md`) first and commit it in one commit, before either
+arm runs. Its front matter names the arms, the metrics, the difference in each that counts as
+real, and the decision (`primary`, `guards`, `tie`). Corrections go in a new file, never a
+second commit to the same one.
+
+```sh
+docker compose run --rm --no-deps tools python -m eval.compare scorecard/preregistration/<experiment>.md \
+    --out scorecard/<experiment>.md
+```
+
+`eval.compare` rescores the latest run of each arm with the current rubric and writes the
+scorecard and a PNG bar chart beside it. It refuses, writes nothing and exits 1 unless the
+arms ran the same code, seed, scenarios and repeats, and each variant differs from the before
+arm only by its overrides (or the `config_changes` the pre-registration declares). The
+scorecard's Decision section applies the pre-registered rule, so the pick can be recomputed.
+
+### Phase 6 results
+
+| Experiment | Scorecard | Decision |
+|---|---|---|
+| Plan-change reply rule (`exact` vs `first_word`) | [plan-change](scorecard/plan-change.md) | `first_word`: confirmation failures 11 to 4 of 13, passes 76 to 87 of 90 |
+| 1: retrieval settings | [exp1](scorecard/exp1.md) | no change; `top_k: 8` cut grounded fails 5 to 2 of 39, one short |
+| 2: escalation prompt | [exp2](scorecard/exp2.md) | no change; over-escalation was already 1 of 78 |
+| 3: "when not to use it" tool descriptions | [exp3](scorecard/exp3.md) | inconclusive; unneeded calls 67 to 52, but needed-tool misses 1 to 5 |
+| 4: Sonnet for rewrite and grader | [exp4](scorecard/exp4.md) | no change; 82 against 87 of 90, at 23% more cost |
+
+Every setting in `deployment.yaml` carries a comment naming the scorecard that decided it, or
+`not tested in Phase 6;` and where its value came from. The shipped config
+([scorecard](scorecard/shipped-phase6.md)) is the `plan-change-after` config, rerun: it passed
+83 of 90 against 87, with needed-tool misses 5 against 1. Three repeats of 30 scenarios
+therefore can't tell apart differences of about 4 conversations, the size most thresholds
+were set at. Experiment 3's rejection rests on such a difference, so it counts as
+inconclusive. More repeats, and reruns of experiment 3 and `top_k: 8`, are in
+[#10](https://github.com/lstod/t1-agent/issues/10).
+
+### The judge
+
+Three things the rubric can't count are scored by a model judge (`models.judge`): `grounded`
+(every policy or how-it-works claim backed by a search result), `handoff_summary` (who, verified,
+issue, what was tried) and `tone`. Its prompts live in `deployments/northwind-fibre/judge.yaml`
+and the files it names, outside the agent's config hash. Three rules are applied in code:
+`grounded` is `n/a` without a successful search, `handoff_summary` is `n/a` without a handoff,
+and an exclamation mark fails `tone`. The judge sends its requests with `judge.yaml`'s own
+`max_tokens`, so raising it doesn't change the agent's config hash, and asks again up to
+`reask_unparsed` times when the verdicts come back unusable.
+
+```sh
+docker compose run --rm harness python -m eval.rubric.judge <run id>   # judge.json per run directory
+docker compose run --rm harness python -m eval.judge_validation        # report.md and result.json
+```
+
+No judge number is quoted until it passes validation. `eval/judge_validation/` holds 24 baseline
+transcripts, the agent's draft labels (`labels-draft.yaml`) and the labels a person reviewed in
+chat (`labels.yaml`, with `reviewed_in_chat`). Validation runs the judge on those transcripts
+and on defect copies (an invented cited policy, a handoff summary without the verification
+status, exclamation marks), and passes when every dimension meets `pass_bar` in `judge.yaml`.
+`judge_hash` covers the judge's files, `models.judge`, `eval/rubric/judge.py` and the provider,
+so `eval.compare` only accepts judge metrics from a passing validation of the same judge.
 
 ## Layout
 
@@ -176,11 +266,13 @@ agent/          Python agent service
   langgraph/      v1 runtime: the graph and its PostgresSaver checkpointer
   scripted/       scripted_correct and scripted_bad control runtimes, and their reply texts
   tests/          pytest suite and the fake Anthropic Messages API
-eval/           scenarios, simulated customer and goal check, harness, rubric, scorecard
-  experiments/    experiment files (baseline-v1, control-correct, control-bad)
-  fixtures/       run directories and a scorecard from the paid runs, re-scored in CI
-deployments/northwind-fibre/  deployment.yaml, pricing.yaml and prompts/
-scorecard/      committed scorecards (baseline-v1.md)
+eval/           scenarios, simulated customer and goal check, harness, rubric, scorecard, compare
+  experiments/    experiment files: baseline, controls, plan-change, exp1 to exp4, shipped-phase6
+  rubric/         deterministic rubric and the model judge
+  judge_validation/  labelled transcripts, defect injection and the judge's validation run
+  fixtures/       run directories and scorecards from the paid runs, re-scored in CI
+deployments/northwind-fibre/  deployment.yaml, judge.yaml, pricing.yaml and prompts/
+scorecard/      committed scorecards and PNGs; preregistration/ holds the pre-registrations
 db/init/        roles and schemas (agent role has no grant on northwind)
 kb/docs/        41 knowledge base documents with front matter
 kb/indexer.py   chunks, embeds and indexes kb/docs into the agent schema

@@ -1,0 +1,7 @@
+# Experiment 3: the same tools, with a "when not to use it" sentence in each description.
+name: exp3-tools-when-not
+overrides:
+  prompts:
+    tools: prompts/tools-when-not.yaml
+repeats: 3
+scenarios: all

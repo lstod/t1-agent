@@ -9,7 +9,7 @@ import shutil
 import pytest
 import yaml
 
-from agent import config
+from agent import config, prompts
 from agent.config import OverrideError
 
 
@@ -79,11 +79,99 @@ def test_symlink_out_of_prompts_is_refused(deployment, tmp_path):
 @pytest.mark.parametrize("override,key", [
     ({"plan_confirmation": {"accept": {"yes": ["maybe"]}}}, "plan_confirmation"),
     ({"plan_confirmation": {"max_unrecognised": 0}}, "plan_confirmation"),
+    ({"plan_confirmation": {"match": "first_word"}}, "plan_confirmation"),
+    ({"plan_confirmation": {"hedges": ["but"]}}, "plan_confirmation"),
+    ({"plan_confirmation": {"whole_reply_only": []}}, "plan_confirmation"),
     ({"prompts": {"plan_confirmation": "prompts/system.md"}}, "prompts.plan_confirmation"),
     ({"prompts": {"plan_confirmation_retry": "prompts/system.md"}}, "prompts.plan_confirmation_retry"),
     ({"prompts": {"plan_confirmation_expired": "prompts/system.md"}}, "prompts.plan_confirmation_expired"),
 ])
 def test_confirmation_settings_cannot_be_overridden(deployment, override, key):
+    with pytest.raises(OverrideError) as e:
+        config.load(override, base=deployment)
+    assert (e.value.error, e.value.key) == ("override_not_allowed", key)
+
+
+def write_confirmation(deployment, **settings) -> None:
+    path = deployment / "deployment.yaml"
+    data = yaml.safe_load(path.read_text())
+    for key, value in settings.items():
+        if value is None:
+            del data["plan_confirmation"][key]
+        else:
+            data["plan_confirmation"][key] = value
+    path.write_text(yaml.safe_dump(data))
+
+
+@pytest.mark.parametrize("settings,key", [
+    ({"match": None}, "plan_confirmation.match"),
+    ({"match": "fuzzy"}, "plan_confirmation.match"),
+    ({"match": True}, "plan_confirmation.match"),
+    ({"hedges": None}, "plan_confirmation.hedges"),
+    ({"hedges": []}, "plan_confirmation.hedges"),
+    ({"hedges": ["but", "not now"]}, "plan_confirmation.hedges"),
+    ({"hedges": "but"}, "plan_confirmation.hedges"),
+    ({"whole_reply_only": None}, "plan_confirmation.whole_reply_only"),
+    ({"whole_reply_only": ["sure"]}, "plan_confirmation.whole_reply_only"),
+    ({"whole_reply_only": "ok"}, "plan_confirmation.whole_reply_only"),
+])
+def test_bad_confirmation_settings_are_refused(deployment, settings, key):
+    write_confirmation(deployment, **settings)
+    with pytest.raises(OverrideError) as e:
+        config.load(base=deployment)
+    assert (e.value.error, e.value.key) == ("bad_setting", key)
+
+
+def test_both_reply_rules_load_and_hash_differently(deployment):
+    write_confirmation(deployment, match="exact")
+    exact = config.load(base=deployment)
+    assert exact.data["plan_confirmation"]["match"] == "exact"
+    assert exact.data["plan_confirmation"]["whole_reply_only"] == ["ok", "confirm"]
+    assert exact.data["plan_confirmation"]["hedges"] == ["but", "not", "instead", "wait", "actually"]
+    write_confirmation(deployment, match="first_word")
+    assert config.load(base=deployment).hash != exact.hash
+
+
+def write_top(deployment, key: str, value, section: str | None = None) -> None:
+    path = deployment / "deployment.yaml"
+    data = yaml.safe_load(path.read_text())
+    node = data[section] if section else data
+    if value is None:
+        del node[key]
+    else:
+        node[key] = value
+    path.write_text(yaml.safe_dump(data))
+
+
+@pytest.mark.parametrize("value", [None, "claude-haiku-5-5", ["claude-unknown-1"], [7], [""]])
+def test_bad_forced_tool_models_are_refused(deployment, value):
+    write_top(deployment, "forced_tool_models", value)
+    with pytest.raises(OverrideError) as e:
+        config.load(base=deployment)
+    assert (e.value.error, e.value.key) == ("bad_setting", "forced_tool_models")
+
+
+@pytest.mark.parametrize("value", [None, -1, 4, True, "1", 1.0])
+def test_bad_unforced_tool_retries_are_refused(deployment, value):
+    write_top(deployment, "unforced_tool_retries", value, section="provider")
+    with pytest.raises(OverrideError) as e:
+        config.load(base=deployment)
+    assert (e.value.error, e.value.key) == ("bad_setting", "provider.unforced_tool_retries")
+
+
+def test_an_empty_forced_list_and_zero_retries_load(deployment):
+    write_top(deployment, "forced_tool_models", [])
+    write_top(deployment, "unforced_tool_retries", 0, section="provider")
+    cfg = config.load(base=deployment)
+    assert cfg["forced_tool_models"] == [] and cfg["provider"]["unforced_tool_retries"] == 0
+
+
+@pytest.mark.parametrize("override,key", [
+    ({"forced_tool_models": ["claude-sonnet-5-5"]}, "forced_tool_models"),
+    ({"forced_tool_models": []}, "forced_tool_models"),
+    ({"provider": {"unforced_tool_retries": 0}}, "provider.unforced_tool_retries"),
+])
+def test_forced_tool_settings_cannot_be_overridden(deployment, override, key):
     with pytest.raises(OverrideError) as e:
         config.load(override, base=deployment)
     assert (e.value.error, e.value.key) == ("override_not_allowed", key)
@@ -209,7 +297,9 @@ def test_shipped_config(deployment):
         "simulator": {"id": "claude-haiku-5-5", "max_tokens": 512},
         "judge": {"id": "claude-sonnet-5-5", "max_tokens": 1024},
     }
-    assert data["provider"] == {"timeout_s": 30, "max_attempts": 3, "backoff_s": 0.5, "backoff_max_s": 8}
+    assert data["provider"] == {"timeout_s": 30, "max_attempts": 3, "backoff_s": 0.5, "backoff_max_s": 8,
+                                "unforced_tool_retries": 1}
+    assert data["forced_tool_models"] == ["claude-haiku-5-5"]
     assert data["messages"] == {"no_results": "no relevant documents"}
     assert data["prompts"] == SHIPPED_PROMPTS
     assert "tools" not in data and "confirm_classifier" not in data["models"]
@@ -376,3 +466,46 @@ def test_a_deployment_without_simulator_input_is_refused(deployment):
 def test_a_stored_config_is_not_revalidated(deployment):
     data = {**config.load().data, "max_turns": 0}
     assert config.from_stored(data).data["max_turns"] == 0
+
+
+# Phase 6 variants
+
+@pytest.mark.parametrize("variant,says", [("escalation-when-not", "Anger or frustration"),
+                                          ("escalation-ask-first", "offer a person first")])
+def test_the_escalation_variants_load_as_overrides(deployment, variant, says):
+    base = config.load(base=deployment)
+    cfg = config.load({"prompts": {"escalation": f"prompts/{variant}.md"}}, base=deployment)
+    assert cfg.hash != base.hash
+    system = prompts.system_prompt(cfg)
+    assert says in system and "- legal threat (reason: legal_threat)" in system
+    assert "has failed 2 times" in system and "{" not in system
+
+
+def test_the_tools_variant_changes_only_descriptions(deployment):
+    def strip(tools: list[dict]) -> list[dict]:
+        return [{"name": t["name"], "input_schema": t["input_schema"]} for t in tools]
+
+    shipped = yaml.safe_load((deployment / "prompts" / "tools.yaml").read_text())
+    variant = yaml.safe_load((deployment / "prompts" / "tools-when-not.yaml").read_text())
+    assert strip(variant) == strip(shipped)
+    assert all(v["description"] != s["description"] and v["description"].startswith(s["description"])
+               for v, s in zip(variant, shipped))
+    assert all(set(t) == {"name", "description", "input_schema"} for t in variant)
+    cfg = config.load({"prompts": {"tools": "prompts/tools-when-not.yaml"}}, base=deployment)
+    assert cfg.hash != config.load(base=deployment).hash
+
+
+ROOT = config.DEPLOYMENTS.parent
+EXPERIMENTS = sorted((ROOT / "eval" / "experiments").glob("*.yaml"))
+
+
+@pytest.mark.parametrize("path", EXPERIMENTS, ids=[p.stem for p in EXPERIMENTS])
+def test_every_experiment_file_loads(path):
+    data = yaml.safe_load(path.read_text())
+    assert data["name"] == path.stem and data["repeats"] == 3
+    config.load(data["overrides"] or None)
+    if path.stem.startswith("exp1-"):
+        assert data["scenarios"] == sorted(p.stem for p in (ROOT / "eval" / "scenarios").glob("*.yaml")
+                                           if p.stem.startswith(("billing-", "trouble-")))
+    else:
+        assert data["scenarios"] == "all"

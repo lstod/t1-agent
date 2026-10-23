@@ -1,0 +1,6 @@
+# Plan-change "after": the committed config with plan_confirmation.match: first_word. Also the
+# shared "before" arm for experiments 2, 3 and 4.
+name: plan-change-after
+overrides: {}
+repeats: 3
+scenarios: all

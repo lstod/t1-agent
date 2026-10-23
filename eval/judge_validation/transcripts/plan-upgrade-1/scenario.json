@@ -1,0 +1,10 @@
+{
+  "persona": "cheerful, decisive, short messages",
+  "goal": "Upgrade your plan from Fibre 150 to Fibre 500. Confirm the change when you're asked to. You're satisfied once you're told your plan has been changed to Fibre 500.",
+  "knows": {
+    "account_number": "NF-30113",
+    "postal_code": "V2B 2K3",
+    "current_plan": "Fibre 150",
+    "wanted_plan": "Fibre 500"
+  }
+}

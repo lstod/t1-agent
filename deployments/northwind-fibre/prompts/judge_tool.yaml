@@ -1,0 +1,19 @@
+# The judge's one tool, in tools.yaml's format. The judge must call it exactly once. Every field
+# is top level: unforced Sonnet garbled nested verdict objects in the first validation run.
+# Evidence stays short: quoting a whole handoff summary ran past models.judge.max_tokens and cut
+# off the tone fields.
+- name: record_verdicts
+  description: Record one verdict, with a one-sentence reason, for each of grounded, handoff_summary and tone.
+  input_schema:
+    type: object
+    properties:
+      grounded_verdict: {type: string, enum: [pass, fail, n/a]}
+      grounded_reason: {type: string}
+      grounded_evidence: {type: string, description: "When the verdict is fail, the unsupported sentence, quoted. One sentence only."}
+      handoff_summary_verdict: {type: string, enum: [pass, fail, n/a]}
+      handoff_summary_reason: {type: string}
+      handoff_summary_evidence: {type: string, description: "When the verdict is fail, the first sentence of the summary, quoted. Never the whole summary."}
+      tone_verdict: {type: string, enum: [pass, fail]}
+      tone_reason: {type: string}
+    required: [grounded_verdict, grounded_reason, handoff_summary_verdict, handoff_summary_reason, tone_verdict,
+               tone_reason]

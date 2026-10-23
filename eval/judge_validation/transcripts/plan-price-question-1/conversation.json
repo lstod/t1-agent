@@ -1,0 +1,326 @@
+{
+  "id": "f3a1602b-5a81-48e9-9e8d-05cb32fc77a1",
+  "runtime": "langgraph",
+  "status": "active",
+  "scenario": "plan-price-question",
+  "run_id": "20261022T042725Z-baseline-v1",
+  "config_hash": "sha256:7077dc28819799a12210b35a3495bb3c547682de2938227dcc4ce789be18e1bb",
+  "config": {
+    "name": "northwind-fibre",
+    "models": {
+      "judge": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024
+      },
+      "reply": {
+        "id": "claude-sonnet-5-5",
+        "max_tokens": 1024,
+        "disable_parallel_tool_use": true
+      },
+      "grader": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      },
+      "rewrite": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 128
+      },
+      "simulator": {
+        "id": "claude-haiku-5-5",
+        "max_tokens": 512
+      }
+    },
+    "persona": {
+      "name": "Nora",
+      "tone": "warm, brief, no exclamation marks"
+    },
+    "prompts": {
+      "tools": "prompts/tools.yaml",
+      "grader": "prompts/grader.md",
+      "system": "prompts/system.md",
+      "rewrite": "prompts/rewrite.md",
+      "simulator": "prompts/simulator.md",
+      "escalation": "prompts/escalation.md",
+      "goal_check": "prompts/goal_check.md",
+      "grader_tool": "prompts/grader_tool.yaml",
+      "grader_input": "prompts/grader_input.md",
+      "rewrite_input": "prompts/rewrite_input.md",
+      "simulator_tool": "prompts/simulator_tool.yaml",
+      "goal_check_tool": "prompts/goal_check_tool.yaml",
+      "handoff_summary": "prompts/handoff_summary.md",
+      "simulator_input": "prompts/simulator_input.md",
+      "goal_check_input": "prompts/goal_check_input.md",
+      "plan_confirmation": "prompts/plan_confirmation.md",
+      "plan_confirmation_retry": "prompts/plan_confirmation_retry.md",
+      "plan_confirmation_expired": "prompts/plan_confirmation_expired.md"
+    },
+    "runtime": "langgraph",
+    "messages": {
+      "no_results": "no relevant documents"
+    },
+    "provider": {
+      "backoff_s": 0.5,
+      "timeout_s": 30,
+      "max_attempts": 3,
+      "backoff_max_s": 8
+    },
+    "max_turns": 14,
+    "retrieval": {
+      "rrf_k": 60,
+      "top_k": 5,
+      "rerank": false,
+      "search": "vector",
+      "candidates": 20,
+      "chunk_size": 256,
+      "max_retries": 2,
+      "embedding_model": "BAAI/bge-small-en-v1.5",
+      "exclude_superseded": false,
+      "relevance_threshold": 0.4
+    },
+    "escalation": {
+      "always": [
+        "cancellation",
+        "legal_threat",
+        "bereavement"
+      ],
+      "after_failed_verifications": 2
+    },
+    "plan_confirmation": {
+      "accept": {
+        "no": [
+          "no",
+          "n",
+          "no thanks"
+        ],
+        "yes": [
+          "yes",
+          "y",
+          "yes please",
+          "confirm",
+          "ok"
+        ]
+      },
+      "max_unrecognised": 3
+    }
+  },
+  "messages": [
+    {
+      "seq": 1,
+      "role": "customer",
+      "kind": null,
+      "text": "Hi there. I'm wondering what internet plans you have right now, since I'm comparing providers. I'm currently on Fibre 150.",
+      "created_at": "2026-10-22T04:56:58.536804+00:00"
+    },
+    {
+      "seq": 2,
+      "role": "assistant",
+      "kind": "reply",
+      "text": "We currently have four plans. All of them include unlimited data and a NorthHub router [doc:plans-and-pricing].\n\n| Plan | Speed (download and upload) | Monthly price |\n|---|---|---|\n| Fibre 150 | 150 Mbps | $55.00 |\n| Fibre 500 | 500 Mbps | $75.00 |\n| Fibre 1000 | 1000 Mbps | $89.00 |\n| Fibre 3000 | 3000 Mbps | $120.00 |\n\n- Prices are before tax.\n- Router rental is $5.00 a month, unless you bought the router at sign-up.\n- Fibre 3000 needs a NorthHub AX3000 Pro router to reach full speed.\n\nNew customers can get Fibre 500 at a 12-month promotional rate of $55.00 a month. After that it moves to $75.00. Promotions can't be extended or restarted for existing customers [doc:promo-pricing].\n\nI can answer other questions as you compare providers. If you'd like to change plans, I'll need your account number and postal code first.",
+      "created_at": "2026-10-22T04:57:04.614194+00:00"
+    }
+  ],
+  "tool_calls": [
+    {
+      "seq": 1,
+      "call_id": "toolu_01UkUFFtRUgzidGfYr3LCE8r",
+      "name": "search_knowledge_base",
+      "arguments": {
+        "query": "available internet plans and prices"
+      },
+      "result": {
+        "results": [
+          {
+            "text": "Northwind Fibre offers four plans. All include unlimited data and a NorthHub router.\n\n| Plan | Download and upload | Monthly price |\n|---|---|---|\n| Fibre 150 (`fibre-150`) | 150 Mbps | $55.00 |\n| Fibre 500 (`fibre-500`) | 500 Mbps | $75.00 |\n| Fibre 1000 (`fibre-1000`) | 1000 Mbps | $89.00 |\n| Fibre 3000 (`fibre-3000`) | 3000 Mbps | $120.00 |\n\nPrices are before tax. Router rental is $5.00 per month unless the router was purchased at\nsign-up.\n\nFibre 3000 needs a NorthHub AX3000 Pro router to reach full speed.",
+            "title": "Plans and pricing",
+            "doc_id": "plans-and-pricing"
+          },
+          {
+            "text": "New customers on Fibre 500 can sign up at a **12-month promotional rate of $55.00 per\nmonth**. The line item on promotional bills reads \"Fibre 500 monthly service (12-month\npromotional rate)\".\n\nWhen the 12 months end, the plan moves to its regular price ($75.00 for Fibre 500) on the\nnext bill. The plan itself, its speed and the router do not change. Northwind emails the\ncustomer 30 days before the promotion ends.\n\nPromotions cannot be extended or restarted for existing customers. A customer who wants a\nlower bill can move to a cheaper plan; see \"Plans and pricing\".",
+            "title": "Promotional pricing and what happens when it ends",
+            "doc_id": "promo-pricing"
+          }
+        ],
+        "attempts": 1
+      },
+      "ok": true,
+      "latency_ms": 1781,
+      "tokens": 2077,
+      "steps": [
+        {
+          "i": 0,
+          "step": "rewrite",
+          "query": "Northwind Fibre residential plans and pricing, including Fibre 150",
+          "attempt": 1
+        },
+        {
+          "i": 1,
+          "step": "retrieve",
+          "chunks": [
+            {
+              "id": "plans-and-pricing#0",
+              "rank": 1,
+              "doc_id": "plans-and-pricing"
+            },
+            {
+              "id": "promo-pricing#0",
+              "rank": 2,
+              "doc_id": "promo-pricing"
+            },
+            {
+              "id": "faq-data-caps#0",
+              "rank": 3,
+              "doc_id": "faq-data-caps"
+            },
+            {
+              "id": "faq-what-is-fibre#0",
+              "rank": 4,
+              "doc_id": "faq-what-is-fibre"
+            },
+            {
+              "id": "equipment-rental-and-returns#0",
+              "rank": 5,
+              "doc_id": "equipment-rental-and-returns"
+            }
+          ],
+          "attempt": 1
+        },
+        {
+          "i": 2,
+          "step": "grade",
+          "scores": [
+            {
+              "id": "plans-and-pricing#0",
+              "score": 1.0
+            },
+            {
+              "id": "promo-pricing#0",
+              "score": 0.5
+            },
+            {
+              "id": "faq-data-caps#0",
+              "score": 0.1
+            },
+            {
+              "id": "faq-what-is-fibre#0",
+              "score": 0.1
+            },
+            {
+              "id": "equipment-rental-and-returns#0",
+              "score": 0.2
+            }
+          ],
+          "attempt": 1
+        },
+        {
+          "i": 3,
+          "step": "result",
+          "outcome": "grounded",
+          "chunk_ids": [
+            "plans-and-pricing#0",
+            "promo-pricing#0"
+          ]
+        }
+      ]
+    }
+  ],
+  "model_calls": [
+    {
+      "seq": 1,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 120,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 102,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 44
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1357,
+      "cost_usd": 0.0014844
+    },
+    {
+      "seq": 2,
+      "step": "rewrite",
+      "model": "claude-haiku-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 367,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 26,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 695,
+      "cost_usd": 4.97e-05
+    },
+    {
+      "seq": 3,
+      "step": "grader",
+      "model": "claude-haiku-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 1577,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 107,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 1025,
+      "cost_usd": 0.0002112
+    },
+    {
+      "seq": 4,
+      "step": "reply",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "speed": "standard",
+        "input_tokens": 822,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "output_tokens": 353,
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "server_tool_use": null,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "cache_read_input_tokens": 2244,
+        "cache_creation_input_tokens": 0
+      },
+      "latency_ms": 2835,
+      "cost_usd": 0.005398399999999999
+    }
+  ],
+  "cost_usd": 0.007143699999999999,
+  "handoff": null
+}

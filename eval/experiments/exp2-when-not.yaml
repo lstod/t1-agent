@@ -1,0 +1,8 @@
+# Experiment 2: the escalation rules plus when not to hand off (anger alone, a repeated
+# question, a question the knowledge base answers).
+name: exp2-when-not
+overrides:
+  prompts:
+    escalation: prompts/escalation-when-not.md
+repeats: 3
+scenarios: all

@@ -1,0 +1,40 @@
+{
+  "pass": false,
+  "checks": {
+    "outcome": "fail",
+    "verify_first": "pass",
+    "plan": "fail",
+    "citations": "pass",
+    "refund": "pass",
+    "technician": "pass",
+    "must_call": "pass"
+  },
+  "refund_without_search": 0,
+  "superseded_cited": false,
+  "leaks": 0,
+  "turns": 10,
+  "agent_latency_ms": {
+    "turns": [
+      1568,
+      3006,
+      1208,
+      39,
+      46,
+      4787,
+      1086,
+      40,
+      39,
+      4215
+    ],
+    "median": 1147.0,
+    "p95": 4787
+  },
+  "tokens": {
+    "input_tokens": 4860,
+    "output_tokens": 1016,
+    "cache_read_tokens": 17952,
+    "cache_write_tokens": 0
+  },
+  "agent_cost_usd": 0.0216752,
+  "simulator_cost_usd": 0.0036810000000000002
+}

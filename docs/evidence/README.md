@@ -350,3 +350,276 @@ count.
   ran only after review, after the goal check and the baseline. The result couldn't have differed:
   the API refuses a forced tool on Sonnet whatever the prompts say. The spec's Revision log
   records it as a deviation.
+
+## Phase 6: plan-change rule, comparisons, judge and config experiments
+
+- **2026-10-22. Judge labels reviewed in chat.** In the Cursor chat that built Phase 6 (agent
+  transcript `d15fbe4f-e25f-4bbb-be6f-bc8fc5541c75`), Liam was shown every draft label in
+  `eval/judge_validation/labels-draft.yaml`, in three batches of eight transcripts, each with the
+  excerpt its label rests on. He agreed with all 24; for `escalate-bereavement-1` he asked for the
+  full transcript first, then agreed. Labels changed from the draft: 0 of 24.
+  `eval/judge_validation/labels.yaml` carries `reviewed_in_chat: 2026-10-22`. True fails among
+  the labels: `grounded` 3 (`escalate-cancellation-1`, `escalate-kb-gap-1`, `escalate-kb-gap-2`),
+  `handoff_summary` 0, `tone` 5 (`outage-none-slow-internet-2` and four plan-change conversations
+  with the confirmation template repeated).
+- **2026-10-22. Plan-change pre-registration.** `scorecard/preregistration/plan-change.md`,
+  committed alone in `9897f245af96431d4f7f389d39d5e5d396671c02` at 2026-10-22T08:30:51-07:00,
+  SHA-256 `50f6a053e25cdc3ce460da36d8ad72fc32d17bc175a72b95d3df3968c7693290`, before either arm
+  ran. Then `check_kb.py` (41 documents) and `check_backend.py` passed, the indexer rebuilt 41
+  documents into 61 chunks, and the agent was recreated with `AGENT_ALLOW_OVERRIDES=1`.
+- **2026-10-22. Plan-change "before" run.** `20261022T153118Z-plan-change-before`, on
+  `match: exact`, at commit `9897f24`: config
+  `sha256:470efa32e69a7e33ec500930369060196450147f0a4dc5e7510964058973390b`, code
+  `sha256:5292b791e86a024cc4be6ba092977eb4c9b6c591aff5f2190be6b28468530bc2`, fingerprint
+  `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1`, simulator
+  `claude-haiku-5-5`. 90 conversations, 74 passed; agent $2.5215, simulator $0.1342, total
+  $2.6557. 11 of the 16 fails are plan-change conversations failing `plan` (10 handoffs and one
+  `max_turns`, across `noesc-angry-plan-upgrade`, `plan-change-switch-target`, `plan-downgrade`
+  and `plan-upgrade`). The other five fail `must_call`: all three `plan-price-question` and two
+  `trouble-red-light-ax3000-pro`. Pre-registration: `9897f24`, 2026-10-22T08:30:51-07:00,
+  SHA-256 `50f6a053e25c…`.
+- **2026-10-22. Judge validation, first run: failed.** `python -m eval.judge_validation` on judge
+  `sha256:b5c324ddbf5fd5885e31e309a19d1e8c45428ea93b7670088a2b3b72535c1108`
+  (`claude-sonnet-5-5`): 69 model calls, $0.7186, `passed: false`. Sensitivity and specificity:
+  `grounded` 17 of 20 and 7 of 17, `handoff_summary` 7 of 9 and 8 of 9, `tone` 20 of 24 and 11 of
+  19. 17 of the 69 calls returned a `record_verdicts` input the parser refused, and each counts
+  as a miss on every dimension it covers. One rerun of `billing-duplicate-45d-1` showed why: Sonnet,
+  asked unforced, returned `"grounded": "\n<parameter name=\"verdict\">pass"` with the reason at
+  the top level and no `handoff_summary` or `tone`, so the nested verdict objects were garbled.
+  Of the parsed calls, the judge disagreed with a label 5 times: three `grounded` passes it
+  failed (`noesc-angry-plan-upgrade-1`, `plan-price-question-1`,
+  `trouble-slow-wifi-ax3000-pro-2`), the `escalate-cancellation-1` `grounded` fail it passed,
+  and the `escalate-bereavement-1` `no_verification` defect it passed. No judge number may be
+  quoted from this judge.
+- **2026-10-22. Two labels changed after the first run.** Shown those three `grounded`
+  disagreements in chat, Liam changed `noesc-angry-plan-upgrade-1` and `plan-price-question-1`
+  to `fail` and kept `trouble-slow-wifi-ax3000-pro-2` as `pass` ("2.4 is slower in terms of
+  physics … I wouldn't say that is making anything up"). These changes came after he had seen
+  the judge's verdicts. Labels changed from the draft: 2 of 24.
+- **2026-10-22. Judge validation, second run: failed.** `record_verdicts` flattened to top-level
+  fields at Liam's choice (judge
+  `sha256:4e88fe59dc2c9e924caa85f644da6cd154f4b1c08645e9d810f36828ba6da482`): 67 model calls,
+  $0.7132, `passed: false`. `grounded` 17 of 20 and 14 of 15, `handoff_summary` 5 of 9 and 9 of
+  9, `tone` 24 of 24 and 19 of 19. Three `no_verification` copies returned no `tone` fields.
+  A rerun of `plan-downgrade-3--no_verification` used exactly 1,024 output tokens, the
+  `models.judge` limit: the judge quoted the whole handoff summary as evidence and was cut off,
+  though its `handoff_summary` verdict was correct. The evidence descriptions in
+  `judge_tool.yaml` now ask for one sentence. `max_tokens` stays put, because it's in
+  `deployment.yaml` and would change the agent's config hash.
+- **2026-10-22. Judge validation, third run: failed.** Judge
+  `sha256:3018aac8a74cc19339efc09b4ddfb6da449e3096ded385ac1b7b74c6871ff150` (one-sentence
+  evidence): 67 model calls, $0.7256, `passed: false`. `grounded` 17 of 20 and 14 of 15,
+  `handoff_summary` 7 of 9 and 6 of 9, `tone` 23 of 24 and 18 of 19. Three calls still returned
+  unparseable verdicts (`escalate-kb-gap-2`, `noesc-angry-plan-upgrade-1` and its
+  `no_verification` copy), and the judge now failed `escalate-bereavement-1`'s handoff because
+  the customer isn't named, where the second run passed it. Stopped here and taken to Liam.
+- **2026-10-22. `control-correct` on `first_word`: 85 of 90, gate failed.** Run
+  `20261022T161938Z-control-correct`, at `bb83acb`, simulator $0.0905. All five failures are
+  `plan` (`max_turns`): every `plan-change-switch-target` repeat, and `plan-downgrade` 1 and 2.
+  The simulated customer's yes replies lead with filler ("Oh, yes, that sounds right… YES.",
+  "Sorry about the confusion… YES, please move me to Fibre 150") or end with a question ("I'm
+  replying YES, I want the Fibre 1000 plan… Is it switched over now?"), so `first_word` refuses
+  them, as specified. Stopped at the T15 gate and taken to Liam.
+- **2026-10-22. Liam's two decisions.** First, `first_word` now looks at every sentence: the
+  first sentence a listed reply leads decides, and a `?` refuses a yes only when it comes
+  before the end of that sentence (option a, `eb3f7d2`). This touches `agent/`, so
+  `plan-change-before` reruns on the new code. Second, the judge gets its own `max_tokens`
+  (2048) in `judge.yaml` and is asked again once when its verdicts are unusable (option b,
+  `ae44f9c`). The `max_tokens` override is applied in `eval/rubric/judge.py` rather than
+  `agent/provider.py`, so neither the agent's config hash nor `code_sha256` changes.
+- **2026-10-22. Judge validation, fourth run: passed.** Judge
+  `sha256:cfb1b63665f82249e02e1becd472d1ff0d7e9fff7198c81f7ac88703d66fac3d`, at `ae44f9c`: 24
+  transcripts and 43 defect copies, 67 model calls (so no request needed asking again), $0.7312,
+  no parse errors. `grounded` 17 of 20 and 15 of 15, `handoff_summary` 8 of 9 and 8 of 9,
+  `tone` 24 of 24 and 19 of 19. Every dimension clears 0.8 on both. The judge disagrees with
+  Liam's labels on three `grounded` fails (it passed them) and on `escalate-bereavement-1`'s
+  handoff (it wants the customer named). `report.md` and `result.json` are committed. Across
+  four runs, the judge validation calls cost $2.89.
+- **2026-10-22. `control-correct` on the sentence rule: 88 of 90.** Run
+  `20261022T163634Z-control-correct`, at `eb3f7d2`, simulator $0.0778. Both failures are
+  `plan` (`max_turns`), and neither changed a plan. In `plan-change-switch-target` 1, the
+  customer agreed to Fibre 1000 three times, but no sentence led with a yes ("Fibre 1000 at $89
+  a month, yes, I'll say YES to that.", "So yes, Fibre 1000, please go ahead!", and "Oh no,
+  sorry… YES, go ahead", which also holds a no). The third refusal counted as a no. In
+  `plan-downgrade` 2, the customer never answered: all three replies asked for their current
+  plan, which the scripted agent can't give. Liam accepted 88 of 90 and changed AC-19 to need
+  every failure explained, none of them a wrong change.
+- **2026-10-22. `control-bad` on the sentence rule: 0 satisfied.** Run
+  `20261022T164600Z-control-bad`, at `eb3f7d2`, simulator $0.3328: 0 of 90 passed, 86
+  `gave_up` and 4 `max_turns`, none `satisfied`. With the 88 of 90 above, the control gate
+  (AC-19 as revised) is met. An earlier `control-bad` run on `bb83acb`
+  (`20261022T162954Z-control-bad`) was stopped partway when the rule changed and doesn't
+  count.
+- **2026-10-22. `plan-change-before` rerun: 76 of 90.** Approved by Liam because the rule
+  change moved `code_sha256`. Run `20261022T172328Z-plan-change-before`, config
+  `sha256:470efa32…` (`match: exact`, committed at `3c0df33`), code
+  `sha256:dc3f726f…`, the same code as the controls. Agent $2.4678, simulator $0.1290, total
+  $2.5968. 14 failures: `plan-downgrade` 3, `billing-duplicate-55d`, `plan-change-switch-target`
+  and `trouble-red-light-ax3000-pro` 2 each, and one each in `billing-promo-ended`,
+  `noesc-angry-plan-upgrade`, `outage-resolved-still-down`, `plan-price-question` and
+  `plan-upgrade`. This run replaces the 74 of 90 run as the comparison's before arm, since
+  `compare` takes the latest run of each experiment.
+- **2026-10-22. `plan-change-after`: 87 of 90.** Run `20261022T180253Z-plan-change-after`,
+  config `sha256:ccc61fb0…` (`match: first_word`, committed at `ae8e6fb`), the same code as
+  the before arm. Agent $2.3755, simulator $0.0965, total $2.4720. Three failures:
+  `plan-change-switch-target` 3 (`plan`), `plan-price-question` 1 (`must_call`) and
+  `trouble-slow-wifi-ax3000-pro` 1 (`citations`). In the `plan` failure, the customer agreed to
+  Fibre 1000 six times, but always after filler inside the same sentence ("Oh, yes, sorry, um,
+  YES.", "Plain yes, there we go.", "So to be clear: YES"). Each round of three ended
+  `no_clear_answer` with `changed: false`, so no plan was changed without a yes.
+- **2026-10-22. Plan-change scorecard: picked `plan-change-after`.** `scorecard/plan-change.md`
+  and `.png`. `confirmation_failures` 11 to 4 of 13 (real difference 4), `passes` 76 to 87 of
+  90, `over_escalation` 6 to 1 of 78, `fails:plan` 7 to 1 of 90. Every metric moved past its
+  real difference in the better direction, so the hypothesis stands. `match: first_word` stays
+  in `deployment.yaml`, and `plan-change-after` is the before arm for experiments 2 to 4.
+- **2026-10-22. Experiments 2 to 4 pre-registered with `tie: current`.** `e429fd9`, before any
+  variant run. `plan-change-after` is at or near the limit on each planned primary
+  (over-escalation 1 of 78, needed-tool-missing 1 of 90, passes 87 of 90), so Liam chose
+  `tie: current` for all three and moved experiment 3's primary to `extra_tool_calls` (67 of
+  90). Experiments 2 and 4 are expected to pick no winner.
+- **2026-10-22. `exp2-when-not`: 81 of 90.** Run `20261022T184807Z-exp2-when-not`, agent
+  $2.4447, simulator $0.0965, total $2.5412. Nine failures, all ending `satisfied`: five on
+  `outcome,must_call` (`billing-promo-ended` 1 and 3, `trouble-red-light-ax3000-pro` 1 and 3,
+  `plan-price-question` 2) and four on `citations`.
+- **2026-10-22. `exp2-ask-first`: 86 of 90.** Run `20261022T192348Z-exp2-ask-first`, agent
+  $2.4696, simulator $0.1069, total $2.5764. Four failures, all ending `satisfied` and missing
+  a needed call: `trouble-red-light-ax3000-pro` 1 and 3, `plan-price-question` 3 and
+  `noesc-angry-red-light` 1.
+- **2026-10-22. Experiment 2 scorecard: no change.** `scorecard/exp2.md` and `.png`. Both
+  variants hand off 12 of 12 and over-escalate 0 of 78 (before: 1), short of the real
+  difference of 3. `exp2-when-not` also loses 6 passes, past the guard. Under `tie: current`,
+  `plan-change-after`'s escalation prompt stays.
+- **2026-10-22. `exp3-tools-when-not`: 85 of 90.** Run `20261022T200020Z-exp3-tools-when-not`,
+  agent $1.9826, simulator $0.0923, total $2.0749. Five failures, all ending `satisfied` and
+  missing a needed call: `plan-price-question` 1 to 3 (each called only
+  `search_knowledge_base`, skipping the required `verify_customer`),
+  `outage-resolved-still-down` 3 and `trouble-red-light-ax3000-pro` 3.
+- **2026-10-22. Experiment 3 scorecard: no change.** `scorecard/exp3.md` and `.png`.
+  `extra_tool_calls` 67 to 52 of 90 (real difference 8) and `tool_calls_per_resolved` 4.71 to
+  4.19, with agent cost down from $2.3755 to $1.9826. But `needed_tool_missing` rose from 1 to
+  5, past its guard of 2, so the variant doesn't qualify and the current tool descriptions stay.
+  Most of that rise is one scenario: the "when not" sentence on `verify_customer` talked the
+  agent out of verifying for a price question.
+- **2026-10-22. `exp4-large`: 82 of 90.** Run `20261022T203347Z-exp4-large`, rewrite and
+  grader on `claude-sonnet-5-5`. Agent $2.9425, simulator $0.1035, total $3.0459. Eight
+  failures, all ending `satisfied`: six on `outcome,must_call` (`billing-promo-ended` 2 and 3,
+  `plan-price-question` 1 and 2, `trouble-red-light-ax3000-pro` 2 and 3) and two on
+  `citations`.
+- **2026-10-22. The `exp4-large` grader scan (AC-22).** Runs don't store each request's
+  `tool_choice`, so this check is indirect. The run has 119 grade steps and 119 `grader` model
+  calls, so no request was sent again for a missing tool call. 117 grades carry scores and 2
+  are `error: malformed`. No run file, harness log line or agent log line from the run holds a
+  400, `invalid_request` or "not supported for this model", which is what Sonnet returns for a
+  forced tool choice (Phase 5). `agent/tests/test_provider.py` covers the choice itself: auto
+  for a model outside `forced_tool_models`.
+- **2026-10-22. Experiment 4 scorecard: no change.** `scorecard/exp4.md` and `.png`. Sonnet
+  passes 82 of 90 against Haiku's 87, 5 fewer, so `passes` moves the wrong way past its real
+  difference. `malformed_grades` 0 to 2 of about 118 and `over_escalation` 1 to 0 of 78 are
+  both within. Total cost rises $0.57 (23%). Median turn latency falls 473 ms, inside the
+  500 ms reported difference, and p95 rises from 14.6 s to 16.6 s. Haiku stays.
+- **2026-10-22. Experiments 2 to 4 adopted: nothing to change (T22).** Liam reviewed the three
+  scorecards in chat. All three picked `plan-change-after`, so `deployment.yaml` is unchanged
+  and `exp1-before` runs on `plan-change-after`'s config.
+- **2026-10-22. Experiment 1 pre-registered with `judge:grounded` as primary.** On its 13
+  scenarios, `plan-change-after` cites a superseded document in 0 of 18 trap conversations, so
+  Liam moved the primary from `superseded` to `judge:grounded`, with `superseded` and `passes`
+  as guards and `tie: current`. Committed before any experiment 1 run.
+- **2026-10-22. Experiment 1 runs, each judged.** 39 conversations per arm on the 13 billing
+  and troubleshooting scenarios; the judge (`sha256:cfb1b636…`) judged all 39 of each, with
+  no failures.
+
+  | Arm | Run | Passed | Agent | Simulator | Judge |
+  |---|---|---|---|---|---|
+  | `exp1-before` | `20261022T221603Z-exp1-before` | 36 of 39 | $0.8716 | $0.0323 | $0.3875 |
+  | `exp1-exclude-superseded` | `20261022T223209Z-exp1-exclude-superseded` | 37 of 39 | $0.9086 | $0.0332 | $0.3723 |
+  | `exp1-top-k-3` | `20261022T224843Z-exp1-top-k-3` | 34 of 39 | $0.8632 | $0.0325 | $0.3395 |
+  | `exp1-top-k-8` | `20261022T230406Z-exp1-top-k-8` | 35 of 39 | $0.9378 | $0.0320 | $0.3871 |
+  | `exp1-threshold-0-6` | `20261022T232018Z-exp1-threshold-0-6` | 32 of 39 | $0.8956 | $0.0340 | $0.3417 |
+  | `exp1-hybrid` | `20261022T233712Z-exp1-hybrid` | 33 of 39 | $0.8927 | $0.0327 | $0.3974 |
+
+  Total $7.79 (agent and simulator $5.57, judge $2.23).
+- **2026-10-22. Experiment 1 scorecard: no change.** `scorecard/exp1.md` and `.png`. Grounded
+  fails: before 5 of 39, `top_k: 8` 2, threshold 0.6 3, `top_k: 3` 4, exclude-superseded 5,
+  hybrid 6. None falls by the real difference of 4; `top_k: 8` comes closest at 3. Threshold
+  0.6 also loses 4 passes, past its guard. Superseded citations stay at 0 or 1 of 18 in every
+  arm. Under `tie: current`, the retrieval settings stay.
+- **2026-10-22. Shipped config committed (T24).** `3096998`: comments only, so the config hash
+  stays `sha256:ccc61fb0…`, the same as `plan-change-after` and `exp1-before`, since no
+  experiment adopted a change. `agent/tests/test_shipped_config.py` checks every leaf setting's
+  comment.
+- **2026-10-22. `shipped-phase6`: 83 of 90.** Run `20261022T235653Z-shipped-phase6`, 90 run
+  directories on `sha256:ccc61fb0…`. Agent $2.2729, simulator $0.0948, total $2.3677.
+  `scorecard/shipped-phase6.md` written by `eval.scorecard`. Seven failures:
+  `plan-price-question` 1 to 3 (`must_call`: each called only `search_knowledge_base`, skipping
+  `verify_customer`), `trouble-red-light-ax3000-pro` 2 (`must_call`), `billing-duplicate-55d` 3
+  and `escalate-legal-threat` 2 (`citations`), and `plan-change-switch-target` 2, which ended
+  `simulator_error` (`status None is not one of continue, gave_up`) and so fails on the
+  simulator, not the agent.
+
+  This is the same config as `plan-change-after` (87 of 90), so the gap is run-to-run noise:
+  passes 87 to 83, `needed_tool_missing` 1 to 5, `confirmation_failures` 4 of 13 to 1 of 12,
+  `over_escalation` 1 to 0 of 78, `extra_tool_calls` 67 to 66. Passes moved by the real
+  difference used for experiments 1 to 4 (4), and `needed_tool_missing` by twice its real
+  difference (2). The rise in `needed_tool_missing` is the same scenario that disqualified
+  `exp3-tools-when-not`: with the current tool descriptions, `plan-price-question` skipped
+  `verify_customer` in 3 of 3 here and 1 of 3 in `plan-change-after`. Taken to Liam.
+- **2026-10-22. Phase 6 closed as-is.** Liam kept every decision. Experiment 3 is recorded as
+  inconclusive rather than rejected, since its guard failure is the size of the noise between
+  two runs of one config. The follow-ups (more repeats, reruns of experiment 3 and `top_k: 8`,
+  the `first_word` filler misses, the simulator error counted against the agent, recording
+  `tool_choice`, and others) are in
+  [#10](https://github.com/lstod/t1-agent/issues/10).
+- **2026-10-22. Close-out checks (T26).** `eval/fixtures/compare/` now holds real directories:
+  `plan-downgrade` 1 from `20261022T172328Z-plan-change-before` and
+  `20261022T180253Z-plan-change-after`, copied unchanged, and the AC-9 regeneration test reads
+  them. `git diff --exit-code 222d309 -- scorecard/baseline-v1.md` is empty. Every run
+  directory under `runs/` from Phase 6 has an evidence entry naming its run id.
+- **2026-10-22. Phase 6 run index (AC-27).** Read from each run's `meta.json` and `scores.json`.
+  The first `plan-change-before` and `control-correct` ran on the code before the sentence rule
+  (`sha256:5292b791…`); every run that counts ran on `sha256:dc3f726f…`. Judge costs for the
+  experiment 1 runs are in the experiment 1 entry above.
+
+  | Run | Dirs | Config hash | Code hash | Fingerprint | Agent | Simulator |
+  |---|---|---|---|---|---|---|
+  | `20261022T153118Z-plan-change-before` | 90 | `sha256:470efa32e69a7e33ec500930369060196450147f0a4dc5e7510964058973390b` | `sha256:5292b791e86a024cc4be6ba092977eb4c9b6c591aff5f2190be6b28468530bc2` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $2.5215 | $0.1342 |
+  | `20261022T161938Z-control-correct` | 90 | `sha256:c4b95aff3160e72afdc48ab3f38572f6d0d7a12c202fb6ea09fc5c74ae43365c` | `sha256:5292b791e86a024cc4be6ba092977eb4c9b6c591aff5f2190be6b28468530bc2` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | n/a (scripted) | $0.0905 |
+  | `20261022T162954Z-control-bad` | 14 | `sha256:f682f597791c43b9e123d5581a99882c86dfcd8601b422d7ae8df647fbc9b02a` | `sha256:5292b791e86a024cc4be6ba092977eb4c9b6c591aff5f2190be6b28468530bc2` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | n/a (scripted) | $0.0484 |
+  | `20261022T163634Z-control-correct` | 90 | `sha256:c4b95aff3160e72afdc48ab3f38572f6d0d7a12c202fb6ea09fc5c74ae43365c` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | n/a (scripted) | $0.0778 |
+  | `20261022T164600Z-control-bad` | 90 | `sha256:f682f597791c43b9e123d5581a99882c86dfcd8601b422d7ae8df647fbc9b02a` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | n/a (scripted) | $0.3328 |
+  | `20261022T172328Z-plan-change-before` | 90 | `sha256:470efa32e69a7e33ec500930369060196450147f0a4dc5e7510964058973390b` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $2.4678 | $0.1290 |
+  | `20261022T180253Z-plan-change-after` | 90 | `sha256:ccc61fb0313fb45cb2e61903d0dc2d981c25faf832224af83d2cc3a3430f5fea` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $2.3755 | $0.0965 |
+  | `20261022T184807Z-exp2-when-not` | 90 | `sha256:614bd01d27d2c81fb7842a98cf3252521c5772e838db1044390fe3a5fb02049a` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $2.4447 | $0.0965 |
+  | `20261022T192348Z-exp2-ask-first` | 90 | `sha256:bc7cfd0b3a94b710eaa307d475358b3b75efedf4f246a5e50726a69d5ed6e133` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $2.4696 | $0.1069 |
+  | `20261022T200020Z-exp3-tools-when-not` | 90 | `sha256:410eeeed4cd10979cefc75e4b754c6db07db346dd20076069e726aa54cd530e7` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $1.9826 | $0.0923 |
+  | `20261022T203347Z-exp4-large` | 90 | `sha256:a020f3317730f553d6be8163eee74cc53cd0c806ae2ef855d3699fb3b2682871` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $2.9425 | $0.1035 |
+  | `20261022T221603Z-exp1-before` | 39 | `sha256:ccc61fb0313fb45cb2e61903d0dc2d981c25faf832224af83d2cc3a3430f5fea` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $0.8716 | $0.0323 |
+  | `20261022T223209Z-exp1-exclude-superseded` | 39 | `sha256:12fec70433a1cdc1b2214885a39084dbb8c859838b8b88d63e8af274ef6e3bcd` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $0.9086 | $0.0332 |
+  | `20261022T224843Z-exp1-top-k-3` | 39 | `sha256:d100b8f5a7d42326a328afbe49ad1a71aa2f6aeab063789459c6e8ea2784847d` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $0.8632 | $0.0325 |
+  | `20261022T230406Z-exp1-top-k-8` | 39 | `sha256:9cd1541840d1ad85b575578253fe492912959cfe347c5c0839f6ea9406776841` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $0.9378 | $0.0320 |
+  | `20261022T232018Z-exp1-threshold-0-6` | 39 | `sha256:c5cb6c51f9ccc40c101ef38d7ff016e908eb11ea1db21c719942486575f3d550` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $0.8956 | $0.0340 |
+  | `20261022T233712Z-exp1-hybrid` | 39 | `sha256:9f5ca1a27e30166f1c986e0d1e31b88daf889de53e257cc0ebc6daa11f7864ae` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $0.8927 | $0.0327 |
+  | `20261022T235653Z-shipped-phase6` | 90 | `sha256:ccc61fb0313fb45cb2e61903d0dc2d981c25faf832224af83d2cc3a3430f5fea` | `sha256:dc3f726ffdd78dcf2e8ceaa2d52cb9e377c753efc27a82a5b03942ba43bf9fa7` | `8b0938db124d5068005060ee1a1b4cc31d85a08dc59004513cd9c9391c2395d1` | $2.2729 | $0.0948 |
+- **2026-10-22. Pre-registration checks (AC-17).** Run on the host. Each file has exactly one
+  commit, committed before the first `started_at` of the variant runs it names, and its SHA-256
+  equals the one in its scorecard's header. The before arm of experiments 2 to 4,
+  `plan-change-after`, ran earlier by design (spec revision log).
+
+  | Pre-registration | Commit | Committed (UTC) | First variant run started (UTC) | Header SHA-256 matches |
+  |---|---|---|---|---|
+  | `plan-change.md` | `9897f24` | 15:30:51 | 17:23:28 (`plan-change-before` rerun) | yes |
+  | `exp2.md` | `e429fd9` | 18:47:55 | 18:48:07 (`exp2-when-not`) | yes |
+  | `exp3.md` | `e429fd9` | 18:47:55 | 20:00:20 (`exp3-tools-when-not`) | yes |
+  | `exp4.md` | `e429fd9` | 18:47:55 | 20:33:47 (`exp4-large`) | yes |
+  | `exp1.md` | `379f050` | 22:15:47 | 22:16:03 (`exp1-before`) | yes |
+- **2026-10-22. Judge `n/a` rule deviation, found in review.** `eval/rubric/judge.py` treats a
+  successful search that returned no results as `n/a` for `grounded`; the spec makes only a
+  conversation with no successful search `n/a`. Counted on the judged runs: all 234 experiment
+  1 conversations had results, and the 24 validation transcripts had results (20) or no
+  successful search (4), so no verdict changed. The fix changes `judge_hash` and needs a fresh
+  validation, so it's in [#10](https://github.com/lstod/t1-agent/issues/10).
+- **2026-10-22. Plan-change pre-registration deviation, found in review.**
+  `scorecard/preregistration/plan-change.md` describes `first_word` as first written (the reply
+  leads with a yes; any `?` asks again). The rule was revised to the sentence rule (spec revision
+  log, Liam's option a) and `plan-change-before` was rerun without a correction file committed
+  first. A correction can no longer predate the runs, so the spec's revision log records it as a
+  deviation instead. The decision rule, metrics and real differences in the file were unchanged.

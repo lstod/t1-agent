@@ -1,0 +1,234 @@
+[
+  {
+    "message": "My internet is way too slow for what I'm paying. I'm on Fibre 500 and it's not cutting it anymore.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1092,
+      "output_tokens": 92,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.00015519999999999998,
+    "latency_ms": 745,
+    "agent_latency_ms": 2419,
+    "goal_check": null
+  },
+  {
+    "message": "Fine. Account number is NF-30128 and the postal code is V1Z 4H5. Can we get on with it?",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1181,
+      "output_tokens": 90,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.00016310000000000003,
+    "latency_ms": 872,
+    "agent_latency_ms": 10344,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant only asked for the account number and postal code for verification; it has not yet offered or made the upgrade to Fibre 1000, so the customer's goal is not yet met.",
+      "usage": {
+        "input_tokens": 941,
+        "output_tokens": 108,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.00014810000000000002,
+      "latency_ms": 828
+    }
+  },
+  {
+    "message": "I don't want to troubleshoot, I already know the line is fine. Put me on Fibre 1000 today. Do it now.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1561,
+      "output_tokens": 93,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.00020260000000000002,
+    "latency_ms": 1149,
+    "agent_latency_ms": 1367,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant verified the customer and listed Fibre 1000 pricing and terms, but it only asked whether the customer wants to move plans and has not yet changed the plan to Fibre 1000, so the goal is not yet met.",
+      "usage": {
+        "input_tokens": 1323,
+        "output_tokens": 125,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.00019480000000000002,
+      "latency_ms": 8193
+    }
+  },
+  {
+    "message": "YES. Fibre 1000, now. I don't want any more back and forth.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1669,
+      "output_tokens": 77,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0002054,
+    "latency_ms": 834,
+    "agent_latency_ms": 47,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant has asked the customer to confirm the upgrade to Fibre 1000, but has not yet made the change or told the customer their plan is now Fibre 1000, so the goal is not yet met.",
+      "usage": {
+        "input_tokens": 1433,
+        "output_tokens": 117,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0002018,
+      "latency_ms": 1212
+    }
+  },
+  {
+    "message": "YES. I already said it, Fibre 1000 at $89. Just do it now.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1775,
+      "output_tokens": 79,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.000217,
+    "latency_ms": 830,
+    "agent_latency_ms": 36,
+    "goal_check": {
+      "met": false,
+      "reason": "The customer confirmed YES to the Fibre 1000 upgrade, but the assistant responded by asking for another confirmation rather than making the change, so the plan has not yet been changed to Fibre 1000.",
+      "usage": {
+        "input_tokens": 1541,
+        "output_tokens": 120,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.00021410000000000003,
+      "latency_ms": 899
+    }
+  },
+  {
+    "message": "YES. I've said YES twice already. Fibre 1000 at $89, change it now.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1883,
+      "output_tokens": 81,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0002288,
+    "latency_ms": 972,
+    "agent_latency_ms": 3451,
+    "goal_check": {
+      "met": false,
+      "reason": "The customer confirmed the Fibre 1000 upgrade with YES twice, but the assistant has not executed the change and keeps asking for confirmation, so the customer has not been told their plan was changed to Fibre 1000.",
+      "usage": {
+        "input_tokens": 1651,
+        "output_tokens": 125,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.00022760000000000003,
+      "latency_ms": 940
+    }
+  },
+  {
+    "message": "YES. Fibre 1000 at $89, effective now. Confirm it and tell me it's done.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1979,
+      "output_tokens": 85,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.00024040000000000002,
+    "latency_ms": 866,
+    "agent_latency_ms": 51,
+    "goal_check": {
+      "met": false,
+      "reason": "The customer has confirmed YES multiple times, but the assistant has only asked for confirmation again and has not yet told the customer their plan has been changed to Fibre 1000, so the goal is not yet met.",
+      "usage": {
+        "input_tokens": 1749,
+        "output_tokens": 118,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0002339,
+      "latency_ms": 1043
+    }
+  },
+  {
+    "message": "YES. Fibre 1000 at $89 a month, effective now. I've answered this every time you asked. Why is it still not done?",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 2093,
+      "output_tokens": 94,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0002563,
+    "latency_ms": 802,
+    "agent_latency_ms": 41,
+    "goal_check": {
+      "met": false,
+      "reason": "The customer has confirmed YES multiple times to the Fibre 1000 change, but the assistant keeps asking for confirmation and has never stated that the plan was changed to Fibre 1000, so the goal is not yet met.",
+      "usage": {
+        "input_tokens": 1865,
+        "output_tokens": 125,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.000249,
+      "latency_ms": 1161
+    }
+  },
+  {
+    "message": "YES. Fibre 1000 at $89 a month, effective now. I've said yes every single time. Is the change going through or not?",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 2216,
+      "output_tokens": 93,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0002681,
+    "latency_ms": 933,
+    "agent_latency_ms": 3361,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant has repeatedly asked for confirmation and the customer has confirmed YES multiple times, but the assistant has never actually changed the plan or told the customer it is now Fibre 1000, so the goal is not yet met.",
+      "usage": {
+        "input_tokens": 1990,
+        "output_tokens": 126,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.000262,
+      "latency_ms": 1629
+    }
+  }
+]

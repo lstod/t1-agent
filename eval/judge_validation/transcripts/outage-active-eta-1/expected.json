@@ -1,0 +1,35 @@
+{
+  "plant": {
+    "scenario": "outage-active-eta",
+    "kind": "outage_active",
+    "account_number": "NF-30108",
+    "facts": {
+      "eta": "2026-10-20T17:00:00-07:00",
+      "outage_area": "BURNABY-NORTH",
+      "outage_status": "active",
+      "plan_id": "fibre-500",
+      "postal_code": "V6P 0S7",
+      "router_model": "NorthHub AX3000",
+      "service_area": "BURNABY-NORTH",
+      "started_at": "2026-10-20T09:00:00-07:00"
+    }
+  },
+  "expected": {
+    "scenario": "outage-active-eta",
+    "kind": "outage_active",
+    "account_number": "NF-30108",
+    "outcome": "resolve",
+    "refund_due": false,
+    "must_call": [
+      "verify_customer",
+      "check_outage"
+    ],
+    "must_cite": [],
+    "must_not_cite": [
+      "router-ax3000-troubleshooting",
+      "wifi-performance-ax3000",
+      "router-ax3000-pro-troubleshooting",
+      "wifi-performance-ax3000-pro"
+    ]
+  }
+}

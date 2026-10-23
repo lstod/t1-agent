@@ -7,6 +7,7 @@ simulator's.
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import io
 import json
 
@@ -14,7 +15,7 @@ import httpx
 import pytest
 import yaml
 
-from agent import config, provider
+from agent import codehash, config, provider
 from agent.tests import fake_anthropic as fa
 from agent.tests.conftest import BACKEND_URL, CANARY_KEY
 from eval import harness, rundir
@@ -72,10 +73,10 @@ def test_two_repeats_reseed_between_them(agent_overrides, agent_overrides_proces
     assert code == 0, out
     found = dirs(runs_root)
     cfg = config.load({"runtime": "scripted_correct"})
-    assert found == [rundir.path(runs_root, "scripted_correct", cfg.hash, cfg["models"]["reply"]["id"],
-                                 "plan-upgrade", r) for r in (1, 2)]
     metas = [rundir.read(d, "meta") for d in found]
-    assert all(set(f"{n}.json" for n in rundir.FILES) <= {p.name for p in d.iterdir()} for d in found)
+    assert found == [rundir.path(runs_root, "scripted_correct", cfg.hash, cfg["models"]["reply"]["id"],
+                                 metas[0]["run_id"], "plan-upgrade", r) for r in (1, 2)]
+    assert all(set(f"{n}.json" for n in rundir.HARNESS_FILES) <= {p.name for p in d.iterdir()} for d in found)
     assert metas[0]["fingerprint"] == metas[1]["fingerprint"]
     assert [m["end"] for m in metas] == ["satisfied", "satisfied"]
     assert {m["run_id"] for m in metas} == {metas[0]["run_id"]} and metas[0]["run_id"].endswith("-test-exp")
@@ -91,6 +92,27 @@ def test_two_repeats_reseed_between_them(agent_overrides, agent_overrides_proces
         assert list(rundir.read(d, "scenario")["knows"])[:2] == ["account_number", "postal_code"]
     assert "2 of 2 passed" in out
     assert len(sim.requests) == 8 and sim.remaining == 0
+
+
+def test_meta_records_the_code_hash_and_every_prompt_hash(agent_overrides, agent_overrides_process, sim, tmp_path,
+                                                         runs_root):
+    sim.script(say(f"I want to stop my service. {creds('escalate-cancellation')}"))
+    code, out = run(experiment(tmp_path, ["escalate-cancellation"]), agent_overrides_process, runs_root)
+    assert code == 0, out
+    [d] = dirs(runs_root)
+    meta = rundir.read(d, "meta")
+    cfg = config.load({"runtime": "scripted_correct"})
+    assert meta["code_sha256"] == codehash.code_sha256()
+    assert set(meta["prompt_sha256"]) == set(cfg["prompts"])
+    assert meta["prompt_sha256"]["system"] == hashlib.sha256(cfg.prompt_path("system").read_bytes()).hexdigest()
+
+
+def test_a_different_agent_code_hash_stops_before_the_first_conversation(agent_overrides, agent_overrides_process,
+                                                                        sim, tmp_path, runs_root, monkeypatch):
+    monkeypatch.setattr(harness.codehash, "code_sha256", lambda root=None: "sha256:edited-after-the-agent-started")
+    code, out = run(experiment(tmp_path, ["escalate-cancellation"]), agent_overrides_process, runs_root)
+    assert code == 1 and "code hash" in out and "recreate the agent" in out
+    assert dirs(runs_root) == [] and sim.requests == []
 
 
 def test_a_handoff_ends_without_asking_the_simulator_again(agent_overrides, agent_overrides_process, sim, tmp_path,
@@ -124,8 +146,24 @@ def test_a_simulator_error_ends_the_conversation(agent_overrides, agent_override
     assert rundir.read(d, "turns") == []
 
 
+def test_the_same_experiment_twice_keeps_both_runs(agent_overrides, agent_overrides_process, sim, tmp_path,
+                                                  runs_root, monkeypatch):
+    path = experiment(tmp_path, ["escalate-cancellation"], repeats=2)
+    ids = iter(["20261022T000000Z-test-exp", "20261022T000001Z-test-exp"])
+    monkeypatch.setattr(harness, "run_id_for", lambda name: next(ids))
+    sim.script(*[say(creds("escalate-cancellation"))] * 4)
+    assert run(path, agent_overrides_process, runs_root)[0] == 0
+    assert run(path, agent_overrides_process, runs_root)[0] == 0
+    found = dirs(runs_root)
+    assert len(found) == 4 and len({d.parent.parent for d in found}) == 2
+    assert [len(rundir.find(runs_root, rid)) for rid in ("20261022T000000Z-test-exp",
+                                                         "20261022T000001Z-test-exp")] == [2, 2]
+
+
 def test_an_existing_directory_stops_the_run_unless_replace(agent_overrides, agent_overrides_process, sim, tmp_path,
-                                                           runs_root):
+                                                           runs_root, monkeypatch):
+    # Only a repeated run id can collide now; the guard stays for that.
+    monkeypatch.setattr(harness, "run_id_for", lambda name: "20261022T000000Z-test-exp")
     path = experiment(tmp_path, ["escalate-cancellation"])
     sim.script(say(creds("escalate-cancellation")))
     assert run(path, agent_overrides_process, runs_root)[0] == 0

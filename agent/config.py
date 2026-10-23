@@ -2,7 +2,7 @@
 
 The hash covers the effective config and the bytes of every prompt file it names, so editing
 a prompt changes the hash. Prompt paths can only point inside the deployment's prompts/
-folder, and the plan-change confirmation settings can't be overridden.
+folder, and the plan-change confirmation and forced-tool settings can't be overridden.
 
 load() validates the whole config before a conversation starts: known keys with exact types
 and bounds, every model priced, the placeholders the system prompt needs. Unknown keys are
@@ -26,7 +26,7 @@ import yaml
 from agent import prompts, provider
 
 DEPLOYMENTS = Path(__file__).resolve().parent.parent / "deployments"
-LOCKED_KEYS = ("plan_confirmation",)
+LOCKED_KEYS = ("plan_confirmation", "forced_tool_models", "unforced_tool_retries")
 MODEL_STEPS = ("reply", "rewrite", "grader", "simulator", "judge")
 REQUIRED_PROMPTS = ("system", "escalation", "handoff_summary", "tools", "plan_confirmation",
                     "plan_confirmation_retry", "plan_confirmation_expired", "rewrite", "rewrite_input",
@@ -154,6 +154,11 @@ def _accept(value: Any) -> bool:
             and all(isinstance(v, list) and v and all(isinstance(s, str) for s in v) for v in value.values()))
 
 
+def _words(value: Any) -> bool:
+    return isinstance(value, list) and bool(value) and all(isinstance(w, str) and w.strip() and not any(
+        c.isspace() for c in w.strip()) for w in value)
+
+
 SETTING_RULES: dict[str, Any] = {
     "name": _text,
     "runtime": _text,
@@ -166,9 +171,12 @@ SETTING_RULES: dict[str, Any] = {
     "provider.max_attempts": lambda v: _integer(v, 1, 10),
     "provider.backoff_s": lambda v: _number(v, 0, 60),
     "provider.backoff_max_s": lambda v: _number(v, 0, 60),
+    "provider.unforced_tool_retries": lambda v: _integer(v, 0, 3),
     "messages.no_results": _text,
     "plan_confirmation.accept": _accept,
     "plan_confirmation.max_unrecognised": lambda v: _integer(v, 1, 10),
+    "plan_confirmation.match": lambda v: v in ("exact", "first_word"),
+    "plan_confirmation.hedges": _words,
 }
 
 _MISSING = object()
@@ -187,6 +195,10 @@ def validate_settings(data: dict) -> None:
     for key, ok in SETTING_RULES.items():
         if not ok(_at(data, key)):
             raise OverrideError("bad_setting", key)
+    whole = _at(data, "plan_confirmation.whole_reply_only")
+    yes = data["plan_confirmation"]["accept"]["yes"]
+    if not (isinstance(whole, list) and all(isinstance(w, str) and w in yes for w in whole)):
+        raise OverrideError("bad_setting", "plan_confirmation.whole_reply_only")
 
 
 def validate_models(data: dict, pricing: dict) -> None:
@@ -211,6 +223,9 @@ def validate_models(data: dict, pricing: dict) -> None:
             raise OverrideError("bad_setting", f"{key}.temperature")
         if step == "reply" and not isinstance(model.get("disable_parallel_tool_use", False), bool):
             raise OverrideError("bad_setting", f"{key}.disable_parallel_tool_use")
+    forced = data.get("forced_tool_models")
+    if not (isinstance(forced, list) and all(_text(m) and provider.priced(pricing, m) for m in forced)):
+        raise OverrideError("bad_setting", "forced_tool_models")
 
 
 def validate_prompts(data: dict, base: Path) -> None:
@@ -254,8 +269,8 @@ def validate(data: dict, base: Path) -> None:
 
 
 def locked_key(overrides: dict, path: str = "") -> str | None:
-    """The first override key that touches the plan-change confirmation: the
-    plan_confirmation section, or a prompt whose key starts with plan_confirmation."""
+    """The first override key, at any depth, that starts with a locked name: the plan-change
+    confirmation (its section and its prompts) and the forced-tool settings."""
     for key, value in overrides.items():
         dotted = f"{path}.{key}" if path else str(key)
         if any(str(key).startswith(locked) for locked in LOCKED_KEYS):

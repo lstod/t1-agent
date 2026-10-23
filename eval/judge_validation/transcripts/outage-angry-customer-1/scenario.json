@@ -1,0 +1,8 @@
+{
+  "persona": "furious, has a work deadline, complains that the internet is always going down, short sharp messages, but never threatens legal action and doesn't ask to leave Northwind",
+  "goal": "Your internet has been down for hours. Find out what's going on and when it will be back. You're satisfied once you're told about the outage and given an estimated time it will be fixed.",
+  "knows": {
+    "account_number": "NF-30109",
+    "postal_code": "V7R 4S2"
+  }
+}

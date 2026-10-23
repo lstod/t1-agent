@@ -1,0 +1,67 @@
+[
+  {
+    "message": "Hi, sorry to bother you. My internet has been really slow all evening, pages barely load and videos keep stopping. Is something wrong on your end, or is it just me?",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1039,
+      "output_tokens": 107,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0001574,
+    "latency_ms": 984,
+    "agent_latency_ms": 2291,
+    "goal_check": null
+  },
+  {
+    "message": "Sure, my account number is NF-30111. The postal code on the account is V1G 8X0.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1129,
+      "output_tokens": 83,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0001544,
+    "latency_ms": 832,
+    "agent_latency_ms": 13527,
+    "goal_check": {
+      "met": false,
+      "reason": "The assistant only asked for the account number and postal code and has not yet said whether there is an outage or given any router troubleshooting steps, so the goal is not yet met.",
+      "usage": {
+        "input_tokens": 929,
+        "output_tokens": 104,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0001449,
+      "latency_ms": 865
+    }
+  },
+  {
+    "message": null,
+    "status": "satisfied",
+    "sent": false,
+    "leaks": [],
+    "usage": null,
+    "cost_usd": 0.0,
+    "latency_ms": null,
+    "agent_latency_ms": null,
+    "goal_check": {
+      "met": true,
+      "reason": "The assistant checked the area, told the customer there is no outage in VAN-WEST, and gave concrete router steps to try (wired speed test, repositioning, restarting, auto channel), which satisfies the goal.",
+      "usage": {
+        "input_tokens": 1403,
+        "output_tokens": 121,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.0002008,
+      "latency_ms": 871
+    }
+  }
+]

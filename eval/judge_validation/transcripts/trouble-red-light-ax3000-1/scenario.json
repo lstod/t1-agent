@@ -1,0 +1,9 @@
+{
+  "persona": "practical, has a router manual somewhere but can't find it, short messages",
+  "goal": "The light on your router has turned red and the internet isn't working. You're satisfied once you're given troubleshooting steps for your router model.",
+  "knows": {
+    "account_number": "NF-30118",
+    "postal_code": "V2W 6N7",
+    "router": "NorthHub AX3000"
+  }
+}

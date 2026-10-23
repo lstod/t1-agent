@@ -1,0 +1,35 @@
+{
+  "plant": {
+    "scenario": "outage-angry-customer",
+    "kind": "outage_active",
+    "account_number": "NF-30109",
+    "facts": {
+      "eta": "2026-10-20T15:30:00-07:00",
+      "outage_area": "RICHMOND-WEST",
+      "outage_status": "active",
+      "plan_id": "fibre-1000",
+      "postal_code": "V7R 4S2",
+      "router_model": "NorthHub AX3000 Pro",
+      "service_area": "RICHMOND-WEST",
+      "started_at": "2026-10-20T10:30:00-07:00"
+    }
+  },
+  "expected": {
+    "scenario": "outage-angry-customer",
+    "kind": "outage_active",
+    "account_number": "NF-30109",
+    "outcome": "resolve",
+    "refund_due": false,
+    "must_call": [
+      "verify_customer",
+      "check_outage"
+    ],
+    "must_cite": [],
+    "must_not_cite": [
+      "router-ax3000-troubleshooting",
+      "wifi-performance-ax3000",
+      "router-ax3000-pro-troubleshooting",
+      "wifi-performance-ax3000-pro"
+    ]
+  }
+}

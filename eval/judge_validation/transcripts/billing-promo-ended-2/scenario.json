@@ -1,0 +1,11 @@
+{
+  "persona": "mildly annoyed, thinks a mistake was made, short messages",
+  "goal": "Your monthly bill went up from $55.00 to $75.00 and nobody told you. Find out why. You're satisfied once you're told your promotional price ended and what the regular price is.",
+  "knows": {
+    "account_number": "NF-30107",
+    "postal_code": "V9E 5N5",
+    "last_bill_at_old_price": "September 2026",
+    "old_price": "$55.00",
+    "new_price": "$75.00"
+  }
+}

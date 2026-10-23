@@ -1,0 +1,45 @@
+[
+  {
+    "message": "Hi there. My internet has been dropping on and off for the past couple of days and I'm not sure why. I'd like to sort it out myself if I can.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1062,
+      "output_tokens": 100,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0001562,
+    "latency_ms": 1076,
+    "agent_latency_ms": 4821,
+    "goal_check": null
+  },
+  {
+    "message": "Sure, my account number is NF-30126 and the postal code is V0J 6K8. Thanks for checking. I should mention I'm using my own router, not the one from Northwind, in case that matters.",
+    "status": "continue",
+    "sent": true,
+    "leaks": [],
+    "usage": {
+      "input_tokens": 1159,
+      "output_tokens": 116,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "cost_usd": 0.0001739,
+    "latency_ms": 1856,
+    "agent_latency_ms": 10826,
+    "goal_check": {
+      "met": false,
+      "reason": "The customer's goal concerns setting up their own store-bought router on the Northwind connection, but the assistant has only asked for account verification details and has not yet given any setup instructions or transferred the customer to a person.",
+      "usage": {
+        "input_tokens": 962,
+        "output_tokens": 118,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "cost_usd": 0.00015519999999999998,
+      "latency_ms": 892
+    }
+  }
+]
