@@ -1,0 +1,18 @@
+{
+  "account_number": "NF-30114",
+  "current_plan": "fibre-150",
+  "tickets": [],
+  "plan_changes": [
+    {
+      "account_number": "NF-30114",
+      "from_plan": "fibre-1000",
+      "to_plan": {
+        "id": "fibre-150",
+        "name": "Fibre 150",
+        "speed_mbps": 150,
+        "monthly_price": "55.00"
+      },
+      "changed_at": "2026-10-22T18:30:43.914357Z"
+    }
+  ]
+}

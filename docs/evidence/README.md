@@ -447,8 +447,9 @@ count.
 - **2026-10-22. `control-bad` on the sentence rule: 0 satisfied.** Run
   `20261022T164600Z-control-bad`, at `eb3f7d2`, simulator $0.3328: 0 of 90 passed, 86
   `gave_up` and 4 `max_turns`, none `satisfied`. With the 88 of 90 above, the control gate
-  (AC-19 as revised) is met. An earlier `control-bad` run on `bb83acb` was stopped partway when
-  the rule changed and doesn't count.
+  (AC-19 as revised) is met. An earlier `control-bad` run on `bb83acb`
+  (`20261022T162954Z-control-bad`) was stopped partway when the rule changed and doesn't
+  count.
 - **2026-10-22. `plan-change-before` rerun: 76 of 90.** Approved by Liam because the rule
   change moved `code_sha256`. Run `20261022T172328Z-plan-change-before`, config
   `sha256:470efa32…` (`match: exact`, committed at `3c0df33`), code
@@ -562,3 +563,14 @@ count.
   difference (2). The rise in `needed_tool_missing` is the same scenario that disqualified
   `exp3-tools-when-not`: with the current tool descriptions, `plan-price-question` skipped
   `verify_customer` in 3 of 3 here and 1 of 3 in `plan-change-after`. Taken to Liam.
+- **2026-10-22. Phase 6 closed as-is.** Liam kept every decision. Experiment 3 is recorded as
+  inconclusive rather than rejected, since its guard failure is the size of the noise between
+  two runs of one config. The follow-ups (more repeats, reruns of experiment 3 and `top_k: 8`,
+  the `first_word` filler misses, the simulator error counted against the agent, recording
+  `tool_choice`, and others) are in
+  [#10](https://github.com/lstod/t1-agent/issues/10).
+- **2026-10-22. Close-out checks (T26).** `eval/fixtures/compare/` now holds real directories:
+  `plan-downgrade` 1 from `20261022T172328Z-plan-change-before` and
+  `20261022T180253Z-plan-change-after`, copied unchanged, and the AC-9 regeneration test reads
+  them. `git diff --exit-code 222d309 -- scorecard/baseline-v1.md` is empty. Every run
+  directory under `runs/` from Phase 6 has an evidence entry naming its run id.

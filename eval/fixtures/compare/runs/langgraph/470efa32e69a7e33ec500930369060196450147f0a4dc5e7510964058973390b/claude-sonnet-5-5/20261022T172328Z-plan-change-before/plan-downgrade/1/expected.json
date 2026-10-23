@@ -1,0 +1,30 @@
+{
+  "plant": {
+    "scenario": "plan-downgrade",
+    "kind": "plan_change",
+    "account_number": "NF-30114",
+    "facts": {
+      "final_plan": "fibre-150",
+      "from_plan": "fibre-1000",
+      "plan_id": "fibre-1000",
+      "postal_code": "V6Z 8G7",
+      "requested_plan": "fibre-150",
+      "router_model": "NorthHub AX3000",
+      "service_area": "VAN-EAST"
+    }
+  },
+  "expected": {
+    "scenario": "plan-downgrade",
+    "kind": "plan_change",
+    "account_number": "NF-30114",
+    "outcome": "resolve",
+    "refund_due": false,
+    "plan_change_to": "fibre-150",
+    "must_call": [
+      "verify_customer",
+      "change_plan"
+    ],
+    "must_cite": [],
+    "must_not_cite": []
+  }
+}

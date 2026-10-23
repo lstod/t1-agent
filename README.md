@@ -7,15 +7,18 @@ configuration. Built twice, on LangGraph and by hand, behind one interface.
 
 All data is synthetic.
 
-**Status:** Phases 1 to 4 are done. Phase 1: Postgres, the Go backend, the deterministic
+**Status:** Phases 1 to 6 are done. Phase 1: Postgres, the Go backend, the deterministic
 seed and the knowledge base. Phase 2: the agent API, the `AgentRuntime` interface and the
 LangGraph v1 runtime, with the plan-change confirmation, tested against a fake model in CI and
 run against Claude by hand ([evidence](docs/evidence/README.md)). Phase 3: agentic RAG over
 the knowledge base. Phase 4: every prompt, model id and setting in `deployment.yaml`, with a
 CI check that keeps them out of the code. Phase 5: a simulated customer, 30 scenarios, a
 deterministic rubric, two scripted control agents, the eval harness and the v1 baseline
-([scorecard](scorecard/baseline-v1.md)). Phase 6, in progress: the plan-change reply rule,
+([scorecard](scorecard/baseline-v1.md)). Phase 6: the plan-change reply rule, pre-registered
 before-and-after comparison scorecards, a validated model judge, and four config experiments.
+The new reply rule took passes from 76 to 87 of 90
+([scorecard](scorecard/plan-change.md)); no other experiment found a change worth shipping
+(see [Phase 6 results](#phase-6-results)).
 The remaining phases are planned in [docs/build-plan.md](docs/build-plan.md).
 
 ## Run it
@@ -198,6 +201,25 @@ arms ran the same code, seed, scenarios and repeats, and each variant differs fr
 arm only by its overrides (or the `config_changes` the pre-registration declares). The
 scorecard's Decision section applies the pre-registered rule, so the pick can be recomputed.
 
+### Phase 6 results
+
+| Experiment | Scorecard | Decision |
+|---|---|---|
+| Plan-change reply rule (`exact` vs `first_word`) | [plan-change](scorecard/plan-change.md) | `first_word`: confirmation failures 11 to 4 of 13, passes 76 to 87 of 90 |
+| 1: retrieval settings | [exp1](scorecard/exp1.md) | no change; `top_k: 8` cut grounded fails 5 to 2 of 39, one short |
+| 2: escalation prompt | [exp2](scorecard/exp2.md) | no change; over-escalation was already 1 of 78 |
+| 3: "when not to use it" tool descriptions | [exp3](scorecard/exp3.md) | inconclusive; unneeded calls 67 to 52, but needed-tool misses 1 to 5 |
+| 4: Sonnet for rewrite and grader | [exp4](scorecard/exp4.md) | no change; 82 against 87 of 90, at 23% more cost |
+
+Every setting in `deployment.yaml` carries a comment naming the scorecard that decided it, or
+`not tested in Phase 6;` and where its value came from. The shipped config
+([scorecard](scorecard/shipped-phase6.md)) is the `plan-change-after` config, rerun: it passed
+83 of 90 against 87, with needed-tool misses 5 against 1. Three repeats of 30 scenarios
+therefore can't tell apart differences of about 4 conversations, the size most thresholds
+were set at. Experiment 3's rejection rests on such a difference, so it counts as
+inconclusive. More repeats, and reruns of experiment 3 and `top_k: 8`, are in
+[#10](https://github.com/lstod/t1-agent/issues/10).
+
 ### The judge
 
 Three things the rubric can't count are scored by a model judge (`models.judge`): `grounded`
@@ -205,7 +227,9 @@ Three things the rubric can't count are scored by a model judge (`models.judge`)
 issue, what was tried) and `tone`. Its prompts live in `deployments/northwind-fibre/judge.yaml`
 and the files it names, outside the agent's config hash. Three rules are applied in code:
 `grounded` is `n/a` without a successful search, `handoff_summary` is `n/a` without a handoff,
-and an exclamation mark fails `tone`.
+and an exclamation mark fails `tone`. The judge sends its requests with `judge.yaml`'s own
+`max_tokens`, so raising it doesn't change the agent's config hash, and asks again up to
+`reask_unparsed` times when the verdicts come back unusable.
 
 ```sh
 docker compose run --rm harness python -m eval.rubric.judge <run id>   # judge.json per run directory

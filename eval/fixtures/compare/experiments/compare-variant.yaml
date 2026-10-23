@@ -1,7 +1,0 @@
-# Derived fixture for eval/tests/test_compare.py, not a real experiment.
-name: compare-variant
-overrides:
-  prompts:
-    escalation: prompts/escalation-when-not.md
-repeats: 1
-scenarios: all

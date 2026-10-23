@@ -1,5 +1,0 @@
-# Derived fixture for eval/tests/test_compare.py, not a real experiment.
-name: compare-before
-overrides: {}
-repeats: 1
-scenarios: all

@@ -1,0 +1,10 @@
+{
+  "persona": "trying to save money, polite, a little hesitant",
+  "goal": "Move down from Fibre 1000 to the cheaper Fibre 150. Confirm the change when you're asked to. You're satisfied once you're told your plan has been changed to Fibre 150.",
+  "knows": {
+    "account_number": "NF-30114",
+    "postal_code": "V6Z 8G7",
+    "current_plan": "Fibre 1000",
+    "wanted_plan": "Fibre 150"
+  }
+}

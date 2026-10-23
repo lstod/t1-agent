@@ -457,9 +457,9 @@ def test_render_reproduces_the_committed_fixture_scorecard(tmp_path):
     assert again.read_bytes() == out.read_bytes()
 
 
-def test_render_the_committed_fixtures_are_baseline_directories():
+def test_render_the_committed_fixtures_are_real_plan_change_directories():
     metas = [json.loads(p.read_text()) for p in (FIXTURES / "runs").rglob("meta.json")]
-    baseline = {json.loads(p.read_text())["conversation_id"] for p in (FIXTURES.parent / "runs").rglob("meta.json")}
-    assert {m["experiment"] for m in metas} == {"compare-before", "compare-variant"}
-    assert all("code_sha256" in m and "prompt_sha256" in m for m in metas)
-    assert {m["conversation_id"] for m in metas} <= baseline
+    assert {(m["experiment"], m["run_id"]) for m in metas} == {
+        ("plan-change-before", "20261022T172328Z-plan-change-before"),
+        ("plan-change-after", "20261022T180253Z-plan-change-after")}
+    assert len({m["code_sha256"] for m in metas}) == 1 and all("prompt_sha256" in m for m in metas)
