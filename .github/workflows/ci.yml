@@ -40,6 +40,12 @@ jobs:
                   raise SystemExit("agent role can read northwind")
           '
 
+      - name: start the chat page's proxy
+        run: docker compose --profile chat up -d --wait chat
+
+      - name: chat proxy forwards only the page's routes
+        run: docker compose run --rm checks python scripts/check_chat.py
+
       - name: scenario files match the planted scenarios
         run: docker compose run --rm tools python scripts/check_scenarios.py
 
@@ -51,8 +57,8 @@ jobs:
 
       - name: logs on failure
         if: failure()
-        run: docker compose logs backend agent
+        run: docker compose logs backend agent chat
 
       - name: stop
         if: always()
-        run: docker compose down -v
+        run: docker compose --profile chat down -v
