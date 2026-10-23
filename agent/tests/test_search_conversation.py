@@ -134,6 +134,15 @@ def test_a_malformed_grade_fails_the_attempt_not_the_turn(agent, fake):
     assert turn.of("tool_result")[0]["result"]["attempts"] == 2
 
 
+def test_an_unforced_grader_asked_again_logs_each_attempt(agent_overrides, fake):
+    fake.script(search(), text("refund policy"), text("Chunk 1 is relevant."), grades(0.9, 0.1, 0.1, 0.1, 0.1),
+                text("Here's the policy."))
+    cid = agent_overrides.create(overrides={"models": {"grader": {"id": REPLY_MODEL}}})["id"]
+    agent_overrides.send(cid, "Refund?")
+    assert model_steps(cid) == [("reply", REPLY_MODEL), ("rewrite", HAIKU), ("grader", REPLY_MODEL),
+                                ("grader", REPLY_MODEL), ("reply", REPLY_MODEL)]
+
+
 @pytest.mark.parametrize("failing", ["rewrite", "grader"])
 def test_a_failed_model_call_is_a_tool_error(agent, fake, failing):
     before = [text("refund policy")] if failing == "grader" else []

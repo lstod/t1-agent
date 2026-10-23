@@ -435,6 +435,10 @@ def decide(pre: dict, values: dict[str, dict[str, float]], agent_costs: dict[str
     primary, guards, tie = rule["primary"], rule.get("guards", []), rule.get("tie", "cheaper")
     before = pre["before"]
     lines: list[str] = []
+    for arm, metrics in values.items():
+        for m in [primary, *guards]:
+            if math.isnan(metrics[m]):
+                raise Refusal(f"{m} has no value for {arm} (unpriced?), so the decision rule can't use it")
 
     def broken(arm: str) -> list[str]:
         return [g for g in guards if -gain(g, values[before][g], values[arm][g]) >= rd[g]]

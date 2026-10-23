@@ -432,7 +432,7 @@ count.
   transcripts and 43 defect copies, 67 model calls (so no request needed asking again), $0.7312,
   no parse errors. `grounded` 17 of 20 and 15 of 15, `handoff_summary` 8 of 9 and 8 of 9,
   `tone` 24 of 24 and 19 of 19. Every dimension clears 0.8 on both. The judge disagrees with
-  Liam's labels on four `grounded` fails (it passed them) and on `escalate-bereavement-1`'s
+  Liam's labels on three `grounded` fails (it passed them) and on `escalate-bereavement-1`'s
   handoff (it wants the customer named). `report.md` and `result.json` are committed. Across
   four runs, the judge validation calls cost $2.89.
 - **2026-10-22. `control-correct` on the sentence rule: 88 of 90.** Run
@@ -617,3 +617,9 @@ count.
   1 conversations had results, and the 24 validation transcripts had results (20) or no
   successful search (4), so no verdict changed. The fix changes `judge_hash` and needs a fresh
   validation, so it's in [#10](https://github.com/lstod/t1-agent/issues/10).
+- **2026-10-22. Plan-change pre-registration deviation, found in review.**
+  `scorecard/preregistration/plan-change.md` describes `first_word` as first written (the reply
+  leads with a yes; any `?` asks again). The rule was revised to the sentence rule (spec revision
+  log, Liam's option a) and `plan-change-before` was rerun without a correction file committed
+  first. A correction can no longer predate the runs, so the spec's revision log records it as a
+  deviation instead. The decision rule, metrics and real differences in the file were unchanged.

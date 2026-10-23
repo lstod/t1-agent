@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 import pytest
@@ -400,6 +401,11 @@ def test_decision_two_qualifying_variants_largest_improvement_wins():
 def test_decision_a_broken_guard_disqualifies():
     d = compare.decide(pre_for(tie="current"), values(before=(10, 70), a=(2, 66), b=(10, 70)), COSTS)
     assert d.pick == "before" and any("passes worse" in line for line in d.lines)
+
+
+def test_decision_refuses_a_guard_with_no_value():
+    with pytest.raises(Refusal, match="passes has no value for a"):
+        compare.decide(pre_for(tie="current"), values(before=(10, 70), a=(2, math.nan), b=(10, 70)), COSTS)
 
 
 def test_decision_tie_cheaper_skips_a_cheaper_variant_that_breaks_a_guard():
