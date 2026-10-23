@@ -119,7 +119,7 @@ function addEvent(type, data, label) {
 
 function refreshControls() {
   const open = state.conversation !== null && !state.ended;
-  const canSend = open && !state.streaming && state.status !== "handed_off";
+  const canSend = open && !state.streaming && !state.busy && state.status !== "handed_off";
   $("text").disabled = !canSend;
   $("send").disabled = !canSend;
   $("new").disabled = state.streaming || state.busy || !$("scenario").value;
@@ -312,19 +312,21 @@ async function send(text) {
   }
 }
 
-async function fetchRecord() {
-  return getJSON("/conversations/" + encodeURIComponent(state.conversation));
+async function fetchRecord(conversation) {
+  return getJSON("/conversations/" + encodeURIComponent(conversation));
 }
 
 async function refreshCost() {
-  if (state.conversation === null) return;
+  const conversation = state.conversation;
+  if (conversation === null) return;
   try {
-    const record = await fetchRecord();
+    const record = await fetchRecord(conversation);
+    if (state.conversation !== conversation) return;
     $("cost").textContent = "This conversation so far: " +
       (record.cost_usd === null || record.cost_usd === undefined ? "unpriced" : "$" + Number(record.cost_usd).toFixed(4));
     if (!$("record").hidden) $("record").textContent = JSON.stringify(record, null, 2);
   } catch (e) {
-    $("cost").textContent = "cost unavailable: " + e.message;
+    if (state.conversation === conversation) $("cost").textContent = "cost unavailable: " + e.message;
   }
 }
 
@@ -334,7 +336,7 @@ async function toggleRecord() {
     return;
   }
   try {
-    $("record").textContent = JSON.stringify(await fetchRecord(), null, 2);
+    $("record").textContent = JSON.stringify(await fetchRecord(state.conversation), null, 2);
   } catch (e) {
     $("record").textContent = "could not load the record: " + e.message;
   }

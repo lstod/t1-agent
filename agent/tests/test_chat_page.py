@@ -70,6 +70,13 @@ def test_proxy_reaches_internal_only_by_exact_match():
     assert all(h.startswith("= ") for h in internal), internal
 
 
+def test_only_the_two_backend_routes_reach_the_backend():
+    to_backend = [h for h in re.findall(r"^\s*location\s+(.*?)\s*\{", NGINX, re.M)
+                  if "proxy_pass $backend" in location_block(r"location\s+" + re.escape(h) + r"\s*\{")]
+    assert sorted(to_backend) == ["= /internal/planted", "= /internal/reseed"]
+    assert NGINX.count("proxy_pass $backend") == 2
+
+
 def test_message_route_streams_unbuffered():
     block = location_block(r"/messages\$")
     assert re.search(r"^\s*proxy_buffering off;", block, re.M)

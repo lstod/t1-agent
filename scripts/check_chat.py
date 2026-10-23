@@ -51,6 +51,9 @@ def call(base: str, method: str, path: str, body: dict | None = None) -> tuple[i
             return resp.status, dict(resp.headers), resp.read()
     except urllib.error.HTTPError as err:
         return err.code, dict(err.headers), err.read()
+    except (urllib.error.URLError, TimeoutError) as err:
+        print(f"  could not reach {base}{path}: {err}")
+        return 0, {}, b""
 
 
 def as_json(raw: bytes) -> object:
