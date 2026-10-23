@@ -80,7 +80,7 @@ const HANDLED_EVENTS = ["tool_call", "tool_result", "message", "handoff", "done"
 
 // Every string from the agent, the backend or the user goes in as text, never as markup.
 const $ = (id) => document.getElementById(id);
-const state = { plants: new Map(), conversation: null, status: null, streaming: false, ended: false, gotDone: false };
+const state = { plants: new Map(), conversation: null, status: null, streaming: false, busy: false, ended: false, gotDone: false };
 
 function node(tag, className, text) {
   const el = document.createElement(tag);
@@ -122,8 +122,8 @@ function refreshControls() {
   const canSend = open && !state.streaming && state.status !== "handed_off";
   $("text").disabled = !canSend;
   $("send").disabled = !canSend;
-  $("new").disabled = state.streaming || !$("scenario").value;
-  $("reset").disabled = state.streaming;
+  $("new").disabled = state.streaming || state.busy || !$("scenario").value;
+  $("reset").disabled = state.streaming || state.busy;
   $("record-btn").disabled = state.conversation === null;
   $("text").placeholder =
     state.conversation === null ? "Pick a scenario and start a conversation" :
@@ -147,7 +147,8 @@ const HANDLERS = {
 };
 
 window.handleFrame = function handleFrame(type, data) {
-  if (HANDLED_EVENTS.includes(type) && Object.prototype.hasOwnProperty.call(HANDLERS, type)) {
+  const isObject = data !== null && typeof data === "object" && !Array.isArray(data);
+  if (isObject && HANDLED_EVENTS.includes(type) && Object.prototype.hasOwnProperty.call(HANDLERS, type)) {
     HANDLERS[type](data);
   } else {
     addEvent(type, data, "unhandled: " + type);
@@ -199,12 +200,14 @@ async function loadScenarios() {
 
 function showCreds() {
   const p = state.plants.get($("scenario").value);
-  $("creds").textContent = p ? "account " + p.account_number + "  postal " + (p.facts && p.facts.postal_code) : "";
+  const postal = p && p.facts && p.facts.postal_code ? p.facts.postal_code : "(none)";
+  $("creds").textContent = p ? "account " + p.account_number + "  postal " + postal : "";
   refreshControls();
 }
 
 async function resetData() {
-  $("reset").disabled = true;
+  state.busy = true;
+  refreshControls();
   try {
     const resp = await fetch("/internal/reseed", { method: "POST" });
     if (!resp.ok) throw new Error(await errorText(resp));
@@ -218,13 +221,15 @@ async function resetData() {
   } catch (e) {
     $("reset-info").textContent = "reset failed: " + e.message;
   }
+  state.busy = false;
   refreshControls();
 }
 
 async function newConversation() {
   const scenario = $("scenario").value;
   if (!scenario) return;
-  $("new").disabled = true;
+  state.busy = true;
+  refreshControls();
   try {
     const resp = await fetch("/conversations", {
       method: "POST",
@@ -243,6 +248,7 @@ async function newConversation() {
   } catch (e) {
     addError("could not start a conversation: " + e.message);
   }
+  state.busy = false;
   refreshControls();
 }
 
@@ -267,6 +273,7 @@ async function send(text) {
   addMessage("user", text);
   Object.assign(state, { streaming: true, gotDone: false });
   refreshControls();
+  let reader = null;
   try {
     const resp = await fetch("/conversations/" + encodeURIComponent(conversation) + "/messages", {
       method: "POST",
@@ -279,7 +286,7 @@ async function send(text) {
       if (code === "conversation_closed") state.status = "handed_off";
       return;
     }
-    const reader = resp.body.getReader();
+    reader = resp.body.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
     for (;;) {
@@ -297,6 +304,7 @@ async function send(text) {
     if (tail && state.conversation === conversation) window.handleFrame(tail[0], tail[1]);
     if (!state.gotDone) addError("turn ended without done");
   } catch (e) {
+    if (reader) reader.cancel().catch(() => {});
     if (!state.gotDone) addError("turn ended without done");
   } finally {
     state.streaming = false;
