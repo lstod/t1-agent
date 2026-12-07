@@ -232,7 +232,7 @@ count.
   at all. `control-bad-sonnet` wasn't run, since it would fail the same way. The spec's rule
   applies (Sonnet failed too, so Phase 5 stops and the failures go to the user), and the
   baseline waits.
-- **2026-10-21. Fixing both sides on Haiku got the correct control to 36 of 90.** Mikayla chose
+- **2026-10-21. Fixing both sides on Haiku got the correct control to 36 of 90.** Liam chose
   to stay on Haiku. `simulator.md` gained a bullet to judge the goal against the whole
   conversation and not ask for a repeat, and `scripted_correct` now restates its last outcome on
   later turns (commit `129aff6`, spec Revision log). Run `20261022T030002Z-control-correct`,
@@ -259,7 +259,7 @@ count.
     doesn't say.
 
   `control-bad` wasn't rerun. The baseline waits for a decision on the simulator.
-- **2026-10-21. A separate goal check got the correct control to 76 of 90.** Mikayla chose a
+- **2026-10-21. A separate goal check got the correct control to 76 of 90.** Liam chose a
   goal check to decide `satisfied` (a narrow forced `goal_check` call on Haiku before each
   customer turn), with the customer left to `continue` or `gave_up`. She also chose to keep
   realistic confirmations, so the four `plan_change` scenarios leave the correct control's bar
